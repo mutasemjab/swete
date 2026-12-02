@@ -16,6 +16,9 @@ class MaintenanceReportTemplateField extends Model
         'type',
         'options',
         'order',
+        'field_key',
+        'section',
+        'default_answer',
     ];
 
     protected $casts = [

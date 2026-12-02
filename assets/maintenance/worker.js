@@ -1,7 +1,7 @@
 const VERSION = 'asee-technician-v1-' + self.ASEE_BUILD;
 const assets = new URL('../../assets/maintenance/', self.location.href);
 const scope = new URL('./', self.location.href);
-const staticFiles = ['technician.js', 'storage.js', 'technician.css', 'reference/checklists.js', 'reference/company.js', 'reference/machine-types.js', 'reference/chiller-fields.js'];
+const staticFiles = ['technician.js', 'storage.js', 'report-forms.js', 'technician.css', 'reference/checklists.js', 'reference/company.js', 'reference/machine-types.js', 'reference/chiller-fields.js'];
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {

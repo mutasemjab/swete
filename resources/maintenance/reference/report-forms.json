@@ -1,0 +1,3248 @@
+{
+  "version": 1,
+  "source": "hvac-maintenance-app-2.zip",
+  "types": {
+    "ahu": {
+      "label_en": "AHU (Air Handling Unit)",
+      "label_ar": "وحدة معالجة الهواء",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "phase_rotation",
+          "label_en": "Phase Rotation",
+          "label_ar": "اتجاه الفازات",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "electrical_panel",
+          "label_en": "Electrical Panel Status",
+          "label_ar": "لوحة الكهرباء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_count",
+          "label_en": "Number of Supply Fans",
+          "label_ar": "عدد مراوح التزويد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "extract_fan_count",
+          "label_en": "Number of Exhaust Fans",
+          "label_ar": "عدد مراوح الطرد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_fan_count",
+          "label_en": "Number of Return Fans",
+          "label_ar": "عدد مراوح الراجع",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_#_amps",
+          "label_en": "Supply Fan # Amps",
+          "label_ar": "أمبير مروحة التزويد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l1",
+          "label_en": "Supply Fan # Amps L1",
+          "label_ar": "أمبير مروحة التزويد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l2",
+          "label_en": "Supply Fan # Amps L2",
+          "label_ar": "أمبير مروحة التزويد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l3",
+          "label_en": "Supply Fan # Amps L3",
+          "label_ar": "أمبير مروحة التزويد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps",
+          "label_en": "Exhaust Fan # Amps",
+          "label_ar": "أمبير مروحة الطرد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l1",
+          "label_en": "Exhaust Fan # Amps L1",
+          "label_ar": "أمبير مروحة الطرد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l2",
+          "label_en": "Exhaust Fan # Amps L2",
+          "label_ar": "أمبير مروحة الطرد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l3",
+          "label_en": "Exhaust Fan # Amps L3",
+          "label_ar": "أمبير مروحة الطرد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps",
+          "label_en": "Return Fan # Amps",
+          "label_ar": "أمبير مروحة الراجع #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l1",
+          "label_en": "Return Fan # Amps L1",
+          "label_ar": "أمبير مروحة الراجع # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l2",
+          "label_en": "Return Fan # Amps L2",
+          "label_ar": "أمبير مروحة الراجع # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l3",
+          "label_en": "Return Fan # Amps L3",
+          "label_ar": "أمبير مروحة الراجع # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "strainer",
+          "label_en": "Strainer's Status",
+          "label_ar": "السترينر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "water_in_temp",
+          "label_en": "Water In Temperature",
+          "label_ar": "حرارة الماء الداخل",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "water_out_temp",
+          "label_en": "Water Out Temperature",
+          "label_ar": "حرارة الماء الخارج",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "air_supply_temp",
+          "label_en": "Air Temp Supply",
+          "label_ar": "حرارة الهواء الداخل",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "air_return_temp",
+          "label_en": "Air Temp Return",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "airflow",
+          "label_en": "Airflow Supply/Return",
+          "label_ar": "تدفق الهواء",
+          "input_type": "text",
+          "options": [],
+          "section": "checklist",
+          "unit": "m³/h",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain",
+          "label_ar": "الدرين",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "heaters",
+          "label_en": "Heaters",
+          "label_ar": "الهياتر اذا وجدت",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "coil",
+          "label_en": "Coil",
+          "label_ar": "كويل الماء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "chiller": {
+      "label_en": "Chiller",
+      "label_ar": "المبرد",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "refrigerant_type",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R-22",
+            "R-134a",
+            "R-410A",
+            "R-407C",
+            "R-32",
+            "R-404A",
+            "Other"
+          ],
+          "section": "refrigerant",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_voltage_1ph",
+          "label_en": "Compressor # Voltage (1Ph)",
+          "label_ar": "فولتيه الضاغط # (أحادي)",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_voltage_l1l2",
+          "label_en": "Compressor # L1-L2",
+          "label_ar": "الضاغط # L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_voltage_l1l3",
+          "label_en": "Compressor # L1-L3",
+          "label_ar": "الضاغط # L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_voltage_l2l3",
+          "label_en": "Compressor # L2-L3",
+          "label_ar": "الضاغط # L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_voltage_ln",
+          "label_en": "Compressor # L-N (Neutral)",
+          "label_ar": "الضاغط # فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_suction_temp",
+          "label_en": "Circuit # Suction Temp",
+          "label_ar": "درجة حرارة السحب - دائرة #",
+          "input_type": "temperature",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_temp",
+          "label_en": "Circuit # Discharge Temp",
+          "label_ar": "درجة حرارة الضخ - دائرة #",
+          "input_type": "temperature",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "machine_load",
+          "label_en": "Machine Load (%)",
+          "label_ar": "نسبة تحميل المكينة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "phase_rotation",
+          "label_en": "Phase Rotation",
+          "label_ar": "اتجاه الفازات",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "evap_water_in",
+          "label_en": "Evap. Water Temp In",
+          "label_ar": "حرارة ماء المبخر دخول",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "evap_water_out",
+          "label_en": "Evap. Water Temp Out",
+          "label_ar": "حرارة ماء المبخر خروج",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "cond_water_in",
+          "label_en": "Cond. Water Temp In",
+          "label_ar": "حرارة ماء الكوندنسر دخول",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "cond_water_out",
+          "label_en": "Cond. Water Temp Out",
+          "label_ar": "حرارة ماء الكوندنسر خروج",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "oil_pressure",
+          "label_en": "Oil Pressure",
+          "label_ar": "ضغط الزيت",
+          "input_type": "pressure",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "electrical_panel",
+          "label_en": "Electrical Panel",
+          "label_ar": "لوحة الكهرباء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "fcu": {
+      "label_en": "FCU (Fan Coil Unit)",
+      "label_ar": "وحدة ملف المروحة",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_air_temp",
+          "label_en": "Supply Air Temp",
+          "label_ar": "حرارة الهواء المزود",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_air_temp",
+          "label_en": "Return Air Temp",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_speed",
+          "label_en": "Fan Speed",
+          "label_ar": "سرعة المروحة",
+          "input_type": "dropdown",
+          "options": [
+            "Low",
+            "Med",
+            "High"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain",
+          "label_ar": "الدرين",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "split": {
+      "label_en": "Split Unit",
+      "label_ar": "وحدة سبليت",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_air_temp",
+          "label_en": "Supply Air Temp",
+          "label_ar": "حرارة الهواء المزود",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_air_temp",
+          "label_en": "Return Air Temp",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_speed",
+          "label_en": "Fan Speed",
+          "label_ar": "سرعة المروحة",
+          "input_type": "dropdown",
+          "options": [
+            "Low",
+            "Med",
+            "High"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain",
+          "label_ar": "الدرين",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "rtu": {
+      "label_en": "RTU (Rooftop Unit)",
+      "label_ar": "وحدة روف توب",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "phase_rotation",
+          "label_en": "Phase Rotation",
+          "label_ar": "اتجاه الفازات",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "electrical_panel",
+          "label_en": "Electrical Panel Status",
+          "label_ar": "لوحة الكهرباء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "machine_load",
+          "label_en": "Machine Load (%)",
+          "label_ar": "نسبة تحميل المكينة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_count",
+          "label_en": "Number of Supply Fans",
+          "label_ar": "عدد مراوح التزويد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "extract_fan_count",
+          "label_en": "Number of Exhaust Fans",
+          "label_ar": "عدد مراوح الطرد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_fan_count",
+          "label_en": "Number of Return Fans",
+          "label_ar": "عدد مراوح الراجع",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_#_amps",
+          "label_en": "Supply Fan # Amps",
+          "label_ar": "أمبير مروحة التزويد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l1",
+          "label_en": "Supply Fan # Amps L1",
+          "label_ar": "أمبير مروحة التزويد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l2",
+          "label_en": "Supply Fan # Amps L2",
+          "label_ar": "أمبير مروحة التزويد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l3",
+          "label_en": "Supply Fan # Amps L3",
+          "label_ar": "أمبير مروحة التزويد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps",
+          "label_en": "Exhaust Fan # Amps",
+          "label_ar": "أمبير مروحة الطرد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l1",
+          "label_en": "Exhaust Fan # Amps L1",
+          "label_ar": "أمبير مروحة الطرد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l2",
+          "label_en": "Exhaust Fan # Amps L2",
+          "label_ar": "أمبير مروحة الطرد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l3",
+          "label_en": "Exhaust Fan # Amps L3",
+          "label_ar": "أمبير مروحة الطرد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps",
+          "label_en": "Return Fan # Amps",
+          "label_ar": "أمبير مروحة الراجع #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l1",
+          "label_en": "Return Fan # Amps L1",
+          "label_ar": "أمبير مروحة الراجع # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l2",
+          "label_en": "Return Fan # Amps L2",
+          "label_ar": "أمبير مروحة الراجع # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l3",
+          "label_en": "Return Fan # Amps L3",
+          "label_ar": "أمبير مروحة الراجع # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "condenser_fan_amps",
+          "label_en": "Condenser Fan Amps",
+          "label_ar": "أمبير مروحة الكوندنسر",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "condenser_fan_amps_l1",
+          "label_en": "Condenser Fan Amps L1",
+          "label_ar": "أمبير مروحة الكوندنسر L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "condenser_fan_amps_l2",
+          "label_en": "Condenser Fan Amps L2",
+          "label_ar": "أمبير مروحة الكوندنسر L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "condenser_fan_amps_l3",
+          "label_en": "Condenser Fan Amps L3",
+          "label_ar": "أمبير مروحة الكوندنسر L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_air_temp",
+          "label_en": "Supply Air Temp",
+          "label_ar": "حرارة الهواء المزود",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_air_temp",
+          "label_en": "Return Air Temp",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "mixed_air_temp",
+          "label_en": "Mixed Air Temp",
+          "label_ar": "حرارة الهواء المخلوط",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fresh_air_temp",
+          "label_en": "Fresh / Outside Air Temp",
+          "label_ar": "حرارة الهواء النقي (الخارجي)",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_belt",
+          "label_en": "Fan Belt",
+          "label_ar": "سير المروحة",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "evaporator_coil",
+          "label_en": "Evaporator Coil",
+          "label_ar": "كويل المبخر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "condenser_coil",
+          "label_en": "Condenser Coil",
+          "label_ar": "كويل الكوندنسر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain",
+          "label_ar": "الدرين",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "heaters",
+          "label_en": "Heaters",
+          "label_ar": "الهياتر اذا وجدت",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "thermostat",
+          "label_en": "Thermostat / Controls",
+          "label_ar": "الثرموستات والتحكم",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "dehumidifier": {
+      "label_en": "Dehumidifier",
+      "label_ar": "مزيل الرطوبة",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "phase_rotation",
+          "label_en": "Phase Rotation",
+          "label_ar": "اتجاه الفازات",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "electrical_panel",
+          "label_en": "Electrical Panel Status",
+          "label_ar": "لوحة الكهرباء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "machine_load",
+          "label_en": "Machine Load (%)",
+          "label_ar": "نسبة تحميل المكينة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_count",
+          "label_en": "Number of Supply Fans",
+          "label_ar": "عدد مراوح التزويد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "extract_fan_count",
+          "label_en": "Number of Exhaust Fans",
+          "label_ar": "عدد مراوح الطرد",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_fan_count",
+          "label_en": "Number of Return Fans",
+          "label_ar": "عدد مراوح الراجع",
+          "input_type": "count",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_fan_#_amps",
+          "label_en": "Supply Fan # Amps",
+          "label_ar": "أمبير مروحة التزويد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l1",
+          "label_en": "Supply Fan # Amps L1",
+          "label_ar": "أمبير مروحة التزويد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l2",
+          "label_en": "Supply Fan # Amps L2",
+          "label_ar": "أمبير مروحة التزويد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "supply_fan_#_amps_l3",
+          "label_en": "Supply Fan # Amps L3",
+          "label_ar": "أمبير مروحة التزويد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps",
+          "label_en": "Exhaust Fan # Amps",
+          "label_ar": "أمبير مروحة الطرد #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l1",
+          "label_en": "Exhaust Fan # Amps L1",
+          "label_ar": "أمبير مروحة الطرد # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l2",
+          "label_en": "Exhaust Fan # Amps L2",
+          "label_ar": "أمبير مروحة الطرد # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "extract_fan_#_amps_l3",
+          "label_en": "Exhaust Fan # Amps L3",
+          "label_ar": "أمبير مروحة الطرد # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps",
+          "label_en": "Return Fan # Amps",
+          "label_ar": "أمبير مروحة الراجع #",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l1",
+          "label_en": "Return Fan # Amps L1",
+          "label_ar": "أمبير مروحة الراجع # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l2",
+          "label_en": "Return Fan # Amps L2",
+          "label_ar": "أمبير مروحة الراجع # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "return_fan_#_amps_l3",
+          "label_en": "Return Fan # Amps L3",
+          "label_ar": "أمبير مروحة الراجع # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_air_temp",
+          "label_en": "Supply Air Temp",
+          "label_ar": "حرارة الهواء المزود",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_air_temp",
+          "label_en": "Return Air Temp",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_humidity",
+          "label_en": "Return Air Humidity",
+          "label_ar": "رطوبة الهواء الراجع",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%RH",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_humidity",
+          "label_en": "Supply Air Humidity",
+          "label_ar": "رطوبة الهواء المزود",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%RH",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "humidity_setpoint",
+          "label_en": "Humidity Set Point",
+          "label_ar": "ضبط الرطوبة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%RH",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "evaporator_coil",
+          "label_en": "Evaporator Coil",
+          "label_ar": "كويل المبخر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "condenser_coil",
+          "label_en": "Condenser Coil",
+          "label_ar": "كويل الكوندنسر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain",
+          "label_ar": "الدرين",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "heaters",
+          "label_en": "Reheat / Heaters",
+          "label_ar": "الهياتر اذا وجدت",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "humidistat",
+          "label_en": "Humidistat / Controls",
+          "label_ar": "حساس الرطوبة والتحكم",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "ccu": {
+      "label_en": "CCU (Close Control Unit)",
+      "label_ar": "وحدة التحكم الدقيق (مراكز البيانات)",
+      "rows": [
+        {
+          "key": "unit_phase",
+          "label_en": "Power Supply (Phase)",
+          "label_ar": "نوع الكهرباء (فاز)",
+          "input_type": "dropdown",
+          "options": [
+            "Single Phase (1Ph)",
+            "Three Phase (3Ph)"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "voltage",
+          "label_en": "Voltage",
+          "label_ar": "الفولتيه",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "voltage_l1l2",
+          "label_en": "Voltage L1-L2",
+          "label_ar": "الفولتيه L1-L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l1l3",
+          "label_en": "Voltage L1-L3",
+          "label_ar": "الفولتيه L1-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_l2l3",
+          "label_en": "Voltage L2-L3",
+          "label_ar": "الفولتيه L2-L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "voltage_ln",
+          "label_en": "Voltage L-N (Neutral)",
+          "label_ar": "الفولتيه فاز - نيوترل",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "V",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "phase_rotation",
+          "label_en": "Phase Rotation",
+          "label_ar": "اتجاه الفازات",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "electrical_panel",
+          "label_en": "Electrical Panel Status",
+          "label_ar": "لوحة الكهرباء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "machine_load",
+          "label_en": "Machine Load (%)",
+          "label_ar": "نسبة تحميل المكينة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_count",
+          "label_en": "Number of Compressors",
+          "label_ar": "عدد الضواغط",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_count",
+          "label_en": "Number of Circuits/Cycles",
+          "label_ar": "عدد الدوائر",
+          "input_type": "count",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "section": "config",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "compressor_#_amps",
+          "label_en": "Compressor # Amps",
+          "label_ar": "أمبير الضاغط #",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "compressor_#_amps_l1",
+          "label_en": "Compressor # Amps L1",
+          "label_ar": "أمبير الضاغط # L1",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l2",
+          "label_en": "Compressor # Amps L2",
+          "label_ar": "أمبير الضاغط # L2",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "compressor_#_amps_l3",
+          "label_en": "Compressor # Amps L3",
+          "label_ar": "أمبير الضاغط # L3",
+          "input_type": "number",
+          "options": [],
+          "section": "compressor_#",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "circuit_#_suction_pressure",
+          "label_en": "Circuit # Suction Pressure",
+          "label_ar": "ضغط السحب - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_pressure",
+          "label_en": "Circuit # Discharge Pressure",
+          "label_ar": "ضغط الضخ - دائرة #",
+          "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_amps",
+          "label_en": "Fan Motor Amps",
+          "label_ar": "أمبير محرك المروحة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "1Ph"
+        },
+        {
+          "key": "fan_amps_l1",
+          "label_en": "Fan Motor Amps L1",
+          "label_ar": "أمبير محرك المروحة L1",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "fan_amps_l2",
+          "label_en": "Fan Motor Amps L2",
+          "label_ar": "أمبير محرك المروحة L2",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "fan_amps_l3",
+          "label_en": "Fan Motor Amps L3",
+          "label_ar": "أمبير محرك المروحة L3",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false,
+          "only_on": "3Ph"
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "supply_air_temp",
+          "label_en": "Supply Air Temp",
+          "label_ar": "حرارة الهواء المزود",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_air_temp",
+          "label_en": "Return Air Temp",
+          "label_ar": "حرارة الهواء الراجع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "temp_setpoint",
+          "label_en": "Temperature Set Point",
+          "label_ar": "ضبط الحرارة",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_humidity",
+          "label_en": "Return Air Humidity",
+          "label_ar": "رطوبة الهواء الراجع",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%RH",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "humidity_setpoint",
+          "label_en": "Humidity Set Point",
+          "label_ar": "ضبط الرطوبة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%RH",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "filter",
+          "label_en": "Filter Status",
+          "label_ar": "الفالتر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_belt",
+          "label_en": "Fan Belt",
+          "label_ar": "سير المروحة",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Replaced",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "evaporator_coil",
+          "label_en": "Evaporator Coil",
+          "label_ar": "كويل المبخر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "condenser_coil",
+          "label_en": "Condenser Coil",
+          "label_ar": "كويل الكوندنسر",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Cleaned",
+            "Dirty"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "humidifier",
+          "label_en": "Humidifier",
+          "label_ar": "المرطب",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "heaters",
+          "label_en": "Reheat / Heaters",
+          "label_ar": "الهياتر اذا وجدت",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "drain",
+          "label_en": "Drain / Condensate Pump",
+          "label_ar": "الدرين ومضخة التصريف",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Blocked"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "leak_detector",
+          "label_en": "Water Leak Detector",
+          "label_ar": "حساس تسرب الماء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK",
+            "Not Available"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "active_alarms",
+          "label_en": "Active Alarms",
+          "label_ar": "الإنذارات الفعالة",
+          "input_type": "text",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "controls",
+          "label_en": "Controller / Display",
+          "label_ar": "لوحة التحكم والشاشة",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Not OK"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "vrf": {
+      "label_en": "VRF System",
+      "label_ar": "نظام VRF",
+      "rows": [
+        {
+          "key": "outdoor_amps",
+          "label_en": "Outdoor Unit Amps",
+          "label_ar": "أمبير الوحدة الخارجية",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "high_pressure",
+          "label_en": "High Pressure",
+          "label_ar": "الضغط العالي",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "bar",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "low_pressure",
+          "label_en": "Low Pressure",
+          "label_ar": "الضغط المنخفض",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "bar",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "refrigerant",
+          "label_en": "Refrigerant Type",
+          "label_ar": "نوع الفريون",
+          "input_type": "dropdown",
+          "options": [
+            "R410A",
+            "R32",
+            "R134a",
+            "R22",
+            "R407C",
+            "R404A",
+            "Other"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "indoor_count",
+          "label_en": "Indoor Unit Count",
+          "label_ar": "عدد الوحدات الداخلية",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "indoor_status",
+          "label_en": "Indoor Unit Status",
+          "label_ar": "حالة الوحدات الداخلية",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Fault"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "cooling_tower": {
+      "label_en": "Cooling Tower",
+      "label_ar": "برج التبريد",
+      "rows": [
+        {
+          "key": "water_in_temp",
+          "label_en": "Water In Temp",
+          "label_ar": "حرارة الماء الداخل",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "water_out_temp",
+          "label_en": "Water Out Temp",
+          "label_ar": "حرارة الماء الخارج",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "fan_amps",
+          "label_en": "Fan Amps",
+          "label_ar": "أمبير المروحة",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "basin_level",
+          "label_en": "Basin Water Level",
+          "label_ar": "مستوى الماء",
+          "input_type": "dropdown",
+          "options": [
+            "OK",
+            "Low"
+          ],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "tds",
+          "label_en": "TDS",
+          "label_ar": "TDS",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "ppm",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "ph",
+          "label_en": "pH",
+          "label_ar": "pH",
+          "input_type": "text",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "conductivity",
+          "label_en": "Conductivity",
+          "label_ar": "الناقلية",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "µS/cm",
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    },
+    "boiler": {
+      "label_en": "Boiler",
+      "label_ar": "الغلاية",
+      "rows": [
+        {
+          "key": "flow_temp",
+          "label_en": "Flow Temp",
+          "label_ar": "حرارة الذهاب",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "return_temp",
+          "label_en": "Return Temp",
+          "label_ar": "حرارة الرجوع",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "gas_pressure",
+          "label_en": "Gas Pressure",
+          "label_ar": "ضغط الغاز",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "mbar",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "flue_gas_temp",
+          "label_en": "Flue Gas Temp",
+          "label_ar": "حرارة غازات العادم",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": "°C",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "burner_amps",
+          "label_en": "Burner Amps",
+          "label_ar": "أمبير الموقد",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "A",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "co_level",
+          "label_en": "CO Level",
+          "label_ar": "CO Level",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "ppm",
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "co2_level",
+          "label_en": "CO2 Level",
+          "label_ar": "CO2 Level",
+          "input_type": "number",
+          "options": [],
+          "section": "checklist",
+          "unit": "%",
+          "hidden": false,
+          "custom": false
+        }
+      ],
+      "materials": null
+    }
+  }
+}

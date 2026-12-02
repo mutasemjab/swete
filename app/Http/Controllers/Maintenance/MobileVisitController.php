@@ -106,7 +106,7 @@ class MobileVisitController extends Controller
 
         $template = MaintenanceReportTemplate::with('fields')->findOrFail($validated['template_id']);
 
-        $report = MaintenanceReport::create([
+        $report = MaintenanceReport::create(($template->formDefinition() ? ['form_definition' => $template->formDefinition()] : []) + [
             'number'                    => MaintenanceReport::nextNumber(),
             'template_id'               => $template->id,
             'template_name'             => $template->name,

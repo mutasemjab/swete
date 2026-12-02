@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'equipment_form_inheritance' => 'القالب مرتبط بتصنيف الجهاز ويظهر تلقائيًا لكل الأجهزة تحته. تغيير القالب يؤثر على التقارير الجديدة فقط.',
+    'equipment_form_type' => 'نوع نموذج الفحص',
+    'equipment_form_add_text' => 'إضافة بند نصي',
+    'equipment_form_rows_hint' => 'عدّل الأسماء والترتيب أو أخفِ البنود. علامة # تتبدّل برقم الضاغط أو الدائرة أو المروحة. خيارات الفاز والأعداد تبقى ظاهرة.',
+    'equipment_form_custom_text' => 'بند نصي مخصص',
+    'equipment_form_hidden' => 'إخفاء البند',
+    'equipment_form_materials' => 'مواد البداية',
+    'equipment_form_materials_hint' => 'أوصاف ووحدات تظهر للفني ليعبئ الكميات. تركها فارغة يبدأ التقرير دون مواد؛ لا تُصرف مواد من المستودع تلقائيًا.',
+    'equipment_form_material_description' => 'وصف المادة',
+    'equipment_form_material_unit' => 'الوحدة',
+    'equipment_form_add_material' => 'إضافة مادة',
+    'equipment_form_json' => 'استيراد أو تصدير تعريف القالب JSON',
+    'equipment_form_import' => 'تحميل التعريف في المحرر',
+    'equipment_form_export' => 'تصدير JSON',
+    'equipment_form_convert' => 'تحويل إلى قالب حسب تصنيف الجهاز',
     'file_pending_upload' => 'بانتظار رفع الملف',
     'report_files_deferred' => 'تم استيراد بيانات التقرير وحالة اعتماده. ملفات PDF والصور والتوقيعات الأصلية غير مرفوعة.',
     'import_assignment_count' => ':count روابط',

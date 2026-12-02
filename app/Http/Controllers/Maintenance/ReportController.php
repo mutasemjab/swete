@@ -12,6 +12,7 @@ use App\Models\MaintenanceReportTemplate;
 use App\Models\MaterialStock;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Support\MaintenanceFeatures;
 use App\Support\MaintenanceReportPdf;
@@ -66,23 +67,28 @@ class ReportController extends ModuleController
         $template = MaintenanceReportTemplate::with('fields')->findOrFail($validated['template_id']);
         $this->validateImageAnswers($request, $template->fields);
 
-        $report = MaintenanceReport::create([
-            'number'        => MaintenanceReport::nextNumber(),
-            'template_id'   => $template->id,
-            'template_name' => $template->name,
-            'material_id'   => $template->material_id,
-            'equipment_unit_id' => $validated['equipment_unit_id'] ?? null,
-            'customer_id'   => $validated['customer_id'],
-            'date'          => $validated['date'],
-            'problem'       => $validated['problem'] ?? null,
-            'solution'      => $validated['solution'] ?? null,
-            'notes'         => $validated['notes'] ?? null,
-            'materials_approval_status' => 'none',
-            'created_by'    => $request->user()->id,
-        ]);
+        $report = DB::transaction(function () use ($template, $validated, $request) {
+            $definition = $template->formDefinition();
+            $report = MaintenanceReport::create(($definition ? ['form_definition' => $definition] : []) + [
+                'number'        => MaintenanceReport::nextNumber(),
+                'template_id'   => $template->id,
+                'template_name' => $template->name,
+                'material_id'   => $template->material_id,
+                'equipment_unit_id' => $validated['equipment_unit_id'] ?? null,
+                'customer_id'   => $validated['customer_id'],
+                'date'          => $validated['date'],
+                'problem'       => $validated['problem'] ?? null,
+                'solution'      => $validated['solution'] ?? null,
+                'notes'         => $validated['notes'] ?? null,
+                'materials_approval_status' => 'none',
+                'created_by'    => $request->user()->id,
+            ]);
 
-        $this->snapshotFields($request, $report, $template->fields);
-        $this->syncMaterials($report, $validated['materials'] ?? []);
+            if ($definition) $this->snapshotEquipmentForm($request, $report, $definition);
+            else $this->snapshotFields($request, $report, $template->fields);
+            $this->syncMaterials($report, $validated['materials'] ?? []);
+            return $report;
+        });
 
         return redirect()->route('maintenance-reports.show', [$report, 'back' => $request->input('back')])->with('success', __('maintenance.report_added'));
     }

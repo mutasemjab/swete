@@ -29,18 +29,26 @@
             'id'      => $t->id,
             'name'    => $t->localized_name,
             'product' => $t->material?->localized_name,
+            'definition' => $t->formDefinition(),
             'fields'  => $t->fields->map(fn ($f) => [
                 'id' => $f->id, 'question' => $f->localized_question, 'type' => $f->type, 'options' => $f->options ?? [],
             ])->values(),
         ])->values()->toJson() }},
         templateId: '{{ old('template_id', request('template_id')) }}',
         get selectedTemplate() { return this.templates.find(t => String(t.id) === String(this.templateId)) || null; },
+        formAnswers: {{ Illuminate\Support\Js::from((object) old('form_answers', [])) }}, formBuilder: null, materialBuilder: null,
+        get visibleFields() {
+            const selected=this.selectedTemplate;
+            if(!selected?.definition)return selected?.fields || [];
+            if(!this.formBuilder)return [];
+            return [...this.formBuilder(selected.definition.machine_type,this.formAnswers,selected.definition),...this.materialBuilder(selected.definition.materials)].map(field=>({...field,id:field.field_key,question:document.documentElement.lang==='en'?field.question_en:field.question}));
+        },
         materials: {{ collect(old('materials', []))->values()->toJson() }},
         materialStock: {{ $materialStock->toJson() }},
         addMaterial() { this.materials.push({ material_id: '', quantity: '' }); this.$nextTick(() => window.initSelect2()); },
         removeMaterial(i) { this.materials.splice(i, 1); },
       }"
-      x-init="$nextTick(() => window.initSelect2())">
+      x-init="$nextTick(() => window.initSelect2()); import('{{ asset('assets/maintenance/report-forms.js') }}').then(module => { formBuilder=module.buildReportFields; materialBuilder=module.startingMaterialFields; }); $watch('templateId', () => formAnswers={});">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
 
@@ -121,15 +129,15 @@
                 </h3>
             </div>
             <div class="px-6 py-5 space-y-4">
-                <template x-for="field in (selectedTemplate ? selectedTemplate.fields : [])" :key="field.id">
+                <template x-for="field in visibleFields" :key="field.id">
                     <div>
                         <label class="form-label" x-text="field.question"></label>
 
                         <template x-if="field.type === 'text'">
-                            <input type="text" :name="`answers[${field.id}]`" class="form-input">
+                            <input type="text" :name="`${selectedTemplate.definition?'form_answers':'answers'}[${field.id}]`" :value="selectedTemplate.definition ? (formAnswers[field.id] ?? field.answer ?? '') : ''" @input="if(selectedTemplate.definition)formAnswers[field.id]=$event.target.value" class="form-input">
                         </template>
                         <template x-if="field.type === 'number'">
-                            <input type="number" step="0.001" :name="`answers[${field.id}]`" dir="ltr" class="form-input">
+                            <input type="number" step="0.001" :name="`${selectedTemplate.definition?'form_answers':'answers'}[${field.id}]`" :value="selectedTemplate.definition ? (formAnswers[field.id] ?? field.answer ?? '') : ''" @input="if(selectedTemplate.definition)formAnswers[field.id]=$event.target.value" dir="ltr" class="form-input">
                         </template>
                         <template x-if="field.type === 'boolean'">
                             <select :name="`answers[${field.id}]`" class="form-select">
@@ -139,10 +147,10 @@
                             </select>
                         </template>
                         <template x-if="field.type === 'choice'">
-                            <select :name="`answers[${field.id}]`" class="form-select">
-                                <option value="">{{ __('app.select') }}</option>
+                            <select :name="`${selectedTemplate.definition?'form_answers':'answers'}[${field.id}]`" @change="if(selectedTemplate.definition)formAnswers[field.id]=$event.target.value" class="form-select">
+                                <option value="" :disabled="selectedTemplate.definition && field.section==='config'" :hidden="selectedTemplate.definition && field.section==='config'">{{ __('app.select') }}</option>
                                 <template x-for="opt in field.options" :key="opt">
-                                    <option :value="opt" x-text="opt"></option>
+                                    <option :value="opt" x-text="opt" :selected="selectedTemplate.definition && opt===(formAnswers[field.id] ?? field.answer)"></option>
                                 </template>
                             </select>
                         </template>

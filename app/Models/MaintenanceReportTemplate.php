@@ -20,6 +20,9 @@ class MaintenanceReportTemplate extends Model
     protected $fillable = [
         'material_id',
         'equipment_category_id',
+        'machine_type',
+        'form_rows',
+        'starting_materials',
         'name',
         'name_en',
         'status',
@@ -28,6 +31,8 @@ class MaintenanceReportTemplate extends Model
 
     protected $casts = [
         'status' => 'boolean',
+        'form_rows' => 'array',
+        'starting_materials' => 'array',
     ];
 
     public function material(): BelongsTo
@@ -43,6 +48,12 @@ class MaintenanceReportTemplate extends Model
     public function isForCategory(): bool
     {
         return $this->equipment_category_id !== null;
+    }
+
+    public function formDefinition(): ?array
+    {
+        return $this->machine_type && $this->form_rows !== null ? ['machine_type' => $this->machine_type,
+            'rows' => $this->form_rows, 'materials' => $this->starting_materials] : null;
     }
 
     public function getSubjectLabelAttribute(): string

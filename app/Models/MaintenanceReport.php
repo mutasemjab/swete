@@ -17,6 +17,7 @@ class MaintenanceReport extends Model
     protected $fillable = [
         'number',
         'template_id',
+        'form_definition',
         'template_name',
         'material_id',
         'equipment_unit_id',
@@ -47,6 +48,7 @@ class MaintenanceReport extends Model
         'foreman_reviewed_at' => 'datetime',
         'approved_at'         => 'datetime',
         'technician_snapshot' => 'array',
+        'form_definition' => 'array',
     ];
 
     public function template(): BelongsTo

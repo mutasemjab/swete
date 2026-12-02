@@ -20,7 +20,7 @@ config([
     'session.driver' => 'file', 'session.files' => $testRoot.'/storage/framework/sessions',
     'session.secure' => false, 'session.domain' => null, 'session.cookie' => 'swete_browser_test',
     'cache.default' => 'array', 'activitylog.enabled' => false, 'mail.default' => 'array',
-    'app.url' => 'http://127.0.0.1:9087',
+    'app.url' => 'http://127.0.0.1:9087', 'app.asset_url' => 'http://127.0.0.1:9087',
 ]);
 \Illuminate\Support\Facades\DB::purge('sqlite');
 app('url')->forceRootUrl('http://127.0.0.1:9087');

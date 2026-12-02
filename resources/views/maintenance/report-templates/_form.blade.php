@@ -9,7 +9,7 @@
         )->toJson() }},
         addField() { this.fields.push({ question: '', question_en: '', type: 'text', options: [''] }); },
         removeField(i) { if (this.fields.length > 1) this.fields.splice(i, 1); },
-        subjectType: '{{ old('subject_type', $template?->isForCategory() ? 'category' : 'material') }}',
+        subjectType: '{{ old('subject_type', !$template || $template->isForCategory() ? 'category' : 'material') }}',
       }"
       x-init="$nextTick(() => window.initSelect2())">
 
@@ -40,7 +40,7 @@
                 <select name="subject_type" x-model="subjectType"
                         @change="$nextTick(() => { $(document).find('.js-template-subject-select.select2-hidden-accessible').select2('destroy'); window.initSelect2(); })"
                         class="form-select @error('subject_type') is-invalid @enderror">
-                    <option value="material" @selected(old('subject_type', $template && !$template->isForCategory() ? 'material' : null) == 'material')>{{ __('maintenance.template_subject_material') }}</option>
+                    @if($template?->material_id)<option value="material" @selected(old('subject_type', $template && !$template->isForCategory() ? 'material' : null) == 'material')>{{ __('maintenance.template_subject_material') }}</option>@endif
                     <option value="category" @selected(old('subject_type', $template?->isForCategory() ? 'category' : null) == 'category')>{{ __('maintenance.template_subject_category_option') }}</option>
                 </select>
                 @error('subject_type')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror

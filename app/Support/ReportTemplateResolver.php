@@ -14,8 +14,8 @@ class ReportTemplateResolver
             return $unit->reportTemplate;
         }
 
-        return MaintenanceReportTemplate::where('equipment_category_id', $unit->equipment_category_id)
-            ->where('status', true)
-            ->first();
+        $query = MaintenanceReportTemplate::where('equipment_category_id', $unit->equipment_category_id)->where('status', true);
+        if (MaintenanceFormCatalog::ready()) $query->orderByRaw('CASE WHEN machine_type IS NULL THEN 1 ELSE 0 END');
+        return $query->orderBy('id')->first();
     }
 }

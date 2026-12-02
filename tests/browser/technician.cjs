@@ -44,7 +44,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.locator('[data-key=machine_type]').selectOption('ahu');
         await page.locator('[data-key=model]').fill('OFFLINE-AHU');
         await page.locator('[data-action=step][data-id="3"]').first().click();
-        await page.locator('[data-field]').first().selectOption({index:2});
+        await page.locator('[data-field]').first().selectOption({label:'Three Phase (3Ph)'});
         // Go offline, enter work and a photo, reload the whole page, then sign and queue.
         await context.setOffline(true);
         await page.locator('[data-action=step][data-id="4"]').first().click();

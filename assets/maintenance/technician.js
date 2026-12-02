@@ -1,5 +1,6 @@
 import {openWorkspace, read, write, all, remove, syncVisit} from './storage.js';
-import {buildChecklist, defaultUnitConfig, unitConfigFromValues, unitConfigValues, FORM_STEPS} from './reference/checklists.js';
+import {FORM_STEPS} from './reference/checklists.js';
+import {buildReportFields, startingMaterialFields, templatesForUnit, resolveUnitTemplate} from './report-forms.js';
 import {MACHINE_TYPES} from './reference/machine-types.js';
 import {MAINTENANCE_TYPES, maintenanceLabel} from './reference/company.js';
 
@@ -71,7 +72,7 @@ async function refreshData() {
             customer_id: visit.customer_id, contract_id: visit.contract_id, kind: 'periodic',
             maintenance_request_id: visit.maintenance_request_id, check_in_at: visit.check_in_at, updated_at: now(),
             reports: visit.reports.map(r => ({...r, uuid: uuid(), existing_report_id: r.id, maintenance_type: 'Preventive',
-                machine_type: 'custom', photos: [], fields: r.fields.map(f => ({...f, answer: f.answer ?? ''}))})),
+                machine_type: r.form_definition?.machine_type || 'custom', photos: [], fields: r.fields.map(f => ({...f, answer: f.answer ?? ''}))})),
         };
         await write(db, 'visits', draft.uuid, draft);
         visits.push(draft);
@@ -174,12 +175,17 @@ function allowanceHint() {
 }
 
 function renderReport(r) {
+    const unit = data.units.find(item=>item.id===r.equipment_unit_id);
+    const applicableTemplates = templatesForUnit(data.templates, unit);
+    if(r.template_id && !applicableTemplates.some(item=>item.id===r.template_id)) {
+        const existing=data.templates.find(item=>item.id===r.template_id);if(existing)applicableTemplates.push(existing);
+    }
     const steps = FORM_STEPS.map(s=>`<button data-action="step" data-id="${s.step}" class="${s.step===step?'active':''}">${s.step}. ${escape(t(s.titleAr,s.title))}</button>`).join('');
     let content = '';
     if (step===1) content = `<div class="grid">${input(t('التاريخ','Date'),'date',r.date,'date')}<div><label>${t('نوع الصيانة','Maintenance type')}</label><select data-key="maintenance_type">${options(MAINTENANCE_TYPES.map(x=>({id:x,name:maintenanceLabel(x)})),r.maintenance_type,false)}</select></div>${input(t('الموقع','Site'),'site',r.site)}${input(t('اسم الجهاز','Unit name'),'unit_name',r.unit_name)}</div>`;
     if (step===2) content = `<div class="grid"><div><label>${t('الجهاز المسجّل','Installed unit')}</label><select data-key="equipment_unit_id">${options(availableUnits(),r.equipment_unit_id)}</select></div>
-    <div><label>${t('نموذج التطبيق','App template')}</label><select data-key="machine_type">${options(MACHINE_TYPES.map(m=>({id:m.id,name:t(m.labelAr,m.labelEn)})),r.machine_type,false)}</select></div>
-    <div><label>${t('نموذج من النظام','System template')}</label><select data-key="template_id">${options(data.templates,r.template_id)}</select></div>
+    <div><label>${t('نوع نموذج الجهاز','Equipment form type')}</label><select data-key="machine_type" ${r.template_id?'disabled':''}>${options(MACHINE_TYPES.map(m=>({id:m.id,name:t(m.labelAr,m.labelEn)})),r.machine_type,false)}</select></div>
+    <div><label>${t('قالب تصنيف الجهاز','Equipment category template')}</label><select data-key="template_id">${options(applicableTemplates,r.template_id,!resolveUnitTemplate(data.templates,unit))}</select></div>
     ${input(t('الموديل','Model'),'model',r.model)}${input(t('الرقم التسلسلي','Serial number'),'serial',r.serial)}${input(t('الشركة المصنّعة','Manufacturer'),'brand',r.brand)}${input(t('السعة','Capacity'),'capacity',r.capacity)}${input(t('سنة التركيب','Installation year'),'installation_year',r.installation_year)}
     <div><label>${t('وحدة الحرارة','Temperature unit')}</label><select data-key="temp_unit">${options(['C','F','K'].map(x=>({id:x,name:x})),r.temp_unit,false)}</select></div><div><label>${t('وحدة الضغط','Pressure unit')}</label><select data-key="pressure_unit">${options(['bar','psi','kPa','MPa'].map(x=>({id:x,name:x})),r.pressure_unit,false)}</select></div></div>
     <p>${button('unit-documents',t('مانيوالات الجهاز','Unit manuals'))} ${button('save-template',t('حفظ إعدادات هذا الجهاز','Save this unit setup'))}</p>`;
@@ -197,9 +203,9 @@ function renderReport(r) {
 function renderField(f, index) {
     const unit = f.unit === 'temperature' ? report().temp_unit : f.unit === 'pressure' ? report().pressure_unit : f.unit;
     let control = `<input data-field="${index}" value="${escape(f.answer)}" ${f.type==='number'?'inputmode="decimal"':''}>`;
-    if (f.options?.length || f.type==='boolean') control = `<select data-field="${index}">${options((f.options?.length?f.options:['0','1']).map(x=>({id:x,name:x})),f.answer)}</select>`;
+    if (f.options?.length || f.type==='boolean') control = `<select data-field="${index}">${options((f.options?.length?f.options:['0','1']).map(x=>({id:x,name:x})),f.answer,f.section!=='config')}</select>`;
     if (f.type==='images') control = `<small>${t('الصور الموجودة محفوظة في التقرير. أضف صوراً جديدة من خطوة الصور.','Existing images remain in the report. Add new ones in Photos.')}</small>`;
-    return `<div class="field-row"><label>${escape(t(f.question,f.question_en||f.question))}${unit?` (${escape(unit)})`:''}<small>${escape(t(f.question_en,f.question))}</small></label>${control}${!locked()&&f.type!=='images'?`<button type="button" class="icon-button" data-action="remove-field" data-id="${index}" title="${t('إزالة البند','Remove field')}">×</button>`:''}</div>`;
+    return `<div class="field-row"><label>${escape(t(f.question,f.question_en||f.question))}${unit?` (${escape(unit)})`:''}<small>${escape(t(f.question_en,f.question))}</small></label>${control}${!locked()&&f.type!=='images'&&f.section!=='config'?`<button type="button" class="icon-button" data-action="remove-field" data-id="${index}" title="${t('إزالة البند','Remove field')}">×</button>`:''}</div>`;
 }
 
 function availableUnits() {
@@ -208,15 +214,25 @@ function availableUnits() {
     return data.units.filter(u=>u.customer_id===Number(current.customer_id) && (!c||c.unit_ids.includes(u.id)) && (!s?.unit_id||u.id===s.unit_id));
 }
 
-function templateFields(type, values = {}) {
-    const setup = unitConfigFromValues(type, values);
-    const defaults = unitConfigValues(setup);
-    return buildChecklist(type,setup).map(f=>({
-        field_key:f.key,question:f.labelAr||f.labelEn,question_en:f.labelEn,
-        type:['dropdown','count'].includes(f.type)?'choice':['number','temperature','pressure'].includes(f.type)?'number':'text',
-        options:f.options||[],answer:values[f.key]??defaults[f.key]??'',section:f.section||'checklist',
-        unit:['temperature','pressure'].includes(f.type)?f.type:f.unit,
-    }));
+function templateFields(type, values = {}, definition = null) {
+    return buildReportFields(type,values,definition);
+}
+
+function applyTemplate(r, template, configValues = {}) {
+    r.template_id=template?.id || null;
+    r.form_definition=template?.definition ? clone(template.definition) : null;
+    r.answer_cache={};
+    if(template?.definition){
+        r.machine_type=template.definition.machine_type;
+        r.fields=[...templateFields(r.machine_type,configValues,r.form_definition),...startingMaterialFields(r.form_definition.materials)];
+        r.title=template.name;
+    }else if(template){
+        r.machine_type='custom';r.fields=clone(template.fields).filter(field=>field.type!=='images');r.title=template.name;
+    }else{
+        r.fields=templateFields(r.machine_type,configValues);
+        const machine=MACHINE_TYPES.find(item=>item.id===r.machine_type);
+        r.title=machine?t(machine.labelAr,machine.labelEn):t('تقرير جهاز','Equipment report');
+    }
 }
 
 async function addReport() {
@@ -226,6 +242,8 @@ async function addReport() {
         date:today(),equipment_unit_id:unit?.id||null,unit_name:unit?.name||'',model:unit?.model||'',serial:unit?.serial||'',site:unit?.site||'',brand:unit?.manufacturer||'',
         fields:[],photos:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
     if (unit) Object.assign(r,await read(db,'preferences','unit-'+unit.id)||{});
+    const inherited=resolveUnitTemplate(data.templates,unit);
+    if(inherited)applyTemplate(r,inherited,Object.fromEntries((r.fields||[]).filter(field=>field.section==='config').map(field=>[field.field_key,field.answer])));
     current.reports.push(r);reportIndex=current.reports.length-1;step=2;await localSave();render();
 }
 
@@ -368,8 +386,8 @@ document.addEventListener('click',async event=>{
         if(action==='report'){reportIndex=Number(id);step=1;render();}
         if(action==='step'){step=Number(id);render();}
         if(action==='add-report')await addReport();
-        if(action==='remove-field'){report().fields.splice(Number(id),1);await localSave();render();}
-        if(action==='custom-field'){const label=prompt(t('اسم بند الفحص / القراءة','Checklist item / reading label'));if(label){report().fields.push({field_key:'custom_'+uuid(),question:label,question_en:label,type:'text',answer:'',section:'checklist'});await localSave();render();}}
+        if(action==='remove-field'&&report().fields[Number(id)]?.section!=='config'){report().fields.splice(Number(id),1);await localSave();render();}
+        if(action==='custom-field'){const label=prompt(t('اسم بند الفحص / القراءة','Checklist item / reading label'));if(label){let key;do{key='custom_'+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,'0')).join('');}while(report().fields.some(f=>f.field_key===key));report().fields.push({field_key:key,question:label,question_en:label,type:'text',answer:'',section:'checklist'});await localSave();render();}}
         if(action==='attention'){report().fields.push({field_key:'attention_'+uuid(),question:'الجهاز / ملاحظة بحاجة انتباه',question_en:'Unit / attention note',type:'text',answer:'',section:'attention'});await localSave();render();}
         if(action==='material'){const key=uuid();for(const [suffix,ar,en] of [['description','وصف المادة','Material description'],['quantity','الكمية','Quantity'],['unit','الوحدة','Unit']])report().fields.push({field_key:`material_${key}_${suffix}`,question:ar,question_en:en,type:suffix==='quantity'?'number':'text',answer:'',section:'materials'});await localSave();render();}
         if(action==='remove-photo'){report().photos.splice(Number(id),1);await localSave();render();}
@@ -413,19 +431,24 @@ main.addEventListener('change',async event=>{
         }
         if(el.dataset.key&&el.tagName==='SELECT'){
             const key=el.dataset.key;
-            if(['machine_type','template_id'].includes(key)&&r.fields.some(f=>f.answer&&f.section!=='config')&&!confirm(t('تغيير النموذج يعيد إنشاء بنود الفحص. هل تريد المتابعة؟','Changing the template rebuilds checklist rows. Continue?'))){render();return;}
+            if(['machine_type','template_id','equipment_unit_id'].includes(key)&&r.fields.some(f=>f.answer&&f.section!=='config')&&!confirm(t('تغيير الجهاز أو القالب يعيد إنشاء بنود الفحص. هل تريد المتابعة؟','Changing the unit or template rebuilds checklist rows. Continue?'))){render();return;}
             r[key]=['template_id','equipment_unit_id'].includes(key)?Number(el.value)||null:el.value;
-            if(key==='equipment_unit_id'){const unit=data.units.find(u=>u.id===r[key]);if(unit)Object.assign(r,{unit_name:unit.name,model:unit.model,serial:unit.serial,site:unit.site,brand:unit.manufacturer});}
-            if(key==='machine_type'){r.template_id=null;r.fields=templateFields(r.machine_type);r.title=t(MACHINE_TYPES.find(m=>m.id===r.machine_type).labelAr,MACHINE_TYPES.find(m=>m.id===r.machine_type).labelEn);}
-            if(key==='template_id'&&r.template_id){const template=data.templates.find(x=>x.id===r.template_id);r.fields=clone(template.fields).filter(f=>f.type!=='images');r.title=template.name;r.machine_type='custom';}
+            if(key==='equipment_unit_id'){
+                const unit=data.units.find(u=>u.id===r[key]);
+                if(unit)Object.assign(r,{unit_name:unit.name,model:unit.model,serial:unit.serial,site:unit.site,brand:unit.manufacturer});
+                r.machine_type='custom';applyTemplate(r,resolveUnitTemplate(data.templates,unit));
+            }
+            if(key==='machine_type')applyTemplate(r,null);
+            if(key==='template_id')applyTemplate(r,data.templates.find(x=>x.id===r.template_id));
             render();
         }
         if(el.dataset.field!==undefined&&el.tagName==='SELECT'){
             const field=r.fields[Number(el.dataset.field)];field.answer=el.value;
             if(field.section==='config'&&r.machine_type!=='custom'){
-                const values=Object.fromEntries(r.fields.map(f=>[f.field_key,f.answer]));
-                const custom=r.fields.filter(f=>f.field_key?.startsWith('custom_')||['attention','materials'].includes(f.section));
-                r.fields=[...templateFields(r.machine_type,values),...custom];render();
+                r.answer_cache={...(r.answer_cache||{}),...Object.fromEntries(r.fields.map(f=>[f.field_key,f.answer]))};
+                const configured=new Set((r.form_definition?.rows||[]).map(row=>row.key));
+                const custom=r.fields.filter(f=>(f.field_key?.startsWith('custom_')&&!configured.has(f.field_key))||['attention','materials'].includes(f.section));
+                r.fields=[...templateFields(r.machine_type,r.answer_cache,r.form_definition||null),...custom];render();
             }
         }
         if(el.id==='photos'){

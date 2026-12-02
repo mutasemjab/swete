@@ -60,6 +60,7 @@ class TechnicianController extends Controller
             'units' => EquipmentUnit::with(['model.manufacturer', 'category'])->where('is_active', true)->get()->map(fn ($u) => [
                 'id' => $u->id, 'customer_id' => $u->customer_id, 'name' => $u->localized_name,
                 'category_id' => $u->equipment_category_id, 'subtype_id' => $u->equipment_subtype_id,
+                'report_template_id' => $u->report_template_id,
                 'model_id' => $u->equipment_model_id, 'manufacturer_id' => $u->model?->equipment_manufacturer_id,
                 'model' => $u->model?->model_number, 'manufacturer' => $u->model?->manufacturer?->localized_name,
                 'category' => $u->category?->localized_name, 'serial' => $u->serial_number, 'site' => $u->location,
@@ -81,6 +82,7 @@ class TechnicianController extends Controller
             'requests' => MaintenanceRequest::where('status', 'approved')->whereNull('linked_visit_id')->get(['id', 'customer_id', 'description']),
             'templates' => MaintenanceReportTemplate::with('fields')->where('status', true)->get()->map(fn ($t) => [
                 'id' => $t->id, 'name' => $t->localized_name,
+                'equipment_category_id' => $t->equipment_category_id, 'definition' => $t->formDefinition(),
                 'fields' => $t->fields->map(fn ($f) => ['field_key' => 'template_'.$f->id, 'question' => $f->question, 'question_en' => $f->question_en, 'type' => $f->type, 'options' => $f->options ?? [], 'answer' => '']),
             ]),
             'documents' => Document::with('assignments')->where('is_archived', false)->get()->map(fn ($d) => [
@@ -95,6 +97,7 @@ class TechnicianController extends Controller
                 'maintenance_request_id' => $v->maintenance_request_id, 'check_in_at' => $v->check_in_at->toISOString(),
                 'reports' => $v->reports->map(fn ($r) => [
                     'id' => $r->id, 'title' => $r->template_name, 'template_id' => $r->template_id,
+                    'form_definition' => $r->form_definition,
                     'equipment_unit_id' => $r->equipment_unit_id, 'date' => $r->date->toDateString(),
                     'problem' => $r->problem, 'solution' => $r->solution, 'notes' => $r->notes,
                     'base_updated_at' => $r->updated_at->toISOString(), 'content_status' => $r->content_status,

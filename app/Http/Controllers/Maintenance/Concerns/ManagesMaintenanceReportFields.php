@@ -6,6 +6,7 @@ use App\Models\MaintenanceReport;
 use App\Models\MaintenanceReportField;
 use App\Models\MaintenanceReportTemplateField;
 use App\Support\FileStorage;
+use App\Support\MaintenanceFormCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,23 @@ use Illuminate\Validation\ValidationException;
  */
 trait ManagesMaintenanceReportFields
 {
+    protected function snapshotEquipmentForm(Request $request, MaintenanceReport $report, array $form): void
+    {
+        $rules = ['form_answers' => ['nullable', 'array', 'max:300'], 'form_answers.*' => ['nullable', 'string', 'max:20000']];
+        foreach ($form['rows'] as $row) {
+            if (in_array($row['key'], MaintenanceFormCatalog::CONFIG_KEYS, true)) {
+                $rules['form_answers.'.$row['key']] = ['sometimes', 'required', 'string'];
+            }
+        }
+        $request->validate($rules);
+        $fields = MaintenanceFormCatalog::fieldsForValues($form['machine_type'], $form['rows'], $form['materials'], $request->input('form_answers') ?? []);
+        foreach ($fields as $index => $field) {
+            $answer = $this->normalizeAnswer($field['type'], $field['options'] ?? [], $field['default_answer'], 'form_answers.'.$field['field_key']);
+            unset($field['default_answer']);
+            $report->fields()->create($field + ['answer' => $answer, 'order' => $index]);
+        }
+    }
+
     /** @param  \Illuminate\Support\Collection<int,MaintenanceReportTemplateField>  $templateFields */
     protected function snapshotFields(Request $request, MaintenanceReport $report, $templateFields): void
     {
@@ -34,14 +52,15 @@ trait ManagesMaintenanceReportFields
     /** Creates one permanent per-report field row from its template field, optionally with an answer already known. */
     protected function snapshotField(MaintenanceReportTemplateField $field, MaintenanceReport $report, ?string $answer = null): MaintenanceReportField
     {
-        return MaintenanceReportField::create([
+        $metadata = $field->field_key ? ['field_key' => $field->field_key, 'section' => $field->section] : [];
+        return MaintenanceReportField::create($metadata + [
             'report_id'   => $report->id,
             'question'    => $field->question,
             'question_en' => $field->question_en,
             'type'        => $field->type,
             'options'     => $field->options,
             'order'       => $field->order,
-            'answer'      => $answer,
+            'answer'      => $answer ?? $field->default_answer,
         ]);
     }
 

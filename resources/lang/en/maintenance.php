@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'equipment_form_inheritance' => 'This form applies automatically to every unit in its equipment category. Changes affect new reports only.',
+    'equipment_form_type' => 'Inspection form type',
+    'equipment_form_add_text' => 'Add text item',
+    'equipment_form_rows_hint' => 'Edit labels, reorder or hide rows. # becomes the compressor, circuit or fan number. Phase and count controls remain visible.',
+    'equipment_form_custom_text' => 'Custom text item',
+    'equipment_form_hidden' => 'Hide item',
+    'equipment_form_materials' => 'Starting materials',
+    'equipment_form_materials_hint' => 'Descriptions and units for the technician to fill in quantities. Leave empty to start without materials. No stock is issued automatically.',
+    'equipment_form_material_description' => 'Material description',
+    'equipment_form_material_unit' => 'Unit',
+    'equipment_form_add_material' => 'Add material',
+    'equipment_form_json' => 'Import or export form JSON',
+    'equipment_form_import' => 'Load into editor',
+    'equipment_form_export' => 'Export JSON',
+    'equipment_form_convert' => 'Convert to an equipment category form',
     'file_pending_upload' => 'Awaiting file upload',
     'report_files_deferred' => 'Report data and approval status were imported. Original PDFs, photos and signature files have not been uploaded.',
     'import_assignment_count' => ':count assignments',

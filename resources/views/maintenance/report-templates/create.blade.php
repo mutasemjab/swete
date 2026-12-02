@@ -16,7 +16,7 @@
 
 <form action="{{ route('report-templates.store') }}" method="POST">
     @csrf
-    @include('maintenance.report-templates._form', ['template' => null, 'materials' => $materials, 'categories' => $categories])
+    @include($dynamicFormsReady ? 'maintenance.report-templates._equipment-form' : 'maintenance.report-templates._form', ['template' => null])
 
     <div class="flex items-center gap-3">
         <button type="submit" class="btn-primary">
