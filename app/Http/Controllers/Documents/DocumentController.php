@@ -105,7 +105,7 @@ class DocumentController extends ModuleController
         ]);
 
         if (! empty($validated['file'])) {
-            FileStorage::delete($document->path);
+            if ($document->path) $document->fileStorage()->delete($document->path);
             $document->update([
                 'path'          => FileStorage::store($validated['file'], 'documents'),
                 'original_name' => $validated['file']->getClientOriginalName(),
@@ -131,7 +131,7 @@ class DocumentController extends ModuleController
 
     public function destroy(Document $document)
     {
-        FileStorage::delete($document->path);
+        if ($document->path) $document->fileStorage()->delete($document->path);
         $document->delete(); // its DocumentAssignment row cascades at the DB level
 
         return redirect()->route('documents.index')

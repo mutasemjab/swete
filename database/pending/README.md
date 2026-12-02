@@ -14,7 +14,11 @@ When the database owner chooses to apply it, deploy these files and the helper, 
 php -d memory_limit=512M artisan migrate --path=database/pending/2026_12_02_100001_link_hvac_documents_on_bunny.php --force
 ```
 
-The operation requires the completed matching `hvac` maintenance data import, the reviewed administrator identity, and `FILESYSTEM_DISK=bunnycdn` pointing at storage zone `swete` and pull URL `https://swete.b-cdn.net`. It refuses a different configured destination. The local workstation's default disk was left unchanged; the uploader explicitly used Bunny.
+The operation requires the completed matching `hvac` maintenance data import, the reviewed administrator identity, and Bunny disk configuration pointing at storage zone `swete` and pull URL `https://swete.b-cdn.net`. It refuses a different configured destination. **Keep the existing `FILESYSTEM_DISK` value, including `local`: changing it would redirect unrelated attachment URLs.** The default disk is not changed or required to be Bunny.
+
+`Document::fileStorage()` selects Bunny only for this upload's reserved `documents/hvac-20261129/<source-id>-<sha256>.<extension>` paths. Document URLs, technician downloads, PDF text extraction and explicit document deletion/replacement all use that selection. Ordinary document uploads and unrelated attachment modules keep their existing storage behavior. This needs no extra database column or migration.
+
+If the older version failed with `Document URLs require the verified Bunny storage/pull zone as the default disk`, no document changes were made. Deploy the updated code and rerun the migration command above; no `.env` change or repeat upload is needed.
 
 The database change:
 
@@ -48,9 +52,9 @@ The uploader reads credentials from local `.env`, streams the ZIP directly to Bu
 ## Validation
 
 ```sh
-php vendor/bin/phpunit --filter "MaintenanceDocumentFileLinksTest|MaintenanceBackupImportTest"
+php vendor/bin/phpunit --filter "MaintenanceDocumentFileLinksTest|MaintenanceBackupImportTest|TechnicianWorkflowTest"
 ```
 
 `tests/maintenance/rehearse-document-links.php` imports the real bundled source and applies this pending migration only in the isolated rehearsal database. It checks all 294 paths, preservation of existing metadata/assignments/reports, the two new manuals' 286-unit coverage and idempotent repetition. It uses the same fresh-TEMP-root guards and optional disposable MariaDB settings described in `docs/maintenance-backup-import.md`. It never uses the configured application database.
 
-Validation completed: 18 automated tests with 108 assertions passed. The full pending change also passed on an isolated MariaDB 10.4 server: 294 documents, 1,420 assignments, all 1,404 prior assignments preserved, original report content unchanged and repeat execution without duplicates. The temporary server was stopped afterward.
+Validation completed: 35 automated tests with 222 assertions passed, including mixed Bunny/local URLs and downloads, manual text extraction, replacement and deletion on the correct disk. The full pending change also passed on an isolated MariaDB 10.4 server with `FILESYSTEM_DISK=local`: 294 Bunny document URLs, 1,420 assignments, all 1,404 prior assignments preserved, original report content unchanged and repeat execution without duplicates. The temporary server was stopped afterward.

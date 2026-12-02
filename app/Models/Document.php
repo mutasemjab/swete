@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -15,6 +16,10 @@ class Document extends Model
     use LogsActivity;
 
     public const PREVIEWABLE_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt'];
+
+    // This reserved import namespace contains the verified direct-to-Bunny uploads.
+    // Ordinary document uploads retain the application's configured storage disk.
+    private const BUNNY_IMPORT_PATH = '#^documents/hvac-20261129/[1-9][0-9]*-[a-f0-9]{64}\.(pdf|xlsx|docx)$#D';
 
     protected $fillable = [
         'document_type_id',
@@ -66,7 +71,13 @@ class Document extends Model
 
     public function getUrlAttribute(): ?string
     {
-        return FileStorage::url($this->path);
+        return $this->path ? $this->fileStorage()->url($this->path) : null;
+    }
+
+    public function fileStorage(): FilesystemAdapter
+    {
+        return Storage::disk(preg_match(self::BUNNY_IMPORT_PATH, $this->path ?? '')
+            ? 'bunnycdn' : config('filesystems.default'));
     }
 
     public function getCanPreviewAttribute(): bool

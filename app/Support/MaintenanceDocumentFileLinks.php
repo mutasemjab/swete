@@ -12,10 +12,9 @@ class MaintenanceDocumentFileLinks
     {
         if (($manifest['version'] ?? null) !== 1 || ($manifest['source'] ?? null) !== 'hvac-documents-20261129'
             || empty($manifest['upload_verified'])) throw new RuntimeException('Use the verified document upload manifest.');
-        if (config('filesystems.default') !== 'bunnycdn'
-            || config('filesystems.disks.bunnycdn.storage_zone') !== $manifest['storage_zone']
+        if (config('filesystems.disks.bunnycdn.storage_zone') !== $manifest['storage_zone']
             || rtrim(config('filesystems.disks.bunnycdn.pull_zone', ''), '/') !== $manifest['pull_zone']) {
-            throw new RuntimeException('Document URLs require the verified Bunny storage/pull zone as the default disk.');
+            throw new RuntimeException('Document URLs require the verified Bunny storage/pull zone.');
         }
         $json = fn ($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $hash = hash('sha256', $json($manifest));

@@ -152,7 +152,7 @@ class TechnicianController extends Controller
     {
         abort_if($document->is_archived || ! $document->path, 404);
 
-        return Storage::response($document->path, $document->original_name, ['Cache-Control' => 'private, no-store']);
+        return $document->fileStorage()->response($document->path, $document->original_name, ['Cache-Control' => 'private, no-store']);
     }
 
     public function alarms()

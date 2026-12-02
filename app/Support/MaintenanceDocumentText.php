@@ -29,7 +29,7 @@ class MaintenanceDocumentText
         }
         $config = new Config();
         $config->setDecodeMemoryLimit(32 * 1024 * 1024);
-        $pdf = (new Parser([], $config))->parseContent(Storage::get($document->path));
+        $pdf = (new Parser([], $config))->parseContent($document->fileStorage()->get($document->path));
         $pages = [];
         foreach ($pdf->getPages() as $index => $page) {
             $text = trim($page->getText());

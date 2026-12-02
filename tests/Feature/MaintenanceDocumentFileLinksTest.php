@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Document;
 use App\Models\User;
+use App\Support\FileStorage;
 use App\Support\MaintenanceDocumentFileLinks;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class MaintenanceDocumentFileLinksTest extends TestCase
@@ -18,10 +22,13 @@ class MaintenanceDocumentFileLinksTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:',
             'database.connections.sqlite.url' => null, 'activitylog.enabled' => false,
-            'filesystems.default' => 'bunnycdn', 'filesystems.disks.bunnycdn.storage_zone' => 'test-zone',
+            'filesystems.default' => 'local', 'filesystems.disks.bunnycdn.storage_zone' => 'test-zone',
             'filesystems.disks.bunnycdn.pull_zone' => 'https://test-zone.b-cdn.net']);
         DB::purge('sqlite');
-        Storage::fake('bunnycdn');
+        Storage::fake('bunnycdn', ['url' => 'https://test-zone.b-cdn.net']);
+        Storage::fake('local', ['url' => 'https://local-files.example.test']);
+        Storage::fake('maintenance_private');
+        app('url')->forceRootUrl('http://localhost');
         $this->artisan('migrate', ['--database' => 'sqlite', '--force' => true])->assertExitCode(0);
         $user = User::factory()->create();
         $type = DB::table('document_types')->insertGetId(['name' => 'Manual']);
@@ -71,6 +78,8 @@ class MaintenanceDocumentFileLinksTest extends TestCase
         $this->assertSame(2, DB::table('documents')->count());
         $this->assertSame(3, DB::table('document_assignments')->count());
         $this->assertSame([], Storage::disk('bunnycdn')->allFiles());
+        $this->assertSame('local', config('filesystems.default'));
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_existing_file_conflict_rolls_back_every_link_and_new_document(): void
@@ -107,5 +116,75 @@ class MaintenanceDocumentFileLinksTest extends TestCase
         config(['filesystems.disks.bunnycdn.storage_zone' => 'another-zone']);
         $this->expectExceptionMessage('verified Bunny storage/pull zone');
         (new MaintenanceDocumentFileLinks())->apply($this->manifest);
+    }
+
+    public function test_imported_and_local_documents_use_their_own_disk_for_urls_downloads_and_text(): void
+    {
+        $this->signInWithDocumentPermissions();
+        (new MaintenanceDocumentFileLinks())->apply($this->manifest);
+        $document = Document::findOrFail($this->documentId);
+        $document->update(['is_archived' => false]);
+        $pdf = new \Mpdf\Mpdf(['tempDir' => Storage::disk('maintenance_private')->path('pdf-test-temp')]);
+        $pdf->WriteHTML('P123 from the Bunny manual.');
+        $bytes = $pdf->Output('', 'S');
+        Storage::disk('bunnycdn')->put($document->path, $bytes);
+        Storage::disk('local')->put($document->path, 'Different local file');
+        $this->assertSame('https://test-zone.b-cdn.net/'.$document->path, $document->url);
+        $this->assertSame($bytes, $this->get(route('maintenance-visits.mobile.document', $document))->assertOk()->streamedContent());
+        $this->getJson(route('maintenance-visits.mobile.document-text', $document))->assertOk()
+            ->assertJsonFragment(['text' => 'P123 from the Bunny manual.']);
+
+        $local = $document->replicate();
+        $local->path = 'documents/local-manual.pdf';
+        $local->save();
+        Storage::disk('local')->put($local->path, 'Local manual');
+        Storage::disk('bunnycdn')->put($local->path, 'Different Bunny file');
+        $this->assertSame('https://local-files.example.test/'.$local->path, $local->url);
+        $this->assertSame('Local manual', $this->get(route('maintenance-visits.mobile.document', $local))->assertOk()->streamedContent());
+        $this->assertSame('https://local-files.example.test/contracts/local.pdf', FileStorage::url('contracts/local.pdf'));
+        $this->assertSame('local', config('filesystems.default'));
+    }
+
+    public function test_replacing_imported_document_deletes_from_bunny_and_stores_replacement_on_existing_default(): void
+    {
+        $this->signInWithDocumentPermissions();
+        (new MaintenanceDocumentFileLinks())->apply($this->manifest);
+        $document = Document::findOrFail($this->documentId);
+        $oldPath = $document->path;
+        Storage::disk('bunnycdn')->put($oldPath, 'Old Bunny file');
+        Storage::disk('local')->put($oldPath, 'Do not delete this local file');
+        $this->put(route('documents.update', $document), [
+            'document_type_id' => $document->document_type_id, 'name' => $document->name, 'language' => 'en',
+            'level' => 'model', 'equipment_model_id' => $document->assignment->equipment_model_id,
+            'file' => UploadedFile::fake()->createWithContent('replacement.txt', 'Replacement content'),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $document->refresh();
+        Storage::disk('bunnycdn')->assertMissing($oldPath);
+        Storage::disk('local')->assertExists($oldPath);
+        $this->assertSame('Replacement content', $document->fileStorage()->get($document->path));
+        $this->assertSame('https://local-files.example.test/'.$document->path, $document->url);
+        $this->assertSame(2, $document->assignments()->count());
+    }
+
+    public function test_explicit_document_deletion_uses_bunny_without_deleting_local_namesake(): void
+    {
+        $this->signInWithDocumentPermissions();
+        (new MaintenanceDocumentFileLinks())->apply($this->manifest);
+        $document = Document::findOrFail($this->documentId);
+        Storage::disk('bunnycdn')->put($document->path, 'Bunny file');
+        Storage::disk('local')->put($document->path, 'Keep local namesake');
+        $this->delete(route('documents.destroy', $document))->assertRedirect();
+        Storage::disk('bunnycdn')->assertMissing($document->path);
+        Storage::disk('local')->assertExists($document->path);
+        $this->assertDatabaseMissing('documents', ['id' => $document->id]);
+    }
+
+    private function signInWithDocumentPermissions(): void
+    {
+        $user = User::firstOrFail();
+        foreach (['maintenance.reports.create', 'equipment.documents.edit', 'equipment.documents.delete'] as $permission) {
+            $user->givePermissionTo(Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']));
+        }
+        $this->actingAs($user);
     }
 }
