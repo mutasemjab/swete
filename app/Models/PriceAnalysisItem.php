@@ -72,7 +72,7 @@ class PriceAnalysisItem extends Model
 
     public function getSubtotalAttribute(): float
     {
-        return (float) ($this->to_jd + $this->shipping);
+        return (float) ($this->to_jd * $this->quantity + $this->shipping);
     }
 
     /** The % of list price actually charged, i.e. 100 − the discount % — what the analysis displays (10% discount shows as 90%). */

@@ -82,7 +82,7 @@
             const profit = cost * profitPercent / 100;
             const price = cost + profit;
             const toJd = price * this.jdRate;
-            return { discount, minProfit, cost, profit, totalProfit: profit * qty, price, toJd, subtotal: toJd + shipping };
+            return { discount, minProfit, cost, profit, totalProfit: profit * qty, price, toJd, subtotal: toJd * qty + shipping };
         },
         get subtotal() { return this.items.reduce((sum, item) => sum + this.calc(item).subtotal, 0); },
         get totalWithTax() { return this.subtotal * (1 + (this.taxRate / 100)); },
@@ -166,6 +166,13 @@
                 @error('branch_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
+            <div>
+                <label class="form-label">{{ __('tenders.analysis_jd_rate') }} <span class="text-rose-500">*</span></label>
+                <input type="number" name="jd_rate" x-model="jdRate" step="0.0001" min="0.0001" dir="ltr"
+                       class="form-input @error('jd_rate') is-invalid @enderror">
+                @error('jd_rate')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
             <div class="flex items-center">
                 <label class="relative inline-flex items-center cursor-pointer" dir="ltr">
                     <input type="hidden" name="with_tax" value="0">
@@ -181,10 +188,6 @@
 
             <div class="sm:col-span-2 flex flex-wrap items-center gap-4">
                 <p class="text-xs text-slate-400" x-text="'{{ __('tenders.analysis_with_tax_hint_before') }}' + taxRate + '{{ __('tenders.analysis_with_tax_hint_after') }}'"></p>
-                <p class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg" x-show="branchId" x-cloak>
-                    <i class="fa-solid fa-coins text-amber-500"></i>
-                    {{ __('tenders.analysis_jd_rate') }}: <span dir="ltr" x-text="jdRate"></span>
-                </p>
             </div>
 
             <div class="sm:col-span-2">

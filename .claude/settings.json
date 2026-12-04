@@ -14,5 +14,16 @@
       "Bash(xargs grep *)",
       "PowerShell(php artisan db:seed --class=PermissionSeeder 2>&1)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "directory",
+        "path": "C:/xampp/htdocs/swete/.claude/plugins/ponytail-src/ponytail-main"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
   }
 }

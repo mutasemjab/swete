@@ -62,14 +62,14 @@ class PriceAnalysisController extends ModuleController
             'number'      => PriceAnalysis::nextNumber(),
             'branch_id'   => $branch->id,
             'tax_rate'    => $branch->ciat_tax_rate,
-            'jd_rate'     => $branch->ciat_jd_rate,
+            'jd_rate'     => $validated['jd_rate'],
             'with_tax'    => $request->boolean('with_tax'),
             'notes'       => $validated['notes'] ?? null,
             ...$linked,
             'created_by'  => $request->user()->id,
         ]);
 
-        $this->syncItems($analysis, $validated['items'], (float) $branch->ciat_jd_rate);
+        $this->syncItems($analysis, $validated['items'], (float) $validated['jd_rate']);
 
         // Every tender-linked analysis gets its "X8" header (and number) right away, same as any
         // other entity in the system — not conjured up lazily on the first approve/reject/save.
@@ -116,11 +116,11 @@ class PriceAnalysisController extends ModuleController
         $branch    = Branch::findOrFail($validated['branch_id']);
         $linked    = $this->linkedFields($validated);
 
-        // Only re-snapshot the branch's tax/JD-rate defaults when the branch itself actually changes —
-        // otherwise this analysis keeps whatever rates it was originally created with.
-        $rates = $branch->id === $priceAnalysis->branch_id
-            ? ['tax_rate' => $priceAnalysis->tax_rate, 'jd_rate' => $priceAnalysis->jd_rate]
-            : ['tax_rate' => $branch->ciat_tax_rate, 'jd_rate' => $branch->ciat_jd_rate];
+        // Only re-snapshot the branch's tax-rate default when the branch itself actually changes —
+        // otherwise this analysis keeps whatever rate it was originally created with. jd_rate is
+        // always taken from the form now (it's directly editable there), never re-derived from the
+        // branch.
+        $taxRate = $branch->id === $priceAnalysis->branch_id ? $priceAnalysis->tax_rate : $branch->ciat_tax_rate;
 
         // Freeze the pre-edit state into a new read-only row before touching anything — this also
         // moves the live row (this one, same id) forward onto its next revision number itself.
@@ -128,13 +128,14 @@ class PriceAnalysisController extends ModuleController
 
         $priceAnalysis->update([
             'branch_id'   => $branch->id,
-            ...$rates,
+            'tax_rate'    => $taxRate,
+            'jd_rate'     => $validated['jd_rate'],
             'with_tax'    => $request->boolean('with_tax'),
             'notes'       => $validated['notes'] ?? null,
             ...$linked,
         ]);
 
-        $this->syncItems($priceAnalysis, $validated['items'], (float) $rates['jd_rate']);
+        $this->syncItems($priceAnalysis, $validated['items'], (float) $validated['jd_rate']);
 
         return redirect()->route('price-analyses.show', [$priceAnalysis, 'back' => $request->input('back')])
             ->with('success', __('tenders.price_analysis_updated'));
@@ -239,6 +240,7 @@ class PriceAnalysisController extends ModuleController
     {
         $validated = $request->validate([
             'branch_id'                  => ['required', 'exists:branches,id'],
+            'jd_rate'                    => ['required', 'numeric', 'min:0.0001'],
             'with_tax'                   => ['boolean'],
             'notes'                      => ['nullable', 'string'],
             // Always required now — an analysis is never created unlinked (see create()'s own

@@ -336,8 +336,8 @@ class PriceQuoteController extends ModuleController
             ->pluck('qty', 'material_id');
 
         // So a quote item can be added straight from a saved Price Analysis line: its per-unit price
-        // is the analysis line's final total (To JD + shipping) divided back out over its quantity,
-        // since the analysis only ever multiplies quantity into the profit figure, not the totals.
+        // is the analysis line's own subtotal (already quantity-extended) divided back out over its
+        // quantity, so the line's shipping is spread evenly across each unit for the quote.
         // Scoped to THIS quote's own tender when there is one — an analysis made for a different
         // tender has nothing to do with this quote, so it's not offered there. A quote with no
         // tender at all (created standalone from the Quotations module, not from a tender's own
@@ -362,8 +362,8 @@ class PriceQuoteController extends ModuleController
                     'ciat_model'    => $item->ciat_model,
                     'quantity'      => (float) $item->quantity,
                     'unit_price'    => (float) $item->quantity > 0
-                        ? round(((float) $item->to_jd + (float) $item->shipping) / (float) $item->quantity, 3)
-                        : (float) $item->to_jd + (float) $item->shipping,
+                        ? round((float) $item->subtotal / (float) $item->quantity, 3)
+                        : (float) $item->subtotal,
                 ])->values(),
             ])->values();
 

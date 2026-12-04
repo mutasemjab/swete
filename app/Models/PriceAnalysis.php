@@ -135,7 +135,7 @@ class PriceAnalysis extends Model
 
     public function getSubtotalAttribute(): float
     {
-        return (float) $this->items->sum(fn ($item) => $item->to_jd + $item->shipping);
+        return (float) $this->items->sum(fn ($item) => $item->subtotal);
     }
 
     /** The subtotal with tax added — equals the plain subtotal when `with_tax` is off, so callers never need to check the flag themselves. */
