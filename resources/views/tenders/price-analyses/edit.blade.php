@@ -16,7 +16,7 @@
     @csrf
     @method('PUT')
     <input type="hidden" name="back" value="{{ $backUrl }}">
-    @include('tenders.price-analyses._form', ['analysis' => $analysis, 'branches' => $branches, 'ciatDiscounts' => $ciatDiscounts, 'materialCategories' => $materialCategories, 'units' => $units])
+    @include('tenders.price-analyses._form', ['analysis' => $analysis, 'branches' => $branches, 'currencies' => $currencies, 'ciatDiscounts' => $ciatDiscounts, 'materialCategories' => $materialCategories, 'units' => $units])
 
     <div class="flex items-center gap-3">
         <button type="submit" class="btn-primary">

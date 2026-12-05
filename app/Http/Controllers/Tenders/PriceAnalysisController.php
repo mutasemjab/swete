@@ -61,6 +61,7 @@ class PriceAnalysisController extends ModuleController
         $analysis = PriceAnalysis::create([
             'number'      => PriceAnalysis::nextNumber(),
             'branch_id'   => $branch->id,
+            'currency_id' => $validated['currency_id'],
             'tax_rate'    => $branch->ciat_tax_rate,
             'jd_rate'     => $validated['jd_rate'],
             'with_tax'    => $request->boolean('with_tax'),
@@ -83,7 +84,7 @@ class PriceAnalysisController extends ModuleController
 
     public function show(Request $request, PriceAnalysis $priceAnalysis)
     {
-        $priceAnalysis->load(['branch', 'creator', 'items.ciatDiscount', 'items.material', 'versions']);
+        $priceAnalysis->load(['branch', 'currency', 'creator', 'items.ciatDiscount', 'items.material', 'versions']);
         // linked() isn't a real polymorphic relation (same convention as Agreement::party()), so it
         // can't be eager-loaded with ->load() — set it individually instead.
         $priceAnalysis->setRelation('linked', $priceAnalysis->linked()->first());
@@ -128,6 +129,7 @@ class PriceAnalysisController extends ModuleController
 
         $priceAnalysis->update([
             'branch_id'   => $branch->id,
+            'currency_id' => $validated['currency_id'],
             'tax_rate'    => $taxRate,
             'jd_rate'     => $validated['jd_rate'],
             'with_tax'    => $request->boolean('with_tax'),
@@ -224,6 +226,7 @@ class PriceAnalysisController extends ModuleController
     {
         return [
             'branches'      => Branch::where('status', true)->orderBy('name')->get(),
+            'currencies'    => \App\Models\Currency::where('status', true)->orderBy('code')->get(),
             'ciatDiscounts' => CiatDiscount::where('status', true)->with('material')->get()
                 ->sortBy(fn ($discount) => $discount->material?->localized_name)->values(),
             // Excludes CIAT-flagged materials — those belong exclusively to the CIAT path above,
@@ -240,6 +243,7 @@ class PriceAnalysisController extends ModuleController
     {
         $validated = $request->validate([
             'branch_id'                  => ['required', 'exists:branches,id'],
+            'currency_id'                => ['required', 'exists:currencies,id'],
             'jd_rate'                    => ['required', 'numeric', 'min:0.0001'],
             'with_tax'                   => ['boolean'],
             'notes'                      => ['nullable', 'string'],

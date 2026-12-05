@@ -16,6 +16,7 @@ class PriceAnalysis extends Model
     protected $fillable = [
         'number',
         'branch_id',
+        'currency_id',
         'tax_rate',
         'jd_rate',
         'with_tax',
@@ -39,6 +40,11 @@ class PriceAnalysis extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
     }
 
     public function creator(): BelongsTo

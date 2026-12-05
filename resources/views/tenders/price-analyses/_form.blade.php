@@ -6,6 +6,9 @@
     // nothing more specific to prefer already (an existing analysis's own branch, or old() input
     // from a failed save).
     $defaultBranch = $analysis?->branch_id ? null : $branches->firstWhere('is_main', true);
+    // Same idea for the currency picker: default to the catalog's default currency (JOD) only on
+    // a brand-new analysis — an existing analysis keeps whatever currency it was saved with.
+    $defaultCurrency = $analysis?->currency_id ? null : $currencies->firstWhere('is_default', true);
     // old('items') must win on a validation-failure redisplay — otherwise every row the user typed
     // is silently lost and they have to start the whole item table over from scratch.
     $seedItems = collect(
@@ -20,14 +23,20 @@
 @endphp
 <div x-data="{
         branches: {{ $branches->map(fn ($b) => ['id' => $b->id, 'taxRate' => (float) $b->ciat_tax_rate, 'jdRate' => (float) $b->ciat_jd_rate])->values()->toJson() }},
+        currencies: {{ $currencies->map(fn ($c) => ['id' => $c->id, 'rate' => (float) $c->exchange_rate])->values()->toJson() }},
         ciatDiscounts: {{ $ciatDiscounts->map(fn ($d) => ['id' => $d->id, 'label' => $d->label, 'discount' => (float) $d->discount_percent, 'minProfit' => (float) ($d->min_profit_percent ?? 0)])->values()->toJson() }},
         branchId: '{{ old('branch_id', $analysis?->branch_id ?? $defaultBranch?->id) }}',
+        currencyId: '{{ old('currency_id', $analysis?->currency_id ?? $defaultCurrency?->id) }}',
         taxRate: {{ (float) old('tax_rate', $analysis?->tax_rate ?? $defaultBranch?->ciat_tax_rate ?? 16) }},
-        jdRate: {{ (float) old('jd_rate', $analysis?->jd_rate ?? $defaultBranch?->ciat_jd_rate ?? 0.82) }},
+        jdRate: {{ (float) old('jd_rate', $analysis?->jd_rate ?? $defaultCurrency?->exchange_rate ?? $defaultBranch?->ciat_jd_rate ?? 0.82) }},
         withTax: {{ old('with_tax', $analysis?->with_tax) ? 'true' : 'false' }},
         onBranchChange() {
             const b = this.branches.find(x => String(x.id) === String(this.branchId));
-            if (b) { this.taxRate = b.taxRate; this.jdRate = b.jdRate; }
+            if (b) { this.taxRate = b.taxRate; }
+        },
+        onCurrencyChange() {
+            const c = this.currencies.find(x => String(x.id) === String(this.currencyId));
+            if (c) { this.jdRate = c.rate; }
         },
         // Both the ciat_discount_id and material_id selects for this row already exist in the DOM
         // (toggled with x-show, never torn down) and were select2-initialized once at page load —
@@ -167,9 +176,21 @@
             </div>
 
             <div>
+                <label class="form-label">{{ __('tenders.analysis_currency') }} <span class="text-rose-500">*</span></label>
+                <select name="currency_id" x-model="currencyId" @change="onCurrencyChange()" class="js-select2 form-select @error('currency_id') is-invalid @enderror">
+                    <option value="">{{ __('app.select') }}</option>
+                    @foreach($currencies as $currency)
+                        <option value="{{ $currency->id }}" @selected(old('currency_id', $analysis?->currency_id ?? $defaultCurrency?->id) == $currency->id)>{{ $currency->localized_name }} ({{ $currency->code }})</option>
+                    @endforeach
+                </select>
+                @error('currency_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="form-label">{{ __('tenders.analysis_jd_rate') }} <span class="text-rose-500">*</span></label>
                 <input type="number" name="jd_rate" x-model="jdRate" step="0.0001" min="0.0001" dir="ltr"
                        class="form-input @error('jd_rate') is-invalid @enderror">
+                <p class="text-xs text-slate-400 mt-1">{{ __('tenders.analysis_jd_rate_hint') }}</p>
                 @error('jd_rate')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 

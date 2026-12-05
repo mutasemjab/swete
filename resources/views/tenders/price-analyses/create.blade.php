@@ -26,7 +26,7 @@
 <form action="{{ route('price-analyses.store') }}" method="POST">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
-    @include('tenders.price-analyses._form', ['analysis' => null, 'branches' => $branches, 'ciatDiscounts' => $ciatDiscounts, 'tenders' => $tenders, 'materialCategories' => $materialCategories, 'units' => $units])
+    @include('tenders.price-analyses._form', ['analysis' => null, 'branches' => $branches, 'currencies' => $currencies, 'ciatDiscounts' => $ciatDiscounts, 'tenders' => $tenders, 'materialCategories' => $materialCategories, 'units' => $units])
 
     <div class="flex items-center gap-3">
         <button type="submit" class="btn-primary">

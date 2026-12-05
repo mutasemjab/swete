@@ -22,7 +22,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">{{ $analysis->number }}</h1>
-        <p class="page-subtitle">{{ $analysis->branch?->localized_name }}</p>
+        <p class="page-subtitle">{{ $analysis->branch?->localized_name }} @if($analysis->currency) · {{ $analysis->currency->code }} @endif</p>
     </div>
     <div class="flex items-center gap-2">
         @if($analysis->is_current)

@@ -203,7 +203,7 @@
                 @foreach([1, 2, 3] as $n)
                 <div>
                     <label class="form-label">{{ __('settings.branch_quote_header_image') }} {{ $n }}</label>
-                    @php $url = $branch->{"quote_header_image{$n}_path"} ? asset($branch->{"quote_header_image{$n}_path"}) : null; @endphp
+                    @php($url = $branch->{"quote_header_image{$n}_path"} ? asset($branch->{"quote_header_image{$n}_path"}) : null)
                     @if($url)
                         <div class="mb-2 flex items-center gap-2">
                             <img src="{{ $url }}" alt="" class="h-12 w-auto rounded border border-slate-200 bg-white p-1">

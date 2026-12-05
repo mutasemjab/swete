@@ -211,7 +211,7 @@
                         @endforeach
                     </ul>
 
-                    @php $myApproval = $report->materialApprovals->firstWhere('user_id', Auth::id()); @endphp
+                    @php($myApproval = $report->materialApprovals->firstWhere('user_id', Auth::id()))
                     @if($myApproval && $myApproval->decision === 'pending')
                         <div class="flex items-center gap-2 mt-4" x-data="{ showReject: false, note: '' }">
                             <form action="{{ route('maintenance-reports.approve-materials', $report) }}" method="POST">
