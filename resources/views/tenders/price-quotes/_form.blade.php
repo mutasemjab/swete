@@ -139,7 +139,9 @@ window.__pqData = {
 
         <div>
             <label class="form-label">{{ __('tenders.tender_currency') }} <span class="text-rose-500">*</span></label>
-            <select name="currency_id" x-model="quoteCurrencyId" class="js-select2 form-select @error('currency_id') is-invalid @enderror">
+            <select name="currency_id"
+                    @change="quoteCurrencyId = $event.target.value"
+                    class="js-select2 form-select @error('currency_id') is-invalid @enderror">
                 <option value="">{{ __('app.select') }}</option>
                 @foreach($currencies as $currency)
                     <option value="{{ $currency->id }}" @selected(old('currency_id', $priceQuote?->currency_id ?? $currencies->firstWhere('is_default', true)?->id) == $currency->id)>{{ $currency->localized_name }} ({{ $currency->code }})</option>
