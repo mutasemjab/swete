@@ -21,7 +21,7 @@
                 'unit_price'         => 0,
                 'notes'              => [''],
             ])->values() : null)
-            ?? collect([['material_id' => '', 'unit_id' => '', 'item_currency_id' => '', 'item_currency_rate' => null, 'quantity' => '', 'unit_price' => '', 'notes' => ['']]])
+            ?? collect([['material_id' => '', 'unit_id' => '', 'item_currency_id' => (string) ($currencies->firstWhere('is_default', true)?->id ?? ''), 'item_currency_rate' => (float) ($currencies->firstWhere('is_default', true)?->exchange_rate ?? 1), 'quantity' => '', 'unit_price' => '', 'notes' => ['']]])
         )
     )->map(fn ($item, $i) => array_merge($item, ['_key' => $i + 1]))->values();
 @endphp
@@ -36,7 +36,7 @@
         _keySeq: {{ $seedItems->count() }},
         nextKey() { return ++this._keySeq; },
         items: {{ $seedItems->toJson() }},
-        addItem() { this.items.push({ material_id: '', unit_id: '', item_currency_id: '', item_currency_rate: null, quantity: '', unit_price: '', notes: [''], _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { const defId = this.defaultCurrencyId; this.items.push({ material_id: '', unit_id: '', item_currency_id: defId, item_currency_rate: this.currencies[defId]?.rate ?? null, quantity: '', unit_price: '', notes: [''], _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         // Defaults a row's unit to the newly-picked material's own unit — still freely editable afterward.
         onMaterialChange(item) { item.unit_id = materialUnitIds[item.material_id] || ''; },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
@@ -51,19 +51,23 @@
         quoteCurrencyId: '{{ old('currency_id', $priceQuote?->currency_id ?? $currencies->firstWhere('is_default', true)?->id) }}',
         currencies: {{ $currencies->mapWithKeys(fn ($c) => [(string) $c->id => ['rate' => (float) $c->exchange_rate, 'code' => $c->code, 'is_default' => (bool) $c->is_default]])->toJson() }},
         defaultCurrencyId: '{{ $currencies->firstWhere('is_default', true)?->id }}',
-        // 1 unit of item_currency_id = exchange_rate JOD (rate=1 means JOD itself)
+        // Convert one item line to the quote's currency for the running total.
+        // item_currency_id = '' means "same as quote currency" (backward-compat for old items loaded
+        // from DB that have no stored currency). New items are defaulted to the system default
+        // currency (JOD) so they are properly converted when the quote currency differs.
         itemTotalInQuoteCurrency(item) {
             const qty = parseFloat(item.quantity) || 0;
             const price = parseFloat(item.unit_price) || 0;
             const amt = qty * price;
-            const itemCurrId = item.item_currency_id || this.quoteCurrencyId;
-            if (!itemCurrId || itemCurrId === this.quoteCurrencyId) return amt;
-            const itemCurr = this.currencies[itemCurrId];
+            // Empty = old item seeded without a currency → treat as "same as quote", no conversion.
+            if (!item.item_currency_id) return amt;
+            if (item.item_currency_id === this.quoteCurrencyId) return amt;
+            const itemCurr = this.currencies[item.item_currency_id];
             const quoteCurr = this.currencies[this.quoteCurrencyId];
             if (!itemCurr || !quoteCurr || quoteCurr.rate === 0) return amt;
             return amt * itemCurr.rate / quoteCurr.rate;
         },
-        // JOD equivalent of an item line (default currency has rate=1)
+        // JOD (default currency) equivalent for the hint shown next to foreign-currency items.
         itemTotalInDefault(item) {
             const qty = parseFloat(item.quantity) || 0;
             const price = parseFloat(item.unit_price) || 0;
@@ -72,9 +76,13 @@
             const itemCurr = this.currencies[itemCurrId];
             return itemCurr ? amt * itemCurr.rate : amt;
         },
+        // Show the JOD equivalent hint only when the item is priced in a non-default currency.
         showDefaultEquivalent(item) {
-            const id = item.item_currency_id || this.quoteCurrencyId;
-            return id && id !== this.defaultCurrencyId;
+            if (!item.item_currency_id) {
+                // Old item with no currency → treated as quote currency. Show hint if quote ≠ default.
+                return this.quoteCurrencyId && this.quoteCurrencyId !== this.defaultCurrencyId;
+            }
+            return item.item_currency_id !== this.defaultCurrencyId;
         },
         onItemCurrencyChange(item) {
             item.item_currency_rate = item.item_currency_id
@@ -108,7 +116,7 @@
             const newItem = {
                 material_id: analysisItem.material_id, quantity: analysisItem.quantity,
                 unit_price: analysisItem.unit_price, notes: analysisItem.ciat_model ? [analysisItem.ciat_model] : [''],
-                item_currency_id: '', item_currency_rate: null,
+                item_currency_id: this.defaultCurrencyId, item_currency_rate: this.currencies[this.defaultCurrencyId]?.rate ?? null,
                 _key: this.nextKey(),
             };
             // A brand-new quote starts with one untouched empty placeholder row — fill it instead
@@ -126,7 +134,7 @@
       x-on:material-quick-added.window="
         quickAddedMaterials.push($event.detail);
         materialUnitIds[String($event.detail.id)] = $event.detail.unitId;
-        if (items.length === 1 && !items[0].material_id) { items[0].material_id = String($event.detail.id); items[0].unit_id = $event.detail.unitId || ''; items[0].item_currency_id = ''; items[0].item_currency_rate = null; }
+        if (items.length === 1 && !items[0].material_id) { items[0].material_id = String($event.detail.id); items[0].unit_id = $event.detail.unitId || ''; items[0].item_currency_id = this.defaultCurrencyId; items[0].item_currency_rate = this.currencies[this.defaultCurrencyId]?.rate ?? null; }
         else { addItem(); items[items.length - 1].material_id = String($event.detail.id); items[items.length - 1].unit_id = $event.detail.unitId || ''; }
         $nextTick(() => window.initSelect2());
       ">
@@ -403,7 +411,8 @@
                             <select :name="`items[${index}][item_currency_id]`" x-model="item.item_currency_id"
                                     @change="onItemCurrencyChange(item)"
                                     class="form-select mt-1 !py-0.5 !text-xs w-full">
-                                <option value="" x-text="currencies[quoteCurrencyId]?.code || '...'"></option>
+                                {{-- Empty = "same as quote" kept for backward-compat (old items without a stored currency). --}}
+                                <option value="" x-text="'(' + (currencies[quoteCurrencyId]?.code || '...') + ')'"></option>
                                 @foreach($currencies as $c)
                                     <option value="{{ $c->id }}">{{ $c->code }} — {{ $c->localized_name }}</option>
                                 @endforeach
