@@ -1,6 +1,8 @@
 @php
-    $priceQuote = $priceQuote ?? null;
-    $report = $report ?? null;
+    $priceQuote      = $priceQuote ?? null;
+    $report          = $report ?? null;
+    $defaultCurrency = $currencies->firstWhere('is_default', true);
+    $defaultCurrId   = (string) ($defaultCurrency?->id ?? '');
     $seedItems = collect(
         old('items') ?? (
             $priceQuote?->items->map(fn ($i) => [
@@ -21,123 +23,42 @@
                 'unit_price'         => 0,
                 'notes'              => [''],
             ])->values() : null)
-            ?? collect([['material_id' => '', 'unit_id' => '', 'item_currency_id' => (string) ($currencies->firstWhere('is_default', true)?->id ?? ''), 'item_currency_rate' => (float) ($currencies->firstWhere('is_default', true)?->exchange_rate ?? 1), 'quantity' => '', 'unit_price' => '', 'notes' => ['']]])
+            ?? collect([[
+                'material_id'        => '',
+                'unit_id'            => '',
+                'item_currency_id'   => $defaultCurrId,
+                'item_currency_rate' => (float) ($defaultCurrency?->exchange_rate ?? 1),
+                'quantity'           => '',
+                'unit_price'         => '',
+                'notes'              => [''],
+            ]])
         )
     )->map(fn ($item, $i) => array_merge($item, ['_key' => $i + 1]))->values();
 @endphp
-<div x-data="{
-        // _key is a stable per-row identity for Alpine's x-for :key — NOT array index. Keying by
-        // index broke the select2 widget bound to whichever row shifted position after a delete
-        // (select2's own injected DOM stays bound to a position, not the row's actual data, once
-        // the array reorders). Every row, however it enters the array, must get a fresh _key.
-        // _keySeq must start past the highest _key already used by the seeded rows below —
-        // starting at 0 made the very first addItem() reuse _key 1, a duplicate x-for :key that
-        // broke Alpine's DOM diffing (reading 'after' on an undefined node).
-        _keySeq: {{ $seedItems->count() }},
-        nextKey() { return ++this._keySeq; },
-        items: {{ $seedItems->toJson() }},
-        addItem() { const defId = this.defaultCurrencyId; this.items.push({ material_id: '', unit_id: '', item_currency_id: defId, item_currency_rate: this.currencies[defId]?.rate ?? null, quantity: '', unit_price: '', notes: [''], _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
-        // Defaults a row's unit to the newly-picked material's own unit — still freely editable afterward.
-        onMaterialChange(item) { item.unit_id = materialUnitIds[item.material_id] || ''; },
-        removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
-        // Materials created via the quick-add modal mid-form — the modal's own x-data scope has no
-        // access to this one, so it reaches us through a window event instead (see
-        // components/material-quick-add-modal.blade.php). Needed so a row added with addItem()
-        // after a quick-add can still select it (the static materials option list below was baked
-        // at page load and doesn't know about it).
-        quickAddedMaterials: [],
-        materialUnitIds: {{ $materials->mapWithKeys(fn ($m) => [$m->id => $m->unit_id])->toJson() }},
-        // ── Currency per item ─────────────────────────────────────────────────
-        quoteCurrencyId: '{{ old('currency_id', $priceQuote?->currency_id ?? $currencies->firstWhere('is_default', true)?->id) }}',
-        currencies: {{ $currencies->mapWithKeys(fn ($c) => [(string) $c->id => ['rate' => (float) $c->exchange_rate, 'code' => $c->code, 'is_default' => (bool) $c->is_default]])->toJson() }},
-        defaultCurrencyId: '{{ $currencies->firstWhere('is_default', true)?->id }}',
-        // Convert one item line to the quote's currency for the running total.
-        // item_currency_id = '' means "same as quote currency" (backward-compat for old items loaded
-        // from DB that have no stored currency). New items are defaulted to the system default
-        // currency (JOD) so they are properly converted when the quote currency differs.
-        itemTotalInQuoteCurrency(item) {
-            const qty = parseFloat(item.quantity) || 0;
-            const price = parseFloat(item.unit_price) || 0;
-            const amt = qty * price;
-            // Empty = old item seeded without a currency → treat as "same as quote", no conversion.
-            if (!item.item_currency_id) return amt;
-            if (item.item_currency_id === this.quoteCurrencyId) return amt;
-            const itemCurr = this.currencies[item.item_currency_id];
-            const quoteCurr = this.currencies[this.quoteCurrencyId];
-            if (!itemCurr || !quoteCurr || quoteCurr.rate === 0) return amt;
-            return amt * itemCurr.rate / quoteCurr.rate;
-        },
-        // JOD (default currency) equivalent for the hint shown next to foreign-currency items.
-        itemTotalInDefault(item) {
-            const qty = parseFloat(item.quantity) || 0;
-            const price = parseFloat(item.unit_price) || 0;
-            const amt = qty * price;
-            const itemCurrId = item.item_currency_id || this.quoteCurrencyId;
-            const itemCurr = this.currencies[itemCurrId];
-            return itemCurr ? amt * itemCurr.rate : amt;
-        },
-        // Show the JOD equivalent hint only when the item is priced in a non-default currency.
-        showDefaultEquivalent(item) {
-            if (!item.item_currency_id) {
-                // Old item with no currency → treated as quote currency. Show hint if quote ≠ default.
-                return this.quoteCurrencyId && this.quoteCurrencyId !== this.defaultCurrencyId;
-            }
-            return item.item_currency_id !== this.defaultCurrencyId;
-        },
-        onItemCurrencyChange(item) {
-            item.item_currency_rate = item.item_currency_id
-                ? (this.currencies[item.item_currency_id]?.rate ?? null)
-                : null;
-        },
-        // ─────────────────────────────────────────────────────────────────────
-        discountType: '{{ old('discount_type', $priceQuote?->discount_type ?? 'amount') }}',
-        discountValue: {{ (float) old('discount_value', $priceQuote?->discount_value ?? 0) }},
-        get subtotal() { return this.items.reduce((sum, i) => sum + this.itemTotalInQuoteCurrency(i), 0); },
-        get discountAmount() {
-            const value = parseFloat(this.discountValue) || 0;
-            const amount = this.discountType === 'percent' ? this.subtotal * value / 100 : value;
-            return Math.min(Math.max(amount, 0), this.subtotal);
-        },
-        get total() { return this.subtotal - this.discountAmount; },
-        fmt(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); },
-        customerId: '{{ old('customer_id', $priceQuote?->customer_id ?? $tender?->party_id ?? $report?->customer_id) }}',
-        customerHistory: {{ $customerQuoteHistory->toJson() }},
-        get customerHistoryList() { return this.customerHistory[this.customerId] || []; },
-        materialHistory: {{ $materialPriceHistory->toJson() }},
-        materialStock: {{ $materialStock->toJson() }},
-        priceAnalyses: {{ $priceAnalyses->toJson() }},
-        selectedAnalysisId: '',
-        showAnalysisPicker: false,
-        get selectedAnalysisItems() {
-            const a = this.priceAnalyses.find(x => String(x.id) === String(this.selectedAnalysisId));
-            return a ? a.items : [];
-        },
-        addFromAnalysis(analysisItem) {
-            const newItem = {
-                material_id: analysisItem.material_id, quantity: analysisItem.quantity,
-                unit_price: analysisItem.unit_price, notes: analysisItem.ciat_model ? [analysisItem.ciat_model] : [''],
-                item_currency_id: this.defaultCurrencyId, item_currency_rate: this.currencies[this.defaultCurrencyId]?.rate ?? null,
-                _key: this.nextKey(),
-            };
-            // A brand-new quote starts with one untouched empty placeholder row — fill it instead
-            // of appending after it, so Choose From Analysis never leaves a stray empty/invalid
-            // row the user has to remember to delete themselves.
-            if (this.items.length === 1 && !this.items[0].material_id) {
-                this.items[0] = newItem;
-            } else {
-                this.items.push(newItem);
-            }
-            this.$nextTick(() => window.initSelect2());
-        },
-      }"
-      x-init="$nextTick(() => window.initSelect2())"
-      x-on:material-quick-added.window="
-        quickAddedMaterials.push($event.detail);
-        materialUnitIds[String($event.detail.id)] = $event.detail.unitId;
-        if (items.length === 1 && !items[0].material_id) { items[0].material_id = String($event.detail.id); items[0].unit_id = $event.detail.unitId || ''; items[0].item_currency_id = this.defaultCurrencyId; items[0].item_currency_rate = this.currencies[this.defaultCurrencyId]?.rate ?? null; }
-        else { addItem(); items[items.length - 1].material_id = String($event.detail.id); items[items.length - 1].unit_id = $event.detail.unitId || ''; }
-        $nextTick(() => window.initSelect2());
-      ">
+
+{{-- PHP-generated data passed as a plain JS object so the Alpine component can reference it safely
+     without encoding any JavaScript inside HTML attributes. --}}
+<script>
+window.__pqData = {
+    items:            {!! $seedItems->toJson() !!},
+    keySeq:           {{ $seedItems->count() }},
+    materialUnitIds:  {!! $materials->mapWithKeys(fn ($m) => [$m->id => $m->unit_id])->toJson() !!},
+    currencies:       {!! $currencies->mapWithKeys(fn ($c) => [(string) $c->id => ['rate' => (float) $c->exchange_rate, 'code' => $c->code, 'is_default' => (bool) $c->is_default]])->toJson() !!},
+    defaultCurrencyId: {!! json_encode($defaultCurrId) !!},
+    quoteCurrencyId:  {!! json_encode((string) old('currency_id', $priceQuote?->currency_id ?? $defaultCurrency?->id ?? '')) !!},
+    discountType:     {!! json_encode(old('discount_type', $priceQuote?->discount_type ?? 'amount')) !!},
+    discountValue:    {{ (float) old('discount_value', $priceQuote?->discount_value ?? 0) }},
+    customerId:       {!! json_encode((string) old('customer_id', $priceQuote?->customer_id ?? $tender?->party_id ?? $report?->customer_id ?? '')) !!},
+    customerHistory:  {!! $customerQuoteHistory->toJson() !!},
+    materialHistory:  {!! $materialPriceHistory->toJson() !!},
+    materialStock:    {!! $materialStock->toJson() !!},
+    priceAnalyses:    {!! $priceAnalyses->toJson() !!},
+};
+</script>
+
+<div x-data="priceQuoteForm()"
+     x-init="$nextTick(() => window.initSelect2())"
+     @material-quick-added.window="handleMaterialQuickAdded($event)">
 
 <div class="card mb-5">
     <div class="card-header">
@@ -305,8 +226,6 @@
                             after:transition-all peer-checked:after:translate-x-full"></div>
                 <span class="ms-3 text-sm font-semibold text-slate-700">{{ __('tenders.quote_customs_fees_included') }}</span>
             </label>
-
-            
         </div>
 
         <div class="sm:col-span-2">
@@ -406,22 +325,22 @@
                         <td class="px-5 py-2.5">
                             <input type="number" :name="`items[${index}][unit_price]`" x-model="item.unit_price"
                                    step="0.001" min="0" dir="ltr" class="form-input" required>
-                            {{-- Currency picker per item — empty value means "same as quote currency" --}}
+                            {{-- Hidden field carries the locked-in rate at save time --}}
                             <input type="hidden" :name="`items[${index}][item_currency_rate]`" :value="item.item_currency_rate">
+                            {{-- Currency picker per item — empty value means "same as quote currency" --}}
                             <select :name="`items[${index}][item_currency_id]`" x-model="item.item_currency_id"
                                     @change="onItemCurrencyChange(item)"
                                     class="form-select mt-1 !py-0.5 !text-xs w-full">
-                                {{-- Empty = "same as quote" kept for backward-compat (old items without a stored currency). --}}
                                 <option value="" x-text="'(' + (currencies[quoteCurrencyId]?.code || '...') + ')'"></option>
                                 @foreach($currencies as $c)
                                     <option value="{{ $c->id }}">{{ $c->code }} — {{ $c->localized_name }}</option>
                                 @endforeach
                             </select>
-                            {{-- JOD equivalent shown when item is priced in a foreign currency --}}
+                            {{-- Default-currency equivalent shown when item is priced in a foreign currency --}}
                             <template x-if="showDefaultEquivalent(item) && (parseFloat(item.quantity)||0) * (parseFloat(item.unit_price)||0) > 0">
                                 <p class="text-[11px] text-slate-400 mt-1" dir="ltr">
                                     ≈ <span x-text="fmt(itemTotalInDefault(item))"></span>
-                                    <span>{{ $currencies->firstWhere('is_default', true)?->code ?? 'JOD' }}</span>
+                                    <span>{{ $defaultCurrency?->code ?? 'JOD' }}</span>
                                 </p>
                             </template>
                         </td>
@@ -489,21 +408,21 @@
         </div>
 
         <div>
-        <div class="hidden sm:block h-[26px]" aria-hidden="true"></div>
-        <dl class="space-y-2 text-sm bg-slate-50 border border-slate-100 rounded-xl px-5 py-4">
-            <div class="flex justify-between">
-                <dt class="text-slate-500 font-medium">{{ __('tenders.quote_subtotal') }}</dt>
-                <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
-            </div>
-            <div class="flex justify-between">
-                <dt class="text-slate-500 font-medium">{{ __('tenders.quote_discount') }}</dt>
-                <dd class="font-bold text-rose-600" dir="ltr" x-text="'- ' + fmt(discountAmount) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
-            </div>
-            <div class="flex justify-between pt-2 border-t border-slate-200">
-                <dt class="text-slate-700 font-bold">{{ __('tenders.quote_total') }}</dt>
-                <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(total) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
-            </div>
-        </dl>
+            <div class="hidden sm:block h-[26px]" aria-hidden="true"></div>
+            <dl class="space-y-2 text-sm bg-slate-50 border border-slate-100 rounded-xl px-5 py-4">
+                <div class="flex justify-between">
+                    <dt class="text-slate-500 font-medium">{{ __('tenders.quote_subtotal') }}</dt>
+                    <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="text-slate-500 font-medium">{{ __('tenders.quote_discount') }}</dt>
+                    <dd class="font-bold text-rose-600" dir="ltr" x-text="'- ' + fmt(discountAmount) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
+                </div>
+                <div class="flex justify-between pt-2 border-t border-slate-200">
+                    <dt class="text-slate-700 font-bold">{{ __('tenders.quote_total') }}</dt>
+                    <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(total) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
+                </div>
+            </dl>
         </div>
     </div>
 </div>
@@ -581,7 +500,7 @@
     </div>
 </div>
 
-{{-- Choose-from-analysis modal: pick a saved Price Analysis, then add any of its product lines straight into this quote's items. --}}
+{{-- Choose-from-analysis modal --}}
 <div x-show="showAnalysisPicker" x-cloak
      class="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
     <div @click.outside="showAnalysisPicker = false" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
@@ -628,25 +547,175 @@
     </div>
 </div>
 
-</div>
+</div>{{-- end x-data="priceQuoteForm()" --}}
 
 @push('scripts')
-    <script>
-        // Belt-and-suspenders with the server-side check in PriceQuoteController::validated() —
-        // this one catches it live, before the round-trip, right at the point of submit.
-        document.addEventListener('submit', function (e) {
-            const percentageInputs = e.target.querySelectorAll ? e.target.querySelectorAll('input[name$="][percentage]"]') : null;
-            if (!percentageInputs || percentageInputs.length === 0) return;
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('priceQuoteForm', () => {
+            const d = window.__pqData;
+            return {
+                // _key is a stable per-row identity for Alpine x-for :key — NOT array index.
+                // Keying by index broke the select2 widget once rows reordered after a delete.
+                // _keySeq must start past the highest _key already in seeded rows so the first
+                // addItem() call never reuses an existing key (a duplicate key breaks Alpine DOM diffing).
+                _keySeq: d.keySeq,
+                nextKey() { return ++this._keySeq; },
+                items: d.items,
+                quickAddedMaterials: [],
+                materialUnitIds: d.materialUnitIds,
+                currencies: d.currencies,
+                defaultCurrencyId: d.defaultCurrencyId,
+                quoteCurrencyId: d.quoteCurrencyId,
 
-            const filled = Array.from(percentageInputs).filter((el) => el.value !== '');
-            if (filled.length === 0) return;
+                // Handles material-quick-added window event dispatched from the quick-add modal.
+                // The modal lives in a separate Alpine scope so it communicates via window events.
+                handleMaterialQuickAdded(event) {
+                    const detail = event.detail;
+                    this.quickAddedMaterials.push(detail);
+                    this.materialUnitIds[String(detail.id)] = detail.unitId;
+                    if (this.items.length === 1 && !this.items[0].material_id) {
+                        this.items[0].material_id = String(detail.id);
+                        this.items[0].unit_id = detail.unitId || '';
+                        this.items[0].item_currency_id = this.defaultCurrencyId;
+                        this.items[0].item_currency_rate = this.currencies[this.defaultCurrencyId]?.rate ?? null;
+                    } else {
+                        this.addItem();
+                        this.items[this.items.length - 1].material_id = String(detail.id);
+                        this.items[this.items.length - 1].unit_id = detail.unitId || '';
+                    }
+                    this.$nextTick(() => window.initSelect2());
+                },
 
-            const total = filled.reduce((sum, el) => sum + (parseFloat(el.value) || 0), 0);
-            if (Math.round(total * 100) !== 10000) {
-                e.preventDefault();
-                alert('{{ __('tenders.installments_must_total_100') }}');
-                percentageInputs[0].closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        }, true);
-    </script>
+                addItem() {
+                    const defId = this.defaultCurrencyId;
+                    this.items.push({
+                        material_id: '', unit_id: '',
+                        item_currency_id: defId,
+                        item_currency_rate: this.currencies[defId]?.rate ?? null,
+                        quantity: '', unit_price: '', notes: [''],
+                        _key: this.nextKey(),
+                    });
+                    this.$nextTick(() => window.initSelect2());
+                },
+
+                // Default a row's unit to the material's own unit — still editable afterward.
+                onMaterialChange(item) {
+                    item.unit_id = this.materialUnitIds[item.material_id] || '';
+                },
+
+                removeItem(i) {
+                    if (this.items.length > 1) this.items.splice(i, 1);
+                },
+
+                // Convert one item line to the quote's currency for the running total.
+                // item_currency_id = '' means "same as quote currency" (backward-compat for old items
+                // loaded from DB that have no stored currency). New items are defaulted to the system
+                // default currency (JOD) so they are properly converted when the quote currency differs.
+                itemTotalInQuoteCurrency(item) {
+                    const qty = parseFloat(item.quantity) || 0;
+                    const price = parseFloat(item.unit_price) || 0;
+                    const amt = qty * price;
+                    if (!item.item_currency_id) return amt;
+                    if (item.item_currency_id === this.quoteCurrencyId) return amt;
+                    const itemCurr = this.currencies[item.item_currency_id];
+                    const quoteCurr = this.currencies[this.quoteCurrencyId];
+                    if (!itemCurr || !quoteCurr || quoteCurr.rate === 0) return amt;
+                    return amt * itemCurr.rate / quoteCurr.rate;
+                },
+
+                // Default-currency (JOD) equivalent for the hint shown next to foreign-currency items.
+                itemTotalInDefault(item) {
+                    const qty = parseFloat(item.quantity) || 0;
+                    const price = parseFloat(item.unit_price) || 0;
+                    const amt = qty * price;
+                    const itemCurrId = item.item_currency_id || this.quoteCurrencyId;
+                    const itemCurr = this.currencies[itemCurrId];
+                    return itemCurr ? amt * itemCurr.rate : amt;
+                },
+
+                // Show JOD hint only when the item is priced in a non-default currency.
+                showDefaultEquivalent(item) {
+                    if (!item.item_currency_id) {
+                        return this.quoteCurrencyId && this.quoteCurrencyId !== this.defaultCurrencyId;
+                    }
+                    return item.item_currency_id !== this.defaultCurrencyId;
+                },
+
+                onItemCurrencyChange(item) {
+                    item.item_currency_rate = item.item_currency_id
+                        ? (this.currencies[item.item_currency_id]?.rate ?? null)
+                        : null;
+                },
+
+                discountType: d.discountType,
+                discountValue: d.discountValue,
+
+                get subtotal() {
+                    return this.items.reduce((sum, i) => sum + this.itemTotalInQuoteCurrency(i), 0);
+                },
+                get discountAmount() {
+                    const value = parseFloat(this.discountValue) || 0;
+                    const amount = this.discountType === 'percent'
+                        ? this.subtotal * value / 100
+                        : value;
+                    return Math.min(Math.max(amount, 0), this.subtotal);
+                },
+                get total() { return this.subtotal - this.discountAmount; },
+
+                fmt(n) {
+                    return Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                },
+
+                customerId: d.customerId,
+                customerHistory: d.customerHistory,
+                get customerHistoryList() { return this.customerHistory[this.customerId] || []; },
+                materialHistory: d.materialHistory,
+                materialStock: d.materialStock,
+                priceAnalyses: d.priceAnalyses,
+                selectedAnalysisId: '',
+                showAnalysisPicker: false,
+
+                get selectedAnalysisItems() {
+                    const a = this.priceAnalyses.find(x => String(x.id) === String(this.selectedAnalysisId));
+                    return a ? a.items : [];
+                },
+
+                addFromAnalysis(analysisItem) {
+                    const newItem = {
+                        material_id: analysisItem.material_id,
+                        quantity: analysisItem.quantity,
+                        unit_price: analysisItem.unit_price,
+                        notes: analysisItem.ciat_model ? [analysisItem.ciat_model] : [''],
+                        item_currency_id: this.defaultCurrencyId,
+                        item_currency_rate: this.currencies[this.defaultCurrencyId]?.rate ?? null,
+                        _key: this.nextKey(),
+                    };
+                    // A brand-new quote starts with one empty placeholder row — fill it instead of
+                    // appending after it, so "Choose From Analysis" never leaves a stray empty row.
+                    if (this.items.length === 1 && !this.items[0].material_id) {
+                        this.items[0] = newItem;
+                    } else {
+                        this.items.push(newItem);
+                    }
+                    this.$nextTick(() => window.initSelect2());
+                },
+            };
+        });
+    });
+
+    // Client-side installments-total check — mirrors the server-side validation in PriceQuoteController.
+    document.addEventListener('submit', function (e) {
+        const percentageInputs = e.target.querySelectorAll ? e.target.querySelectorAll('input[name$="][percentage]"]') : null;
+        if (!percentageInputs || percentageInputs.length === 0) return;
+        const filled = Array.from(percentageInputs).filter((el) => el.value !== '');
+        if (filled.length === 0) return;
+        const total = filled.reduce((sum, el) => sum + (parseFloat(el.value) || 0), 0);
+        if (Math.round(total * 100) !== 10000) {
+            e.preventDefault();
+            alert('{{ __('tenders.installments_must_total_100') }}');
+            percentageInputs[0].closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, true);
+</script>
 @endpush
