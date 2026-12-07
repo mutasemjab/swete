@@ -127,6 +127,9 @@
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600 whitespace-nowrap">
                             <span dir="ltr">{{ $appointment->appointment_date->format('Y-m-d') }}</span>
+                            @if($appointment->appointment_time)
+                                <span class="ms-1 text-slate-500" dir="ltr">{{ \Illuminate\Support\Str::substr($appointment->appointment_time, 0, 5) }}</span>
+                            @endif
                             @if($dueToday)
                                 <span class="badge bg-amber-100 text-amber-700 ms-1" title="{{ __('crm.due_today_hint') }}">
                                     <i class="fa-solid fa-bell"></i> {{ __('crm.due_today') }}

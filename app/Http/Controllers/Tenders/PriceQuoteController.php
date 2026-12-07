@@ -392,13 +392,15 @@ class PriceQuoteController extends ModuleController
             'include_boiler_note'       => ['boolean'],
             'additional_terms'          => ['nullable', 'string'],
             'notes'                     => ['nullable', 'string'],
-            'items'                     => ['required', 'array', 'min:1'],
-            'items.*.material_id'       => ['required', 'exists:materials,id'],
-            'items.*.unit_id'           => ['required', 'exists:units,id'],
-            'items.*.quantity'          => ['required', 'numeric', 'min:0.001'],
-            'items.*.unit_price'        => ['required', 'numeric', 'min:0'],
-            'items.*.notes'             => ['nullable', 'array'],
-            'items.*.notes.*'           => ['nullable', 'string', 'max:500'],
+            'items'                          => ['required', 'array', 'min:1'],
+            'items.*.material_id'            => ['required', 'exists:materials,id'],
+            'items.*.unit_id'                => ['required', 'exists:units,id'],
+            'items.*.item_currency_id'       => ['nullable', 'exists:currencies,id'],
+            'items.*.item_currency_rate'     => ['nullable', 'numeric', 'min:0'],
+            'items.*.quantity'               => ['required', 'numeric', 'min:0.001'],
+            'items.*.unit_price'             => ['required', 'numeric', 'min:0'],
+            'items.*.notes'                  => ['nullable', 'array'],
+            'items.*.notes.*'                => ['nullable', 'string', 'max:500'],
             'installments'               => ['nullable', 'array'],
             'installments.*.description' => ['nullable', 'string', 'max:255'],
             'installments.*.percentage'  => ['required_with:installments.*', 'nullable', 'numeric', 'min:0', 'max:100'],
@@ -408,7 +410,21 @@ class PriceQuoteController extends ModuleController
 
         $validated['discount_value'] = (float) ($validated['discount_value'] ?? 0);
 
-        $subtotal = collect($validated['items'])->sum(fn ($item) => $item['quantity'] * $item['unit_price']);
+        $quoteCurrencyRate = (float) (Currency::find($validated['currency_id'])?->exchange_rate ?? 1);
+
+        $subtotal = collect($validated['items'])->sum(function ($item) use ($quoteCurrencyRate) {
+            $lineAmount = (float) $item['quantity'] * (float) $item['unit_price'];
+
+            if (empty($item['item_currency_id'])) {
+                return $lineAmount;
+            }
+
+            $itemRate = (float) ($item['item_currency_rate']
+                ?? Currency::find($item['item_currency_id'])?->exchange_rate
+                ?? 1);
+
+            return $quoteCurrencyRate > 0 ? $lineAmount * $itemRate / $quoteCurrencyRate : $lineAmount;
+        });
 
         if ($validated['discount_type'] === 'amount' && $validated['discount_value'] > $subtotal) {
             throw ValidationException::withMessages(['discount_value' => __('tenders.quote_discount_exceeds')]);
@@ -452,6 +468,10 @@ class PriceQuoteController extends ModuleController
 
             $priceQuote->items()->create([
                 ...$item,
+                'item_currency_id'   => $item['item_currency_id'] ?: null,
+                'item_currency_rate' => isset($item['item_currency_id']) && $item['item_currency_id']
+                    ? ($item['item_currency_rate'] ?? null)
+                    : null,
                 'notes' => $notes ?: null,
                 'total' => $item['quantity'] * $item['unit_price'],
             ]);

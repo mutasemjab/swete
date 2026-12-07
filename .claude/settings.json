@@ -12,8 +12,13 @@
       "Bash(php artisan *)",
       "PowerShell(head -50)",
       "Bash(xargs grep *)",
-      "PowerShell(php artisan db:seed --class=PermissionSeeder 2>&1)"
+      "PowerShell(php artisan db:seed --class=PermissionSeeder 2>&1)",
+      "Bash(Get-ChildItem \"c:\\\\xampp\\\\htdocs\\\\swete\\\\database\\\\migrations\\\\\" | Sort-Object Name | Select-Object -Last 5 | Select-Object Name)",
+      "Bash(php -r 'require '\\\\''vendor/autoload.php'\\\\''; $app = require '\\\\''bootstrap/app.php'\\\\''; $kernel = $app->make\\(Illuminate\\\\Contracts\\\\Http\\\\Kernel::class\\); echo '\\\\''OK'\\\\'';')"
     ]
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -22,8 +27,5 @@
         "path": "C:/xampp/htdocs/swete/.claude/plugins/ponytail-src/ponytail-main"
       }
     }
-  },
-  "enabledPlugins": {
-    "ponytail@ponytail": true
   }
 }

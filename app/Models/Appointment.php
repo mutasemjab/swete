@@ -17,6 +17,7 @@ class Appointment extends Model
     protected $fillable = [
         'title',
         'appointment_date',
+        'appointment_time',
         'appointment_type_id',
         'customer_id',
         'assigned_to',

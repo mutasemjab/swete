@@ -195,8 +195,22 @@ class PriceQuote extends Model
 
     public function recalculateTotals(): void
     {
-        // Query fresh rather than trust a possibly stale cached `items` relation.
-        $subtotal = $this->items()->get()->sum(fn ($item) => $item->quantity * $item->unit_price);
+        $this->loadMissing('currency');
+        $quoteCurrencyRate = (float) ($this->currency?->exchange_rate ?? 1);
+
+        // Each item may carry its own currency; convert every line to the quote's currency before summing.
+        $subtotal = $this->items()->with('itemCurrency')->get()->sum(function ($item) use ($quoteCurrencyRate) {
+            $lineAmount = (float) $item->quantity * (float) $item->unit_price;
+
+            if (! $item->item_currency_id) {
+                return $lineAmount;
+            }
+
+            $itemRate = (float) ($item->item_currency_rate ?? $item->itemCurrency?->exchange_rate ?? 1);
+
+            return $quoteCurrencyRate > 0 ? $lineAmount * $itemRate / $quoteCurrencyRate : $lineAmount;
+        });
+
         $discount = static::resolveDiscount($subtotal, $this->discount_type, (float) $this->discount_value);
 
         $this->update([

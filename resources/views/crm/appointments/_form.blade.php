@@ -24,14 +24,28 @@
         </div>
 
         <div>
+            <label class="form-label">{{ __('crm.appointment_time') }}</label>
+            <input type="time" name="appointment_time"
+                   value="{{ old('appointment_time', $appointment?->appointment_time) }}"
+                   class="form-input @error('appointment_time') is-invalid @enderror">
+            @error('appointment_time')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+        </div>
+
+        <div>
             <label class="form-label">{{ __('crm.appointment_type') }} <span class="text-rose-500">*</span></label>
-            <select name="appointment_type_id" class="js-select2 form-select @error('appointment_type_id') is-invalid @enderror">
-                <option value="">{{ __('app.select') }}</option>
+            {{-- Combobox: type a name or pick from existing types. Saving a new name auto-creates a new type. --}}
+            <input type="text" name="appointment_type_name"
+                   value="{{ old('appointment_type_name', $appointment?->type?->name) }}"
+                   list="appointment-types-list"
+                   autocomplete="off"
+                   class="form-input @error('appointment_type_name') is-invalid @enderror"
+                   placeholder="{{ __('crm.appointment_type_placeholder') }}">
+            <datalist id="appointment-types-list">
                 @foreach($types as $type)
-                    <option value="{{ $type->id }}" @selected(old('appointment_type_id', $appointment?->appointment_type_id) == $type->id)>{{ $type->localized_name }}</option>
+                    <option value="{{ $type->name }}">{{ $type->localized_name }}</option>
                 @endforeach
-            </select>
-            @error('appointment_type_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </datalist>
+            @error('appointment_type_name')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
         </div>
 
         <div>

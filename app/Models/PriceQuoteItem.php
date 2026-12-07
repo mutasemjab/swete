@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Currency;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ class PriceQuoteItem extends Model
         'price_quote_id',
         'material_id',
         'unit_id',
+        'item_currency_id',
+        'item_currency_rate',
         'quantity',
         'unit_price',
         'total',
@@ -19,10 +22,11 @@ class PriceQuoteItem extends Model
     ];
 
     protected $casts = [
-        'quantity'   => 'decimal:3',
-        'unit_price' => 'decimal:3',
-        'total'      => 'decimal:3',
-        'notes'      => 'array',
+        'quantity'           => 'decimal:3',
+        'unit_price'         => 'decimal:3',
+        'total'              => 'decimal:3',
+        'item_currency_rate' => 'decimal:4',
+        'notes'              => 'array',
     ];
 
     public function priceQuote(): BelongsTo
@@ -38,6 +42,11 @@ class PriceQuoteItem extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function itemCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'item_currency_id');
     }
 
     /** Usually at most one row (one per project this item was ever assigned under) — see ProjectItemAssignment. */

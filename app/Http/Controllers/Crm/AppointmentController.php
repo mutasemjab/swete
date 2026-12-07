@@ -55,10 +55,13 @@ class AppointmentController extends ModuleController
 
     public function store(Request $request)
     {
+        $data = $this->validated($request);
+
         Appointment::create([
-            ...$this->validated($request),
-            'status'     => 'scheduled',
-            'created_by' => $request->user()->id,
+            ...$data,
+            'appointment_type_id' => $this->resolveType($data['appointment_type_name']),
+            'status'              => 'scheduled',
+            'created_by'          => $request->user()->id,
         ]);
 
         return redirect()->route('appointments.index')
@@ -75,7 +78,12 @@ class AppointmentController extends ModuleController
 
     public function update(Request $request, Appointment $appointment)
     {
-        $appointment->update($this->validated($request));
+        $data = $this->validated($request);
+
+        $appointment->update([
+            ...$data,
+            'appointment_type_id' => $this->resolveType($data['appointment_type_name']),
+        ]);
 
         return redirect()->route('appointments.index')
             ->with('success', __('crm.appointment_updated'));
@@ -114,15 +122,28 @@ class AppointmentController extends ModuleController
         ];
     }
 
+    /** Find an existing AppointmentType by name (case-insensitive) or create a new active one. */
+    private function resolveType(string $name): int
+    {
+        $name = trim($name);
+
+        $type = AppointmentType::whereRaw('name = ?', [$name])->first()
+            ?? AppointmentType::whereRaw('LOWER(name) = LOWER(?)', [$name])->first()
+            ?? AppointmentType::create(['name' => $name, 'status' => true]);
+
+        return $type->id;
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title'               => ['required', 'string', 'max:255'],
-            'appointment_date'    => ['required', 'date'],
-            'appointment_type_id' => ['required', 'exists:appointment_types,id'],
-            'customer_id'         => ['nullable', 'exists:customers,id'],
-            'assigned_to'         => ['required', 'exists:users,id'],
-            'notes'               => ['nullable', 'string'],
+            'title'                => ['required', 'string', 'max:255'],
+            'appointment_date'     => ['required', 'date'],
+            'appointment_time'     => ['nullable', 'date_format:H:i'],
+            'appointment_type_name' => ['required', 'string', 'max:100'],
+            'customer_id'          => ['nullable', 'exists:customers,id'],
+            'assigned_to'          => ['required', 'exists:users,id'],
+            'notes'                => ['nullable', 'string'],
         ]);
     }
 }

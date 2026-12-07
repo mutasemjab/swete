@@ -4,20 +4,24 @@
     $seedItems = collect(
         old('items') ?? (
             $priceQuote?->items->map(fn ($i) => [
-                'material_id' => $i->material_id,
-                'unit_id'     => $i->unit_id,
-                'quantity'    => (float) $i->quantity,
-                'unit_price'  => (float) $i->unit_price,
-                'notes'       => $i->notes ?: [''],
+                'material_id'        => $i->material_id,
+                'unit_id'            => $i->unit_id,
+                'item_currency_id'   => $i->item_currency_id ? (string) $i->item_currency_id : '',
+                'item_currency_rate' => $i->item_currency_rate !== null ? (float) $i->item_currency_rate : null,
+                'quantity'           => (float) $i->quantity,
+                'unit_price'         => (float) $i->unit_price,
+                'notes'              => $i->notes ?: [''],
             ])->values()
             ?? ($report?->materials->isNotEmpty() ? $report->materials->map(fn ($m) => [
-                'material_id' => $m->material_id,
-                'unit_id'     => $m->material?->unit_id,
-                'quantity'    => (float) $m->quantity,
-                'unit_price'  => 0,
-                'notes'       => [''],
+                'material_id'        => $m->material_id,
+                'unit_id'            => $m->material?->unit_id,
+                'item_currency_id'   => '',
+                'item_currency_rate' => null,
+                'quantity'           => (float) $m->quantity,
+                'unit_price'         => 0,
+                'notes'              => [''],
             ])->values() : null)
-            ?? collect([['material_id' => '', 'unit_id' => '', 'quantity' => '', 'unit_price' => '', 'notes' => ['']]])
+            ?? collect([['material_id' => '', 'unit_id' => '', 'item_currency_id' => '', 'item_currency_rate' => null, 'quantity' => '', 'unit_price' => '', 'notes' => ['']]])
         )
     )->map(fn ($item, $i) => array_merge($item, ['_key' => $i + 1]))->values();
 @endphp
@@ -32,7 +36,7 @@
         _keySeq: {{ $seedItems->count() }},
         nextKey() { return ++this._keySeq; },
         items: {{ $seedItems->toJson() }},
-        addItem() { this.items.push({ material_id: '', unit_id: '', quantity: '', unit_price: '', notes: [''], _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ material_id: '', unit_id: '', item_currency_id: '', item_currency_rate: null, quantity: '', unit_price: '', notes: [''], _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         // Defaults a row's unit to the newly-picked material's own unit — still freely editable afterward.
         onMaterialChange(item) { item.unit_id = materialUnitIds[item.material_id] || ''; },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
@@ -43,9 +47,44 @@
         // at page load and doesn't know about it).
         quickAddedMaterials: [],
         materialUnitIds: {{ $materials->mapWithKeys(fn ($m) => [$m->id => $m->unit_id])->toJson() }},
+        // ── Currency per item ─────────────────────────────────────────────────
+        quoteCurrencyId: '{{ old('currency_id', $priceQuote?->currency_id ?? $currencies->firstWhere('is_default', true)?->id) }}',
+        currencies: {{ $currencies->mapWithKeys(fn ($c) => [(string) $c->id => ['rate' => (float) $c->exchange_rate, 'code' => $c->code, 'is_default' => (bool) $c->is_default]])->toJson() }},
+        defaultCurrencyId: '{{ $currencies->firstWhere('is_default', true)?->id }}',
+        // 1 unit of item_currency_id = exchange_rate JOD (rate=1 means JOD itself)
+        itemTotalInQuoteCurrency(item) {
+            const qty = parseFloat(item.quantity) || 0;
+            const price = parseFloat(item.unit_price) || 0;
+            const amt = qty * price;
+            const itemCurrId = item.item_currency_id || this.quoteCurrencyId;
+            if (!itemCurrId || itemCurrId === this.quoteCurrencyId) return amt;
+            const itemCurr = this.currencies[itemCurrId];
+            const quoteCurr = this.currencies[this.quoteCurrencyId];
+            if (!itemCurr || !quoteCurr || quoteCurr.rate === 0) return amt;
+            return amt * itemCurr.rate / quoteCurr.rate;
+        },
+        // JOD equivalent of an item line (default currency has rate=1)
+        itemTotalInDefault(item) {
+            const qty = parseFloat(item.quantity) || 0;
+            const price = parseFloat(item.unit_price) || 0;
+            const amt = qty * price;
+            const itemCurrId = item.item_currency_id || this.quoteCurrencyId;
+            const itemCurr = this.currencies[itemCurrId];
+            return itemCurr ? amt * itemCurr.rate : amt;
+        },
+        showDefaultEquivalent(item) {
+            const id = item.item_currency_id || this.quoteCurrencyId;
+            return id && id !== this.defaultCurrencyId;
+        },
+        onItemCurrencyChange(item) {
+            item.item_currency_rate = item.item_currency_id
+                ? (this.currencies[item.item_currency_id]?.rate ?? null)
+                : null;
+        },
+        // ─────────────────────────────────────────────────────────────────────
         discountType: '{{ old('discount_type', $priceQuote?->discount_type ?? 'amount') }}',
         discountValue: {{ (float) old('discount_value', $priceQuote?->discount_value ?? 0) }},
-        get subtotal() { return this.items.reduce((sum, i) => sum + (parseFloat(i.quantity) || 0) * (parseFloat(i.unit_price) || 0), 0); },
+        get subtotal() { return this.items.reduce((sum, i) => sum + this.itemTotalInQuoteCurrency(i), 0); },
         get discountAmount() {
             const value = parseFloat(this.discountValue) || 0;
             const amount = this.discountType === 'percent' ? this.subtotal * value / 100 : value;
@@ -69,6 +108,7 @@
             const newItem = {
                 material_id: analysisItem.material_id, quantity: analysisItem.quantity,
                 unit_price: analysisItem.unit_price, notes: analysisItem.ciat_model ? [analysisItem.ciat_model] : [''],
+                item_currency_id: '', item_currency_rate: null,
                 _key: this.nextKey(),
             };
             // A brand-new quote starts with one untouched empty placeholder row — fill it instead
@@ -86,7 +126,7 @@
       x-on:material-quick-added.window="
         quickAddedMaterials.push($event.detail);
         materialUnitIds[String($event.detail.id)] = $event.detail.unitId;
-        if (items.length === 1 && !items[0].material_id) { items[0].material_id = String($event.detail.id); items[0].unit_id = $event.detail.unitId || ''; }
+        if (items.length === 1 && !items[0].material_id) { items[0].material_id = String($event.detail.id); items[0].unit_id = $event.detail.unitId || ''; items[0].item_currency_id = ''; items[0].item_currency_rate = null; }
         else { addItem(); items[items.length - 1].material_id = String($event.detail.id); items[items.length - 1].unit_id = $event.detail.unitId || ''; }
         $nextTick(() => window.initSelect2());
       ">
@@ -170,7 +210,7 @@
 
         <div>
             <label class="form-label">{{ __('tenders.tender_currency') }} <span class="text-rose-500">*</span></label>
-            <select name="currency_id" class="js-select2 form-select @error('currency_id') is-invalid @enderror">
+            <select name="currency_id" x-model="quoteCurrencyId" class="js-select2 form-select @error('currency_id') is-invalid @enderror">
                 <option value="">{{ __('app.select') }}</option>
                 @foreach($currencies as $currency)
                     <option value="{{ $currency->id }}" @selected(old('currency_id', $priceQuote?->currency_id ?? $currencies->firstWhere('is_default', true)?->id) == $currency->id)>{{ $currency->localized_name }} ({{ $currency->code }})</option>
@@ -301,7 +341,7 @@
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.material') }}</th>
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-28">{{ __('warehouse.voucher_item_quantity') }}</th>
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-32">{{ __('tenders.quote_item_unit') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-32">{{ __('accounting.invoice_item_unit_price') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-40">{{ __('accounting.invoice_item_unit_price') }}</th>
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-72">{{ __('tenders.quote_item_notes') }}</th>
                     <th class="px-5 py-3 w-10"></th>
                 </tr>
@@ -358,6 +398,23 @@
                         <td class="px-5 py-2.5">
                             <input type="number" :name="`items[${index}][unit_price]`" x-model="item.unit_price"
                                    step="0.001" min="0" dir="ltr" class="form-input" required>
+                            {{-- Currency picker per item — empty value means "same as quote currency" --}}
+                            <input type="hidden" :name="`items[${index}][item_currency_rate]`" :value="item.item_currency_rate">
+                            <select :name="`items[${index}][item_currency_id]`" x-model="item.item_currency_id"
+                                    @change="onItemCurrencyChange(item)"
+                                    class="form-select mt-1 !py-0.5 !text-xs w-full">
+                                <option value="" x-text="currencies[quoteCurrencyId]?.code || '...'"></option>
+                                @foreach($currencies as $c)
+                                    <option value="{{ $c->id }}">{{ $c->code }} — {{ $c->localized_name }}</option>
+                                @endforeach
+                            </select>
+                            {{-- JOD equivalent shown when item is priced in a foreign currency --}}
+                            <template x-if="showDefaultEquivalent(item) && (parseFloat(item.quantity)||0) * (parseFloat(item.unit_price)||0) > 0">
+                                <p class="text-[11px] text-slate-400 mt-1" dir="ltr">
+                                    ≈ <span x-text="fmt(itemTotalInDefault(item))"></span>
+                                    <span>{{ $currencies->firstWhere('is_default', true)?->code ?? 'JOD' }}</span>
+                                </p>
+                            </template>
                         </td>
                         <td class="px-5 py-2.5">
                             <div class="space-y-1">
@@ -427,15 +484,15 @@
         <dl class="space-y-2 text-sm bg-slate-50 border border-slate-100 rounded-xl px-5 py-4">
             <div class="flex justify-between">
                 <dt class="text-slate-500 font-medium">{{ __('tenders.quote_subtotal') }}</dt>
-                <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal)"></dd>
+                <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
             </div>
             <div class="flex justify-between">
                 <dt class="text-slate-500 font-medium">{{ __('tenders.quote_discount') }}</dt>
-                <dd class="font-bold text-rose-600" dir="ltr" x-text="'- ' + fmt(discountAmount)"></dd>
+                <dd class="font-bold text-rose-600" dir="ltr" x-text="'- ' + fmt(discountAmount) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
             </div>
             <div class="flex justify-between pt-2 border-t border-slate-200">
                 <dt class="text-slate-700 font-bold">{{ __('tenders.quote_total') }}</dt>
-                <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(total)"></dd>
+                <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(total) + ' ' + (currencies[quoteCurrencyId]?.code || '')"></dd>
             </div>
         </dl>
         </div>
