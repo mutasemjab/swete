@@ -480,7 +480,7 @@ return [
     'analysis_tax_rate'         => 'Tax Rate',
     'analysis_currency'         => 'Currency',
     'analysis_jd_rate'          => 'Exchange Rate',
-    'analysis_jd_rate_hint'     => 'Auto-filled from the chosen currency; editable for lines using the analysis currency. Shipping and totals are in JOD.',
+    'analysis_jd_rate_hint'     => 'JOD per unit of the analysis currency. Item prices are converted to the analysis currency; shipping and totals use the currency selected above.',
     'analysis_item_currency'    => 'Item Currency',
     'analysis_same_currency'    => 'Analysis currency',
     'analysis_item_currency_rate_invalid' => 'Choose a currency with an exchange rate greater than zero.',

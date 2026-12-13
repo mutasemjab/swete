@@ -154,6 +154,18 @@ class PriceAnalysis extends Model
         return round($this->subtotal * (1 + (float) $this->tax_rate / 100), 3);
     }
 
+    public function getSubtotalInCurrencyAttribute(): float
+    {
+        return (float) $this->items->sum(fn ($item) => $item->amountsInCurrency((float) $this->jd_rate, $this->currency_id)['subtotal']);
+    }
+
+    public function getTotalWithTaxInCurrencyAttribute(): float
+    {
+        return $this->with_tax
+            ? round($this->subtotal_in_currency * (1 + (float) $this->tax_rate / 100), 3)
+            : $this->subtotal_in_currency;
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnlyDirty()->logAll();

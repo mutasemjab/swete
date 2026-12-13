@@ -24,7 +24,7 @@ class PriceAnalysisController extends ModuleController
 
     public function index(Request $request)
     {
-        $query = PriceAnalysis::with(['branch', 'creator'])->where('is_current', true);
+        $query = PriceAnalysis::with(['branch', 'creator', 'currency', 'items'])->where('is_current', true);
 
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->input('branch_id'));
@@ -339,7 +339,8 @@ class PriceAnalysisController extends ModuleController
                 $minProfitPercent,
                 (float) $item['profit_percent'],
                 (float) $item['quantity'],
-                $item['item_currency_rate'] ?? $jdRate,
+                ! $item['item_currency_id'] || $item['item_currency_id'] == $analysis->currency_id
+                    ? $jdRate : $item['item_currency_rate'],
             );
 
             $analysis->items()->create([
@@ -354,7 +355,8 @@ class PriceAnalysisController extends ModuleController
                 'discount_percent'   => $discountPercent,
                 'min_profit_percent' => $minProfitPercent,
                 'profit_percent'     => $item['profit_percent'],
-                'shipping'           => $item['shipping'] ?? 0,
+                'shipping'           => round((float) ($item['shipping'] ?? 0) * $jdRate, 3),
+                'shipping_in_currency' => $item['shipping'] ?? 0,
                 'required_discount_percent' => $oldPreserved->get($index)?->required_discount_percent,
                 'notes'              => $oldPreserved->get($index)?->notes,
                 ...$computed,

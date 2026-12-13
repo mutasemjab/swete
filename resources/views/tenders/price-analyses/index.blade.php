@@ -84,7 +84,7 @@
                                 <span class="badge bg-slate-100 text-slate-500">{{ __('app.no') }}</span>
                             @endif
                         </td>
-                        <td class="px-5 py-4 font-bold text-slate-800" dir="ltr">{{ number_format($analysis->total_with_tax, 3) }}</td>
+                        <td class="px-5 py-4 font-bold text-slate-800" dir="ltr">{{ number_format($analysis->total_with_tax_in_currency, 3) }} {{ $analysis->currency?->code ?? 'JOD' }}</td>
                         <td class="px-5 py-4">
                             <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <a href="{{ route('price-analyses.show', $analysis) }}"

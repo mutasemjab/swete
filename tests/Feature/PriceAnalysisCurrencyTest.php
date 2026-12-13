@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,7 @@ class PriceAnalysisCurrencyTest extends TestCase
             '2026_09_05_070003_create_price_analysis_items_table.php',
             '2026_12_04_120001_add_currency_id_to_price_analyses_table.php',
             '2026_12_13_120001_add_item_currency_to_price_analysis_items_table.php',
+            '2026_12_13_120002_add_shipping_in_currency_to_price_analysis_items_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
@@ -57,7 +59,7 @@ class PriceAnalysisCurrencyTest extends TestCase
             $this->item(['item_currency_id' => 1]),
             $this->item(['source_type' => 'ciat', 'ciat_discount_id' => 1, 'ciat_model' => 'CIAT-1', 'item_currency_id' => 2]),
             $this->item(['item_currency_id' => 3]),
-        ]);
+        ], ['currency_id' => 2, 'jd_rate' => 0.71]);
         $items = $analysis->items;
         $this->assertSame('1.0000', $items[0]->item_currency_rate);
         $this->assertSame('0.7100', $items[1]->item_currency_rate);
@@ -67,8 +69,11 @@ class PriceAnalysisCurrencyTest extends TestCase
         $this->assertSame('92.400', $items[1]->price);
         $this->assertSame('65.604', $items[1]->to_jd);
         $this->assertSame('84.700', $items[2]->to_jd);
-        $this->assertEqualsWithDelta(535.608, $analysis->subtotal, 0.00001);
-        $this->assertEqualsWithDelta(621.305, $analysis->total_with_tax, 0.00001);
+        $this->assertSame('3.550', $items[0]->shipping);
+        $this->assertSame('5.000', $items[0]->shipping_in_currency);
+        $this->assertEqualsWithDelta(531.258, $analysis->subtotal, 0.00001);
+        $this->assertEqualsWithDelta(748.252, $analysis->subtotal_in_currency, 0.00001);
+        $this->assertEqualsWithDelta(867.972, $analysis->total_with_tax_in_currency, 0.00001);
     }
 
     public function test_lines_without_a_currency_keep_the_analysis_rate_on_creation_and_edit(): void
@@ -98,7 +103,7 @@ class PriceAnalysisCurrencyTest extends TestCase
         (new PriceAnalysisController)->update($this->request([$this->item(['item_currency_id' => 3])]), $analysis);
         $analysis->refresh();
         $this->assertSame('EUR', $analysis->items[0]->itemCurrency->code);
-        $this->assertSame('84.700', $analysis->items[0]->to_jd);
+        $this->assertSame('90.200', $analysis->items[0]->to_jd);
         foreach ($analysis->versions as $archive) {
             $this->assertSame('USD', $archive->items[0]->itemCurrency->code);
             $this->assertSame('0.7000', $archive->items[0]->item_currency_rate);
@@ -136,6 +141,55 @@ class PriceAnalysisCurrencyTest extends TestCase
         $this->store([$this->item(['item_currency_id' => 2])]);
     }
 
+    public function test_usd_shipping_and_totals_survive_save_edit_and_rate_changes(): void
+    {
+        $item = $this->item(['item_currency_id' => 2, 'item_currency_rate' => 0.7, 'quantity' => 1, 'shipping' => 0.002]);
+        $analysis = $this->store([$item], ['currency_id' => 2, 'jd_rate' => 0.71]);
+        $amounts = $analysis->items[0]->amountsInCurrency(0.71, 2);
+        $this->assertSame(110.0, $amounts['price']);
+        $this->assertSame(0.002, $amounts['shipping']);
+        $this->assertEqualsWithDelta(110.002, $analysis->subtotal_in_currency, 0.00001);
+        $this->assertEqualsWithDelta(127.602, $analysis->total_with_tax_in_currency, 0.00001);
+
+        $analysis->setRelation('linked', null);
+        $this->assertStringContainsString('"shipping":0.002', $this->renderForm($analysis));
+        $analysis->unsetRelation('linked');
+        Currency::findOrFail(2)->update(['exchange_rate' => 0.8]);
+        $this->assertEqualsWithDelta(110.002, $analysis->fresh()->subtotal_in_currency, 0.00001);
+
+        (new PriceAnalysisController)->update($this->request([$item], ['currency_id' => 2, 'jd_rate' => 0.71]), $analysis);
+        $analysis->refresh();
+        $this->assertSame('0.002', $analysis->items[0]->shipping_in_currency);
+        $this->assertSame('0.002', $analysis->versions->first()->items[0]->shipping_in_currency);
+        $analysis->with_tax = false;
+        $this->assertEqualsWithDelta(110.002, $analysis->total_with_tax_in_currency, 0.00001);
+    }
+
+    public function test_legacy_jod_shipping_is_converted_when_opening_a_usd_analysis(): void
+    {
+        $analysis = $this->store([$this->item(['item_currency_id' => 2])], ['currency_id' => 2, 'jd_rate' => 0.71]);
+        $analysis->items[0]->update(['shipping' => 7.1, 'shipping_in_currency' => null]);
+        $analysis->refresh();
+        $this->assertSame(10.0, $analysis->items[0]->amountsInCurrency(0.71, 2)['shipping']);
+        $this->assertEqualsWithDelta(230.0, $analysis->subtotal_in_currency, 0.00001);
+        $analysis->setRelation('linked', null);
+        $this->assertStringContainsString('"shipping":10', $this->renderForm($analysis));
+    }
+
+    public function test_saved_analysis_displays_shipping_and_totals_in_usd(): void
+    {
+        $analysis = $this->store([$this->item(['item_currency_id' => 2, 'quantity' => 1, 'shipping' => 10])], ['currency_id' => 2, 'jd_rate' => 0.71]);
+        $analysis->setRelation('linked', null)->setRelation('branch', null)->setRelation('versions', collect());
+        $analysis->items[0]->setRelation('material', null);
+        // Render the actual page content without the unrelated navigation/authentication layout.
+        $source = str_replace("@extends('layouts.app')", '', file_get_contents(resource_path('views/tenders/price-analyses/show.blade.php')));
+        $html = Blade::render($source."\n@yield('content')", ['analysis' => $analysis, 'backUrl' => '/price-analyses']);
+        $this->assertStringContainsString(__('tenders.analysis_item_shipping').' (USD)', $html);
+        $this->assertStringContainsString('120.000 USD', $html);
+        $this->assertStringContainsString('139.200 USD', $html);
+        $this->assertStringNotContainsString('(JOD)', $html);
+    }
+
     public function test_form_keeps_saved_rates_and_validation_input_and_defaults_new_rows_to_jod(): void
     {
         $html = $this->renderForm();
@@ -163,9 +217,9 @@ class PriceAnalysisCurrencyTest extends TestCase
         ])->render(), ENT_QUOTES, 'UTF-8');
     }
 
-    private function store(array $items): PriceAnalysis
+    private function store(array $items, array $overrides = []): PriceAnalysis
     {
-        (new PriceAnalysisController)->store($this->request($items));
+        (new PriceAnalysisController)->store($this->request($items, $overrides));
 
         return PriceAnalysis::where('is_current', true)->latest('id')->firstOrFail();
     }

@@ -16,7 +16,8 @@
         old('items') ?? (
             $analysis?->items->map(fn ($i) => [
                 'source_type' => $i->source_type, 'ciat_discount_id' => $i->ciat_discount_id, 'material_id' => $i->material_id, 'ciat_model' => $i->ciat_model, 'quantity' => (float) $i->quantity,
-                'list_price' => (float) $i->list_price, 'profit_percent' => (float) $i->profit_percent, 'shipping' => (float) $i->shipping,
+                'list_price' => (float) $i->list_price, 'profit_percent' => (float) $i->profit_percent,
+                'shipping' => $i->amountsInCurrency((float) $analysis->jd_rate, $analysis->currency_id)['shipping'],
                 'item_currency_id' => (string) ($i->item_currency_id ?? ''),
                 'item_currency_rate' => $i->item_currency_rate !== null ? (float) $i->item_currency_rate : null,
             ])->values()
@@ -41,9 +42,20 @@
         },
         onCurrencyChange() {
             const c = this.currencies.find(x => String(x.id) === String(this.currencyId));
-            if (c) { this.jdRate = c.rate; }
+            if (c) {
+                const previousRate = Number(this.jdRate);
+                if (previousRate > 0 && c.rate > 0) {
+                    this.items.forEach(item => {
+                        if (item.shipping !== '' && item.shipping !== null) {
+                            item.shipping = Math.round(((parseFloat(item.shipping) || 0) * previousRate / c.rate + Number.EPSILON) * 1000) / 1000;
+                        }
+                    });
+                }
+                this.jdRate = c.rate;
+            }
         },
         currencyFor(id) { return this.currencies.find(c => String(c.id) === String(id)); },
+        get currencyCode() { return this.currencyFor(this.currencyId)?.code || ''; },
         onItemCurrencyChange(item) {
             item.item_currency_rate = item.item_currency_id ? (this.currencyFor(item.item_currency_id)?.rate ?? null) : null;
         },
@@ -105,8 +117,9 @@
             const cost = round(listPrice * (1 - discount / 100) * (1 + minProfit / 100));
             const profit = round(cost * profitPercent / 100);
             const price = round(cost + profit);
-            const toJd = round(price * this.itemRate(item));
-            return { discount, minProfit, cost, profit, totalProfit: round(profit * qty), price, toJd, subtotal: toJd * qty + shipping };
+            const sameCurrency = !item.item_currency_id || String(item.item_currency_id) === String(this.currencyId);
+            const convertedPrice = sameCurrency ? price : (Number(this.jdRate) > 0 ? round(price * this.itemRate(item) / Number(this.jdRate)) : 0);
+            return { discount, minProfit, cost, profit, totalProfit: round(profit * qty), price, convertedPrice, subtotal: convertedPrice * qty + shipping };
         },
         get subtotal() { return this.items.reduce((sum, item) => sum + this.calc(item).subtotal, 0); },
         get totalWithTax() { return Math.round((this.subtotal * (1 + (this.taxRate / 100)) + Number.EPSILON) * 1000) / 1000; },
@@ -273,9 +286,9 @@
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_profit') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_total_profit') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_price') }}</th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_to_jd') }} (JOD)</th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_shipping') }} (JOD)</th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_subtotal') }}</th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_to_jd') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_shipping') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_subtotal') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
                         <th class="px-3 py-3 w-10"></th>
                     </tr>
                 </thead>
@@ -340,8 +353,8 @@
                                         <option value="{{ $currency->id }}">{{ $currency->code }} — {{ $currency->localized_name }}</option>
                                     @endforeach
                                 </select>
-                                <p class="text-[11px] text-slate-400 mt-1" dir="ltr" x-show="(parseFloat(item.list_price) || 0) > 0 && itemRate(item) !== 1">
-                                    ≈ <span x-text="fmt((parseFloat(item.list_price) || 0) * itemRate(item))"></span> JOD
+                                <p class="text-[11px] text-slate-400 mt-1" dir="ltr" x-show="(parseFloat(item.list_price) || 0) > 0 && Number(jdRate) > 0 && item.item_currency_id && String(item.item_currency_id) !== String(currencyId)">
+                                    ≈ <span x-text="fmt(Number(jdRate) > 0 ? (parseFloat(item.list_price) || 0) * itemRate(item) / Number(jdRate) : 0)"></span> <span x-text="currencyCode"></span>
                                 </p>
                             </td>
                             <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).cost)"></td>
@@ -355,7 +368,7 @@
                             <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).profit)"></td>
                             <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).totalProfit)"></td>
                             <td class="px-3 py-2.5 text-xs font-bold text-slate-700" dir="ltr" x-text="fmt(calc(item).price)"></td>
-                            <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).toJd)"></td>
+                            <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).convertedPrice)"></td>
                             <td class="px-3 py-2.5">
                                 <input type="number" :name="`items[${index}][shipping]`" x-model="item.shipping"
                                        step="0.001" min="0" dir="ltr" class="form-input">
@@ -386,11 +399,11 @@
             <dl class="space-y-2 text-sm">
                 <div class="flex justify-between">
                     <dt class="text-slate-500 font-medium">{{ __('tenders.analysis_item_subtotal') }}</dt>
-                    <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' JOD'"></dd>
+                    <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' ' + currencyCode"></dd>
                 </div>
                 <div class="flex justify-between" x-show="withTax">
                     <dt class="text-slate-700 font-bold">{{ __('tenders.analysis_total_with_tax') }}</dt>
-                    <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(totalWithTax) + ' JOD'"></dd>
+                    <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(totalWithTax) + ' ' + currencyCode"></dd>
                 </div>
             </dl>
         </div>

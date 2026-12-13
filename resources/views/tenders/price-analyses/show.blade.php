@@ -4,6 +4,7 @@
 @section('breadcrumb', $analysis->number)
 
 @section('content')
+@php $analysisCurrencyCode = $analysis->currency?->code ?? 'JOD'; @endphp
 
 @unless($analysis->is_current)
     <div class="card !bg-amber-50 !border-amber-200 px-5 py-4 mb-5 flex items-center justify-between gap-3">
@@ -116,13 +117,14 @@
                     <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_profit') }}</th>
                     <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_total_profit') }}</th>
                     <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_price') }}</th>
-                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_to_jd') }}</th>
-                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_shipping') }}</th>
-                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_subtotal') }}</th>
+                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_to_jd') }} ({{ $analysisCurrencyCode }})</th>
+                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_shipping') }} ({{ $analysisCurrencyCode }})</th>
+                    <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_subtotal') }} ({{ $analysisCurrencyCode }})</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @foreach($analysis->items as $item)
+                @php $amounts = $item->amountsInCurrency((float) $analysis->jd_rate, $analysis->currency_id); @endphp
                 <tr>
                     <td class="px-3 py-3">
                         <span class="badge {{ $item->source_type === 'ciat' ? 'bg-cyan-100 text-cyan-700' : 'bg-slate-100 text-slate-600' }}">
@@ -141,9 +143,9 @@
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->profit, 3) }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->total_profit, 3) }}</td>
                     <td class="px-3 py-3 font-bold text-slate-800" dir="ltr">{{ number_format($item->price, 3) }}</td>
-                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->to_jd, 3) }} JOD</td>
-                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->shipping, 3) }}</td>
-                    <td class="px-3 py-3 font-bold text-orange-700" dir="ltr">{{ number_format($item->subtotal, 3) }}</td>
+                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($amounts['price'], 3) }}</td>
+                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($amounts['shipping'], 3) }}</td>
+                    <td class="px-3 py-3 font-bold text-orange-700" dir="ltr">{{ number_format($amounts['subtotal'], 3) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -156,12 +158,12 @@
         <dl class="space-y-2 text-sm">
             <div class="flex justify-between">
                 <dt class="text-slate-500 font-medium">{{ __('tenders.analysis_item_subtotal') }}</dt>
-                <dd class="font-bold text-slate-800" dir="ltr">{{ number_format($analysis->subtotal, 3) }} JOD</dd>
+                <dd class="font-bold text-slate-800" dir="ltr">{{ number_format($analysis->subtotal_in_currency, 3) }} {{ $analysisCurrencyCode }}</dd>
             </div>
             @if($analysis->with_tax)
             <div class="flex justify-between pt-2 border-t border-slate-200">
                 <dt class="text-slate-700 font-bold">{{ __('tenders.analysis_total_with_tax') }}</dt>
-                <dd class="font-black text-lg text-orange-700" dir="ltr">{{ number_format($analysis->total_with_tax, 3) }} JOD</dd>
+                <dd class="font-black text-lg text-orange-700" dir="ltr">{{ number_format($analysis->total_with_tax_in_currency, 3) }} {{ $analysisCurrencyCode }}</dd>
             </div>
             @endif
         </dl>

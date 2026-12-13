@@ -27,6 +27,7 @@ class PriceAnalysisItem extends Model
         'price',
         'to_jd',
         'shipping',
+        'shipping_in_currency',
         'required_discount_percent',
         'notes',
     ];
@@ -44,6 +45,7 @@ class PriceAnalysisItem extends Model
         'price'              => 'decimal:3',
         'to_jd'              => 'decimal:3',
         'shipping'           => 'decimal:3',
+        'shipping_in_currency' => 'decimal:3',
         'required_discount_percent' => 'decimal:2',
     ];
 
@@ -81,6 +83,25 @@ class PriceAnalysisItem extends Model
     public function getSubtotalAttribute(): float
     {
         return (float) ($this->to_jd * $this->quantity + $this->shipping);
+    }
+
+    /** Display/input amounts in the analysis currency; existing JOD snapshots still feed quotes. */
+    public function amountsInCurrency(float $analysisRate, ?int $currencyId): array
+    {
+        if (! $currencyId) {
+            return ['price' => (float) $this->to_jd, 'shipping' => (float) $this->shipping, 'subtotal' => $this->subtotal];
+        }
+
+        $analysisRate = $analysisRate > 0 ? $analysisRate : 1;
+        $sameCurrency = ! $this->item_currency_id || $this->item_currency_id == $currencyId;
+        $price = $sameCurrency
+            ? (float) $this->price
+            : round((float) $this->price * (float) $this->item_currency_rate / $analysisRate, 3);
+        $shipping = $this->shipping_in_currency !== null
+            ? (float) $this->shipping_in_currency
+            : round((float) $this->shipping / $analysisRate, 3);
+
+        return ['price' => $price, 'shipping' => $shipping, 'subtotal' => $price * (float) $this->quantity + $shipping];
     }
 
     /** The % of list price actually charged, i.e. 100 − the discount % — what the analysis displays (10% discount shows as 90%). */
