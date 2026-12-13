@@ -9,6 +9,7 @@
     // Same idea for the currency picker: default to the catalog's default currency (JOD) only on
     // a brand-new analysis — an existing analysis keeps whatever currency it was saved with.
     $defaultCurrency = $analysis?->currency_id ? null : $currencies->firstWhere('is_default', true);
+    $defaultItemCurrency = $currencies->firstWhere('is_default', true);
     // old('items') must win on a validation-failure redisplay — otherwise every row the user typed
     // is silently lost and they have to start the whole item table over from scratch.
     $seedItems = collect(
@@ -16,14 +17,18 @@
             $analysis?->items->map(fn ($i) => [
                 'source_type' => $i->source_type, 'ciat_discount_id' => $i->ciat_discount_id, 'material_id' => $i->material_id, 'ciat_model' => $i->ciat_model, 'quantity' => (float) $i->quantity,
                 'list_price' => (float) $i->list_price, 'profit_percent' => (float) $i->profit_percent, 'shipping' => (float) $i->shipping,
+                'item_currency_id' => (string) ($i->item_currency_id ?? ''),
+                'item_currency_rate' => $i->item_currency_rate !== null ? (float) $i->item_currency_rate : null,
             ])->values()
-            ?? collect([['source_type' => 'ciat', 'ciat_discount_id' => '', 'material_id' => '', 'ciat_model' => '', 'quantity' => 1, 'list_price' => '', 'profit_percent' => '', 'shipping' => 0]])
+            ?? collect([['source_type' => 'ciat', 'ciat_discount_id' => '', 'material_id' => '', 'ciat_model' => '', 'quantity' => 1, 'list_price' => '', 'profit_percent' => '', 'shipping' => 0,
+                'item_currency_id' => (string) ($defaultItemCurrency?->id ?? ''), 'item_currency_rate' => $defaultItemCurrency ? (float) $defaultItemCurrency->exchange_rate : null]])
         )
-    )->map(fn ($item, $i) => array_merge($item, ['_key' => $i + 1]))->values();
+    )->map(fn ($item, $i) => array_merge(['item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
 @endphp
 <div x-data="{
         branches: {{ $branches->map(fn ($b) => ['id' => $b->id, 'taxRate' => (float) $b->ciat_tax_rate, 'jdRate' => (float) $b->ciat_jd_rate])->values()->toJson() }},
-        currencies: {{ $currencies->map(fn ($c) => ['id' => $c->id, 'rate' => (float) $c->exchange_rate])->values()->toJson() }},
+        currencies: {{ $currencies->map(fn ($c) => ['id' => $c->id, 'rate' => (float) $c->exchange_rate, 'code' => $c->code])->values()->toJson() }},
+        defaultItemCurrencyId: '{{ $defaultItemCurrency?->id }}',
         ciatDiscounts: {{ $ciatDiscounts->map(fn ($d) => ['id' => $d->id, 'label' => $d->label, 'discount' => (float) $d->discount_percent, 'minProfit' => (float) ($d->min_profit_percent ?? 0)])->values()->toJson() }},
         branchId: '{{ old('branch_id', $analysis?->branch_id ?? $defaultBranch?->id) }}',
         currencyId: '{{ old('currency_id', $analysis?->currency_id ?? $defaultCurrency?->id) }}',
@@ -37,6 +42,15 @@
         onCurrencyChange() {
             const c = this.currencies.find(x => String(x.id) === String(this.currencyId));
             if (c) { this.jdRate = c.rate; }
+        },
+        currencyFor(id) { return this.currencies.find(c => String(c.id) === String(id)); },
+        onItemCurrencyChange(item) {
+            item.item_currency_rate = item.item_currency_id ? (this.currencyFor(item.item_currency_id)?.rate ?? null) : null;
+        },
+        itemRate(item) {
+            return item.item_currency_id
+                ? Number(item.item_currency_rate ?? this.currencyFor(item.item_currency_id)?.rate ?? 0)
+                : Number(this.jdRate);
         },
         // Both the ciat_discount_id and material_id selects for this row already exist in the DOM
         // (toggled with x-show, never torn down) and were select2-initialized once at page load —
@@ -68,7 +82,7 @@
         // after a quick-add can still select it (the static materials option list below was baked
         // at page load and doesn't know about it).
         quickAddedMaterials: [],
-        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         discountFor(item) {
             if (item.source_type === 'warehouse') return 0;
@@ -87,14 +101,15 @@
             const listPrice = parseFloat(item.list_price) || 0;
             const profitPercent = Math.max(parseFloat(item.profit_percent) || 0, 0);
             const shipping = parseFloat(item.shipping) || 0;
-            const cost = listPrice * (1 - discount / 100) * (1 + minProfit / 100);
-            const profit = cost * profitPercent / 100;
-            const price = cost + profit;
-            const toJd = price * this.jdRate;
-            return { discount, minProfit, cost, profit, totalProfit: profit * qty, price, toJd, subtotal: toJd * qty + shipping };
+            const round = n => Math.round((n + Number.EPSILON) * 1000) / 1000;
+            const cost = round(listPrice * (1 - discount / 100) * (1 + minProfit / 100));
+            const profit = round(cost * profitPercent / 100);
+            const price = round(cost + profit);
+            const toJd = round(price * this.itemRate(item));
+            return { discount, minProfit, cost, profit, totalProfit: round(profit * qty), price, toJd, subtotal: toJd * qty + shipping };
         },
         get subtotal() { return this.items.reduce((sum, item) => sum + this.calc(item).subtotal, 0); },
-        get totalWithTax() { return this.subtotal * (1 + (this.taxRate / 100)); },
+        get totalWithTax() { return Math.round((this.subtotal * (1 + (this.taxRate / 100)) + Number.EPSILON) * 1000) / 1000; },
         fmt(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); },
       }"
       x-init="$nextTick(() => window.initSelect2())"
@@ -258,8 +273,8 @@
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_profit') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_total_profit') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_price') }}</th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_to_jd') }}</th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_shipping') }}</th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_to_jd') }} (JOD)</th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_shipping') }} (JOD)</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_subtotal') }}</th>
                         <th class="px-3 py-3 w-10"></th>
                     </tr>
@@ -316,6 +331,18 @@
                             <td class="px-3 py-2.5">
                                 <input type="number" :name="`items[${index}][list_price]`" x-model="item.list_price"
                                        step="0.001" min="0" dir="ltr" class="form-input" required>
+                                <input type="hidden" :name="`items[${index}][item_currency_rate]`" :value="item.item_currency_rate">
+                                <select :name="`items[${index}][item_currency_id]`" x-model="item.item_currency_id"
+                                        @change="onItemCurrencyChange(item)" aria-label="{{ __('tenders.analysis_item_currency') }}"
+                                        class="form-select mt-1 !py-0.5 !text-xs w-full">
+                                    <option value="" x-text="'{{ __('tenders.analysis_same_currency') }} (' + (currencyFor(currencyId)?.code || '...') + ')'"></option>
+                                    @foreach($currencies as $currency)
+                                        <option value="{{ $currency->id }}">{{ $currency->code }} — {{ $currency->localized_name }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[11px] text-slate-400 mt-1" dir="ltr" x-show="(parseFloat(item.list_price) || 0) > 0 && itemRate(item) !== 1">
+                                    ≈ <span x-text="fmt((parseFloat(item.list_price) || 0) * itemRate(item))"></span> JOD
+                                </p>
                             </td>
                             <td class="px-3 py-2.5 text-xs text-slate-600" dir="ltr" x-text="fmt(calc(item).cost)"></td>
                             <td class="px-3 py-2.5">
@@ -346,6 +373,12 @@
             </table>
         </div>
         @error('items')<p class="form-error px-5 py-3"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+        @foreach($errors->get('items.*.item_currency_id') as $messages)
+            @foreach($messages as $message)<p class="form-error px-5 py-1">{{ $message }}</p>@endforeach
+        @endforeach
+        @foreach($errors->get('items.*.item_currency_rate') as $messages)
+            @foreach($messages as $message)<p class="form-error px-5 py-1">{{ $message }}</p>@endforeach
+        @endforeach
     </div>
 
     <div class="flex justify-end mb-5">
@@ -353,11 +386,11 @@
             <dl class="space-y-2 text-sm">
                 <div class="flex justify-between">
                     <dt class="text-slate-500 font-medium">{{ __('tenders.analysis_item_subtotal') }}</dt>
-                    <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal)"></dd>
+                    <dd class="font-bold text-slate-800" dir="ltr" x-text="fmt(subtotal) + ' JOD'"></dd>
                 </div>
                 <div class="flex justify-between" x-show="withTax">
                     <dt class="text-slate-700 font-bold">{{ __('tenders.analysis_total_with_tax') }}</dt>
-                    <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(totalWithTax)"></dd>
+                    <dd class="font-black text-lg text-orange-700" dir="ltr" x-text="fmt(totalWithTax) + ' JOD'"></dd>
                 </div>
             </dl>
         </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenders;
 use App\Http\Controllers\ModuleController;
 use App\Models\Branch;
 use App\Models\CiatDiscount;
+use App\Models\Currency;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\PriceAnalysis;
@@ -84,7 +85,7 @@ class PriceAnalysisController extends ModuleController
 
     public function show(Request $request, PriceAnalysis $priceAnalysis)
     {
-        $priceAnalysis->load(['branch', 'currency', 'creator', 'items.ciatDiscount', 'items.material', 'versions']);
+        $priceAnalysis->load(['branch', 'currency', 'creator', 'items.ciatDiscount', 'items.material', 'items.itemCurrency', 'versions']);
         // linked() isn't a real polymorphic relation (same convention as Agreement::party()), so it
         // can't be eager-loaded with ->load() — set it individually instead.
         $priceAnalysis->setRelation('linked', $priceAnalysis->linked()->first());
@@ -105,7 +106,7 @@ class PriceAnalysisController extends ModuleController
         return $this->moduleView('tenders.price-analyses.edit', [
             'analysis' => $priceAnalysis,
             'backUrl'  => $backUrl,
-            ...$this->formOptions(),
+            ...$this->formOptions($priceAnalysis),
         ]);
     }
 
@@ -222,11 +223,15 @@ class PriceAnalysisController extends ModuleController
         }
     }
 
-    private function formOptions(): array
+    private function formOptions(?PriceAnalysis $analysis = null): array
     {
+        $savedCurrencyIds = $analysis
+            ? $analysis->items->pluck('item_currency_id')->push($analysis->currency_id)->filter()->all()
+            : [];
+
         return [
             'branches'      => Branch::where('status', true)->orderBy('name')->get(),
-            'currencies'    => \App\Models\Currency::where('status', true)->orderBy('code')->get(),
+            'currencies'    => Currency::where('status', true)->orWhereIn('id', $savedCurrencyIds)->orderBy('code')->get(),
             'ciatDiscounts' => CiatDiscount::where('status', true)->with('material')->get()
                 ->sortBy(fn ($discount) => $discount->material?->localized_name)->values(),
             // Excludes CIAT-flagged materials — those belong exclusively to the CIAT path above,
@@ -258,12 +263,17 @@ class PriceAnalysisController extends ModuleController
             'items.*.ciat_model'         => ['nullable', 'string', 'max:100'],
             'items.*.quantity'           => ['required', 'numeric', 'min:0.001'],
             'items.*.list_price'         => ['required', 'numeric', 'min:0'],
+            'items.*.item_currency_id'   => ['nullable', 'exists:currencies,id'],
+            'items.*.item_currency_rate' => ['nullable', 'numeric', 'min:0.0001', 'max:9999999999.9999', 'regex:/^\d+(\.\d{1,4})?$/'],
             'items.*.profit_percent'     => ['required', 'numeric', 'min:0'],
             'items.*.shipping'           => ['nullable', 'numeric', 'min:0'],
         ]);
 
         // Each line's required fields depend on ITS OWN source_type — not expressible as a single
         // static rule once source_type lives per-item, so it's enforced here instead.
+        $currencyRates = Currency::whereIn('id', collect($validated['items'])->pluck('item_currency_id')->filter())
+            ->pluck('exchange_rate', 'id');
+
         foreach ($validated['items'] as $index => $item) {
             if ($item['source_type'] === 'ciat' && empty($item['ciat_discount_id'])) {
                 throw ValidationException::withMessages(["items.{$index}.ciat_discount_id" => __('tenders.analysis_item_ciat_required')]);
@@ -274,6 +284,14 @@ class PriceAnalysisController extends ModuleController
             if ($item['source_type'] === 'warehouse' && empty($item['material_id'])) {
                 throw ValidationException::withMessages(["items.{$index}.material_id" => __('tenders.analysis_item_material_required')]);
             }
+
+            $currencyId = $item['item_currency_id'] ?? null;
+            $rate = $currencyId ? (float) ($item['item_currency_rate'] ?? $currencyRates[$currencyId]) : null;
+            if ($currencyId && $rate <= 0) {
+                throw ValidationException::withMessages(["items.{$index}.item_currency_id" => __('tenders.analysis_item_currency_rate_invalid')]);
+            }
+            $validated['items'][$index]['item_currency_id'] = $currencyId ?: null;
+            $validated['items'][$index]['item_currency_rate'] = $rate;
         }
 
         return $validated;
@@ -321,7 +339,7 @@ class PriceAnalysisController extends ModuleController
                 $minProfitPercent,
                 (float) $item['profit_percent'],
                 (float) $item['quantity'],
-                $jdRate,
+                $item['item_currency_rate'] ?? $jdRate,
             );
 
             $analysis->items()->create([
@@ -331,6 +349,8 @@ class PriceAnalysisController extends ModuleController
                 'ciat_model'         => $ciatModel,
                 'quantity'           => $item['quantity'],
                 'list_price'         => $item['list_price'],
+                'item_currency_id'   => $item['item_currency_id'],
+                'item_currency_rate' => $item['item_currency_rate'],
                 'discount_percent'   => $discountPercent,
                 'min_profit_percent' => $minProfitPercent,
                 'profit_percent'     => $item['profit_percent'],

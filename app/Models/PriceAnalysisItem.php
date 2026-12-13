@@ -16,6 +16,8 @@ class PriceAnalysisItem extends Model
         'ciat_model',
         'quantity',
         'list_price',
+        'item_currency_id',
+        'item_currency_rate',
         'discount_percent',
         'min_profit_percent',
         'cost',
@@ -32,6 +34,7 @@ class PriceAnalysisItem extends Model
     protected $casts = [
         'quantity'           => 'decimal:3',
         'list_price'         => 'decimal:3',
+        'item_currency_rate' => 'decimal:4',
         'discount_percent'   => 'decimal:2',
         'min_profit_percent' => 'decimal:2',
         'cost'               => 'decimal:3',
@@ -68,6 +71,11 @@ class PriceAnalysisItem extends Model
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class);
+    }
+
+    public function itemCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'item_currency_id');
     }
 
     public function getSubtotalAttribute(): float

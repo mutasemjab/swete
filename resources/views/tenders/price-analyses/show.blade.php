@@ -132,12 +132,16 @@
                     <td class="px-3 py-3 font-bold text-slate-800">{{ $item->material?->localized_name }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ $item->ciat_model }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->quantity, 3) }}</td>
-                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->list_price, 3) }}</td>
+                    <td class="px-3 py-3 text-slate-600" dir="ltr">
+                        {{ number_format($item->list_price, 3) }}
+                        <div class="text-xs text-slate-400">{{ $item->itemCurrency?->code ?? $analysis->currency?->code }}</div>
+                        <div class="text-xs text-slate-400">{{ __('tenders.analysis_jd_rate') }}: {{ number_format($item->item_currency_rate ?? $analysis->jd_rate, 4) }}</div>
+                    </td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->cost, 3) }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->profit, 3) }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->total_profit, 3) }}</td>
                     <td class="px-3 py-3 font-bold text-slate-800" dir="ltr">{{ number_format($item->price, 3) }}</td>
-                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->to_jd, 3) }}</td>
+                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->to_jd, 3) }} JOD</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->shipping, 3) }}</td>
                     <td class="px-3 py-3 font-bold text-orange-700" dir="ltr">{{ number_format($item->subtotal, 3) }}</td>
                 </tr>
@@ -152,12 +156,12 @@
         <dl class="space-y-2 text-sm">
             <div class="flex justify-between">
                 <dt class="text-slate-500 font-medium">{{ __('tenders.analysis_item_subtotal') }}</dt>
-                <dd class="font-bold text-slate-800" dir="ltr">{{ number_format($analysis->subtotal, 3) }}</dd>
+                <dd class="font-bold text-slate-800" dir="ltr">{{ number_format($analysis->subtotal, 3) }} JOD</dd>
             </div>
             @if($analysis->with_tax)
             <div class="flex justify-between pt-2 border-t border-slate-200">
                 <dt class="text-slate-700 font-bold">{{ __('tenders.analysis_total_with_tax') }}</dt>
-                <dd class="font-black text-lg text-orange-700" dir="ltr">{{ number_format($analysis->total_with_tax, 3) }}</dd>
+                <dd class="font-black text-lg text-orange-700" dir="ltr">{{ number_format($analysis->total_with_tax, 3) }} JOD</dd>
             </div>
             @endif
         </dl>
