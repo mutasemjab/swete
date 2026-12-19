@@ -39,6 +39,36 @@
 </div>
 @endif
 
+@if($nextScheduledVisit || $contracts->contains(fn ($c) => $c->emergency_visit_limit !== null))
+<div class="cp-card">
+    @if($nextScheduledVisit)
+        <p class="font-black text-slate-800 mb-2">
+            <i class="fa-solid fa-calendar-check"></i>
+            {{ __('customer_portal.next_scheduled_visit') }}
+        </p>
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 mb-4">
+            <div>
+                <p class="font-bold text-slate-800" dir="ltr">{{ $nextScheduledVisit->scheduled_date->format('Y-m-d') }}</p>
+                @if($nextScheduledVisit->unit)
+                    <p class="text-xs text-slate-400">{{ $nextScheduledVisit->unit->localized_name }}</p>
+                @endif
+            </div>
+            <span class="badge {{ $nextScheduledVisit->type === 'emergency' ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700' }}">
+                {{ __('maintenance.scheduled_visit_type_' . $nextScheduledVisit->type) }}
+            </span>
+        </div>
+    @endif
+    @foreach($contracts->where('emergency_visit_limit', '!=', null) as $contract)
+        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+            <span class="text-sm text-slate-600" dir="ltr">{{ $contract->number }}</span>
+            <span class="text-sm font-bold text-slate-800">
+                {{ __('customer_portal.emergency_visits_remaining', ['count' => $contract->emergency_visits_remaining]) }}
+            </span>
+        </div>
+    @endforeach
+</div>
+@endif
+
 <div class="cp-card">
     <div class="flex items-center justify-between mb-4">
         <p class="font-black text-slate-800">{{ __('customer_portal.my_contracts') }}</p>

@@ -20,6 +20,15 @@
         </div>
 
         <div>
+            <label class="form-label">{{ __('equipment.alarm_kind') }} <span class="text-rose-500">*</span></label>
+            <select name="kind" class="form-select @error('kind') is-invalid @enderror">
+                <option value="alarm" @selected(old('kind', $alarm?->kind ?? 'alarm') === 'alarm')>{{ __('equipment.alarm_kind_alarm') }}</option>
+                <option value="parameter" @selected(old('kind', $alarm?->kind ?? 'alarm') === 'parameter')>{{ __('equipment.alarm_kind_parameter') }}</option>
+            </select>
+            @error('kind')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+        </div>
+
+        <div>
             <label class="form-label">{{ __('equipment.alarm_code_value') }} <span class="text-rose-500">*</span></label>
             <input type="text" name="code" value="{{ old('code', $alarm?->code) }}" dir="ltr" placeholder="D4.1"
                    class="form-input @error('code') is-invalid @enderror">

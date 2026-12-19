@@ -109,6 +109,7 @@ class PriceQuoteController extends ModuleController
         $priceQuote->load([
             'customer', 'tender', 'creator', 'branch', 'currency', 'supplyScope', 'deliveryTerm',
             'items.material', 'items.unit', 'assignee', 'invoice', 'installments', 'versions', 'root',
+            'siblingOptions.currency',
         ]);
 
         $backUrl = BackNavigation::url();
@@ -273,6 +274,54 @@ class PriceQuoteController extends ModuleController
             ->with('success', __('tenders.quote_converted'));
     }
 
+    /**
+     * Clones this quote (and its items/installments) into a brand-new, fully independent sibling
+     * quote for the same customer — a different pricing option the customer can choose between.
+     * Not a version/revision (see archiveCurrentVersion()): both stay live, editing one never
+     * touches the other, they're just tagged with the same option_group so the show page can list
+     * them together.
+     */
+    public function addOption(Request $request, PriceQuote $priceQuote)
+    {
+        abort_unless($priceQuote->is_current, 404);
+
+        if (! $priceQuote->option_group) {
+            $priceQuote->update(['option_group' => (string) \Illuminate\Support\Str::uuid()]);
+        }
+
+        $tenderSequence = $priceQuote->tender_id
+            ? (int) PriceQuote::where('tender_id', $priceQuote->tender_id)->max('tender_sequence') + 1
+            : null;
+
+        $option = PriceQuote::create([
+            ...$priceQuote->only([
+                'tender_id', 'type', 'option_group', 'customer_id', 'date', 'branch_id', 'currency_id',
+                'validity_weeks', 'supply_scope_id', 'delivery_term_id', 'winching_included',
+                'sales_tax_included', 'customs_fees_included', 'include_boiler_note',
+                'additional_terms', 'notes', 'discount_type', 'discount_value', 'discount_amount',
+            ]),
+            'number'          => PriceQuote::nextNumber($priceQuote->tender, $tenderSequence ?? 1),
+            'status'          => 'draft',
+            'tender_sequence' => $tenderSequence,
+            'created_by'      => $request->user()->id,
+        ]);
+
+        foreach ($priceQuote->items as $item) {
+            $option->items()->create($item->only([
+                'material_id', 'unit_id', 'item_currency_id', 'item_currency_rate', 'quantity', 'unit_price', 'total', 'notes',
+            ]));
+        }
+
+        foreach ($priceQuote->installments as $installment) {
+            $option->installments()->create($installment->only(['description', 'percentage', 'sort_order']));
+        }
+
+        $option->recalculateTotals();
+
+        return redirect()->route('price-quotes.edit', $option)
+            ->with('success', __('tenders.quote_option_added'));
+    }
+
     private function formOptions(): array
     {
         return [
@@ -377,7 +426,14 @@ class PriceQuoteController extends ModuleController
 
     private function validated(Request $request): array
     {
+        // A Service Call never belongs to a tender — strip it before validation runs, so a stale
+        // hidden field left over from switching types can't fail the whole form with a tender error.
+        if ($request->input('type') === 'service_call') {
+            $request->merge(['tender_id' => null]);
+        }
+
         $validated = $request->validate([
+            'type'                      => ['required', 'in:quotation,service_call'],
             'tender_id'                => ['nullable', 'exists:tenders,id'],
             'customer_id'               => ['required', 'exists:customers,id'],
             'date'                      => ['required', 'date'],

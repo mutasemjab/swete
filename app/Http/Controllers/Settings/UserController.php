@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\ModuleController;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -47,7 +48,8 @@ class UserController extends ModuleController
     public function create()
     {
         $roles = Role::orderBy('name')->get();
-        return $this->moduleView('settings.users.create', compact('roles'));
+        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
+        return $this->moduleView('settings.users.create', compact('roles', 'warehouses'));
     }
 
     public function store(Request $request)
@@ -59,6 +61,7 @@ class UserController extends ModuleController
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'status'   => ['boolean'],
             'is_maintenance_manager' => ['boolean'],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'role'     => ['nullable', 'exists:roles,name'],
         ]);
 
@@ -69,6 +72,7 @@ class UserController extends ModuleController
             'password' => Hash::make($validated['password']),
             'status'   => $request->boolean('status', true),
             'is_maintenance_manager' => $request->boolean('is_maintenance_manager'),
+            'warehouse_id' => $validated['warehouse_id'] ?? null,
         ]);
 
         if (! empty($validated['role'])) {
@@ -89,8 +93,9 @@ class UserController extends ModuleController
     public function edit(User $user)
     {
         $roles = Role::orderBy('name')->get();
+        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
         $backUrl = BackNavigation::url();
-        return $this->moduleView('settings.users.edit', compact('user', 'roles', 'backUrl'));
+        return $this->moduleView('settings.users.edit', compact('user', 'roles', 'warehouses', 'backUrl'));
     }
 
     public function update(Request $request, User $user)
@@ -102,6 +107,7 @@ class UserController extends ModuleController
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'status'   => ['boolean'],
             'is_maintenance_manager' => ['boolean'],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'role'     => ['nullable', 'exists:roles,name'],
         ]);
 
@@ -111,6 +117,7 @@ class UserController extends ModuleController
             'phone'  => $validated['phone'] ?? null,
             'status' => $request->boolean('status'),
             'is_maintenance_manager' => $request->boolean('is_maintenance_manager'),
+            'warehouse_id' => $validated['warehouse_id'] ?? null,
         ]);
 
         if ($request->filled('password')) {

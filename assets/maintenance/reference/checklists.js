@@ -983,7 +983,7 @@ function dynamicRows(type, config) {
             }
         }
         for(let n = 1; n <= config.circuits; n++){
-            rows.push(...getCircuitFields(n - 1).slice(0, type === 'chiller' ? 4 : 2));
+            rows.push(...getCircuitFields(n - 1).slice(0, ['chiller', 'rtu', 'dehumidifier'].includes(type) ? 4 : 2));
         }
     }
     if (airFans) {

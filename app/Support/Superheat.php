@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\EquipmentUnit;
+use App\Models\MaintenanceReport;
 use App\Models\RefrigerantPtPoint;
 
 /**
@@ -90,6 +91,59 @@ class Superheat
         }
 
         return [self::DEFAULT_LOW, self::DEFAULT_HIGH];
+    }
+
+    /**
+     * One entry per circuit that already has all four readings (suction/discharge temp and
+     * pressure) plus a refrigerant answered on the report — never a partial/guessed reading.
+     * Display-time only; nothing is written back to the report.
+     *
+     * @return array<int, array{circuit: int, result: array}>
+     */
+    public static function circuitsForReport(MaintenanceReport $report): array
+    {
+        $byKey = $report->fields->keyBy('field_key');
+        $answered = fn ($key) => filled($byKey->get($key)?->answer) ? $byKey->get($key)->answer : null;
+
+        // Chiller's dynamic form key is "refrigerant_type"; every other machine type uses "refrigerant".
+        $refrigerant = $answered('refrigerant') ?? $answered('refrigerant_type');
+        if ($refrigerant === null) {
+            return [];
+        }
+
+        $tempUnit = $answered('temp_unit') ?? 'C';
+        $pressureUnit = strtolower($answered('pressure_unit') ?? 'bar');
+        if (! array_key_exists($pressureUnit, self::TO_BAR)) {
+            return [];
+        }
+        $band = self::bandForUnit($report->equipmentUnit);
+
+        $circuits = [];
+        for ($n = 1; $n <= 3; $n++) {
+            $suctionTemp = $answered("circuit_{$n}_suction_temp");
+            $suctionPressure = $answered("circuit_{$n}_suction_pressure");
+            $dischargeTemp = $answered("circuit_{$n}_discharge_temp");
+            $dischargePressure = $answered("circuit_{$n}_discharge_pressure");
+            if ($suctionTemp === null || $suctionPressure === null || $dischargeTemp === null || $dischargePressure === null) {
+                continue;
+            }
+
+            $circuits[] = [
+                'circuit' => $n,
+                'result' => self::calculate($refrigerant, self::toCelsius((float) $suctionTemp, $tempUnit), (float) $suctionPressure, $pressureUnit, $band),
+            ];
+        }
+
+        return $circuits;
+    }
+
+    private static function toCelsius(float $value, string $unit): float
+    {
+        return match (strtoupper($unit)) {
+            'F' => ($value - 32) * 5 / 9,
+            'K' => $value - 273.15,
+            default => $value,
+        };
     }
 
     /**

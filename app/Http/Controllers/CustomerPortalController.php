@@ -14,12 +14,19 @@ class CustomerPortalController extends Controller
     {
         $customer = auth('customer')->user();
 
-        $contracts         = $customer->maintenanceContracts()->with('payments', 'scheduledVisits')->orderByDesc('signed_date')->get();
+        $contracts         = $customer->maintenanceContracts()->with('payments', 'scheduledVisits.actualVisit', 'scheduledVisits.unit')->orderByDesc('signed_date')->get();
         $maintenanceRequests = $customer->maintenanceRequests()->latest()->get();
         $visitsAwaitingReview = $customer->maintenanceVisits()->where('status', 'submitted_to_customer')->latest()->get();
         $pastVisits         = $customer->maintenanceVisits()->whereIn('status', ['customer_signed', 'closed'])->latest()->get();
 
-        return view('customer-portal.dashboard', compact('customer', 'contracts', 'maintenanceRequests', 'visitsAwaitingReview', 'pastVisits'));
+        // Earliest not-yet-realized scheduled visit across every contract — shown right on the
+        // dashboard so the customer doesn't have to open each contract to find it.
+        $nextScheduledVisit = $contracts->flatMap->scheduledVisits
+            ->filter(fn ($visit) => ! $visit->isOverdue() && ! $visit->actualVisit)
+            ->sortBy('scheduled_date')
+            ->first();
+
+        return view('customer-portal.dashboard', compact('customer', 'contracts', 'maintenanceRequests', 'visitsAwaitingReview', 'pastVisits', 'nextScheduledVisit'));
     }
 
     public function showContract(MaintenanceContract $maintenanceContract)

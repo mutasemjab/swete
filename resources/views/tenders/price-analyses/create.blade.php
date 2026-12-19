@@ -31,7 +31,7 @@
     <div class="flex items-center gap-3">
         <button type="submit" class="btn-primary">
             <i class="fa-solid fa-floppy-disk"></i>
-            {{ __('tenders.add_price_analysis') }}
+            {{ __('tenders.save_price_analysis') }}
         </button>
         <a href="{{ $backUrl }}" class="btn-secondary">{{ __('app.cancel') }}</a>
     </div>

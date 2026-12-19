@@ -237,6 +237,9 @@ return [
 
     'alarm_code'              => 'Alarm Code',
     'alarm_code_hint'         => 'Exactly as the manual prints it — leave a field blank if the manual doesn\'t say; never invent it',
+    'alarm_kind'              => 'Kind',
+    'alarm_kind_alarm'        => 'Fault code (e.g. D4.1)',
+    'alarm_kind_parameter'    => 'Control parameter (e.g. Pr01)',
     'alarm_code_value'        => 'Code',
     'alarm_name'               => 'Alarm Name',
     'alarm_section'           => 'Section/Chapter in the Manual',

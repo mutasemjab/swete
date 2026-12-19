@@ -49,6 +49,7 @@ window.__pqData = {
     discountType:     {!! json_encode(old('discount_type', $priceQuote?->discount_type ?? 'amount')) !!},
     discountValue:    {{ (float) old('discount_value', $priceQuote?->discount_value ?? 0) }},
     customerId:       {!! json_encode((string) old('customer_id', $priceQuote?->customer_id ?? $tender?->party_id ?? $report?->customer_id ?? '')) !!},
+    type:             {!! json_encode(old('type', $priceQuote?->type ?? 'quotation')) !!},
     customerHistory:  {!! $customerQuoteHistory->toJson() !!},
     materialHistory:  {!! $materialPriceHistory->toJson() !!},
     materialStock:    {!! $materialStock->toJson() !!},
@@ -69,6 +70,15 @@ window.__pqData = {
     </div>
     <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div class="sm:col-span-2">
+            <label class="form-label">{{ __('tenders.quote_type') }}</label>
+            <select name="type" x-model="type" class="form-select @error('type') is-invalid @enderror">
+                <option value="quotation">{{ __('tenders.quote_type_quotation') }}</option>
+                <option value="service_call">{{ __('tenders.quote_type_service_call') }}</option>
+            </select>
+            @error('type')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+        </div>
+
+        <div class="sm:col-span-2" x-show="type !== 'service_call'" x-cloak>
             <label class="form-label">{{ __('tenders.quote_tender') }}</label>
             <select name="tender_id" class="js-select2 form-select @error('tender_id') is-invalid @enderror">
                 <option value="">{{ __('app.select') }}</option>
@@ -669,6 +679,7 @@ window.__pqData = {
                     return Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                 },
 
+                type: d.type,
                 customerId: d.customerId,
                 customerHistory: d.customerHistory,
                 get customerHistoryList() { return this.customerHistory[this.customerId] || []; },

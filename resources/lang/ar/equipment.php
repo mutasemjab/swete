@@ -237,6 +237,9 @@ return [
 
     'alarm_code'              => 'كود العطل',
     'alarm_code_hint'         => 'كما هو مكتوب بالضبط في الدليل — حقل فاضي يعني أن الدليل لم يذكر هذه المعلومة، لا تخترعها',
+    'alarm_kind'              => 'النوع',
+    'alarm_kind_alarm'        => 'كود عطل (مثل D4.1)',
+    'alarm_kind_parameter'    => 'باراميتر تحكم (مثل Pr01)',
     'alarm_code_value'        => 'الكود',
     'alarm_name'               => 'اسم العطل',
     'alarm_section'           => 'القسم/الفصل في الدليل',

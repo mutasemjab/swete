@@ -10,6 +10,8 @@ return [
 
     'dashboard_title'         => 'My Dashboard',
     'my_contracts'            => 'My Contracts',
+    'next_scheduled_visit'    => 'Next scheduled visit',
+    'emergency_visits_remaining' => ':count emergency visit(s) remaining',
     'no_contracts'            => 'No contracts linked to your account.',
     'my_requests'             => 'Maintenance Requests',
     'no_requests'             => 'You haven\'t submitted any maintenance request yet.',

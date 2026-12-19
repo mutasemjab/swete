@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -23,6 +24,7 @@ class User extends Authenticatable
         'status',
         'is_maintenance_manager',
         'last_login_at',
+        'warehouse_id',
     ];
 
     protected $hidden = [
@@ -36,6 +38,12 @@ class User extends Authenticatable
         'status'                 => 'boolean',
         'is_maintenance_manager' => 'boolean',
     ];
+
+    /** This technician's own van/stock warehouse, if one has been assigned — see TechnicianWarehouse. */
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
 
     /** Display name for the first assigned role. */
     public function getRoleLabelAttribute(): string

@@ -98,8 +98,9 @@ class ReportController extends ModuleController
         $maintenanceReport->load(['customer', 'material', 'equipmentUnit', 'template', 'creator', 'fields', 'materials.material', 'materialApprovals.user', 'issueVoucher', 'priceQuote']);
 
         $backUrl = BackNavigation::url();
+        $superheatCircuits = \App\Support\Superheat::circuitsForReport($maintenanceReport);
 
-        return $this->moduleView('maintenance.reports.show', ['report' => $maintenanceReport, 'backUrl' => $backUrl]);
+        return $this->moduleView('maintenance.reports.show', ['report' => $maintenanceReport, 'backUrl' => $backUrl, 'superheatCircuits' => $superheatCircuits]);
     }
 
     public function edit(Request $request, MaintenanceReport $maintenanceReport)

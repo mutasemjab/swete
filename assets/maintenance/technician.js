@@ -8,6 +8,9 @@ const config = JSON.parse(document.getElementById('technician-config').textConte
 const main = document.getElementById('workspace');
 let db, data, visits = [], current = null, reportIndex = 0, step = 1, tab = 'visits';
 let locale = config.locale, syncing = false, saveChain = Promise.resolve(), saveError = null, lookup = null;
+let documentQuery = '', documentTypeFilter = '';
+const ALARM_PAGE_SIZE = 20, ALARM_PDF_PAGE_SIZE = 10;
+let alarmState = {alarm: {query: '', page: 1, pdfPage: 1}, parameter: {query: '', page: 1, pdfPage: 1}};
 const t = (ar, en) => locale === 'ar' ? ar : en;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
@@ -103,7 +106,12 @@ async function synchronize() {
         if (navigator.locks) await navigator.locks.request(`asee-sync-${config.user.id}`, work);
         else await work();
     } catch (error) { notice(error.message, true); }
-    finally { syncing = false; connection(); if (!current || locked()) render(); }
+    finally {
+        syncing = false; connection();
+        // A background re-render while a search is in progress would wipe the inputs and their results.
+        const searching = tab === 'alarms' && (alarmState.alarm.query.trim().length >= 2 || alarmState.parameter.query.trim().length >= 2);
+        if ((!current || locked()) && !searching) render();
+    }
 }
 
 function connection() {
@@ -157,7 +165,7 @@ function renderVisit() {
     <div><label>${t('نوع الزيارة','Visit kind')}</label><select data-visit="kind" ${current.scheduled_visit_id?'disabled':''}>${options([{id:'periodic',name:t('دورية / عادية','Periodic / regular')},{id:'emergency',name:t('طوارئ','Emergency')}],current.kind,false)}</select></div>
     <div><label>${t('طلب الصيانة','Maintenance request')}</label><select data-visit="maintenance_request_id">${options(data.requests.filter(x=>x.customer_id===Number(current.customer_id)).map(x=>({id:x.id,name:x.description})),current.maintenance_request_id)}</select></div>
     </div></fieldset>${allowanceHint()}</section>
-    <section class="card"><div class="actions">${current.reports.map((item,i)=>button('report',escape(item.title),i===reportIndex,`data-id="${i}"`)).join('')}${!locked()?button('add-report',t('+ تقرير جهاز','+ Equipment report')):''}</div></section>
+    <section class="card"><div class="actions">${current.reports.map((item,i)=>`${button('report',escape(item.title),i===reportIndex,`data-id="${i}"`)}${!locked()?`<button type="button" class="icon-button" data-action="remove-report" data-id="${i}" title="${t('حذف هذا التقرير','Remove this report')}">×</button>`:''}`).join('')}${!locked()?button('add-report',t('+ تقرير جهاز','+ Equipment report')):''}</div></section>
     ${r?renderReport(r):`<div class="card empty">${t('أضف تقرير جهاز لبدء الفحص','Add an equipment report to start inspection')}</div>`}
     <div class="footer-bar"><span>${locked()?t('النسخة الموقعة محفوظة','Signed copy saved'):t('الصور والبيانات تُحفظ على هذا الجهاز','Data and photos are saved on this device')}</span><div class="actions">
     ${!locked()?button('sign',t('التوقيع وإنهاء الزيارة','Sign & finish visit'),true):button('print',t('طباعة / حفظ PDF','Print / save PDF'))}
@@ -188,11 +196,14 @@ function renderReport(r) {
     <div><label>${t('قالب تصنيف الجهاز','Equipment category template')}</label><select data-key="template_id">${options(applicableTemplates,r.template_id,!resolveUnitTemplate(data.templates,unit))}</select></div>
     ${input(t('الموديل','Model'),'model',r.model)}${input(t('الرقم التسلسلي','Serial number'),'serial',r.serial)}${input(t('الشركة المصنّعة','Manufacturer'),'brand',r.brand)}${input(t('السعة','Capacity'),'capacity',r.capacity)}${input(t('سنة التركيب','Installation year'),'installation_year',r.installation_year)}
     <div><label>${t('وحدة الحرارة','Temperature unit')}</label><select data-key="temp_unit">${options(['C','F','K'].map(x=>({id:x,name:x})),r.temp_unit,false)}</select></div><div><label>${t('وحدة الضغط','Pressure unit')}</label><select data-key="pressure_unit">${options(['bar','psi','kPa','MPa'].map(x=>({id:x,name:x})),r.pressure_unit,false)}</select></div></div>
-    <p>${button('unit-documents',t('مانيوالات الجهاز','Unit manuals'))} ${button('save-template',t('حفظ إعدادات هذا الجهاز','Save this unit setup'))}</p>`;
+    <p>${button('unit-documents',t('مانيوالات الجهاز','Unit manuals'))}</p>
+    <p class="muted">${t('إعدادات هذا الجهاز (الفاز وعدد الضواغط/الدوائر/المراوح) تُحفظ تلقائياً لكل الفنيين بعد اعتماد المهندس لهذا التقرير.','This unit\'s settings (phase, compressor/circuit/fan counts) are saved automatically for every technician once the engineer approves this report.')}</p>`;
     if (step===3) content = r.fields.filter(f=>!['attention','materials','machine'].includes(f.section)).map(f=>renderField(f,r.fields.indexOf(f))).join('')+`<p>${button('custom-field',t('+ بند فحص / قراءة','+ Checklist item / reading'))}</p>`;
     if (step===4) content = `<div class="grid">${textarea(t('المشكلة','Problem'),'problem',r.problem)}${textarea(t('الصيانة المطلوبة / العمل المنفذ','Required maintenance / work performed'),'solution',r.solution)}</div>`;
     if (step===5) content = r.fields.filter(f=>f.section==='attention').map(f=>renderField(f,r.fields.indexOf(f))).join('')+`<p>${button('attention',t('+ ملاحظة بحاجة انتباه','+ Attention note'))}</p>`;
-    if (step===6) content = `<p class="muted">${t('سجل وصف المادة والكمية والوحدة المستخدمة.','Record the material description, quantity and unit used.')}</p>`+r.fields.filter(f=>f.section==='materials').map(f=>renderField(f,r.fields.indexOf(f))).join('')+`<p>${button('material',t('+ مادة','+ Material'))}</p>`;
+    if (step===6) content = `<p class="muted">${t('اختر المادة من مخزوننا وأدخل الكمية المستخدمة.','Pick the material from our stock and enter the quantity used.')}</p>`
+        +`<datalist id="material-list">${(data.materials||[]).map(m=>`<option value="${escape(m.name)}">`).join('')}</datalist>`
+        +(r.materials||[]).map((m,i)=>materialRow(m,i)).join('')+`<p>${button('material',t('+ مادة','+ Material'))}</p>`;
     if (step===7) content = textarea(t('ملاحظات عامة','General notes'),'notes',r.notes);
     if (step===8) content = `<label>${t('التقاط أو إضافة صور','Take or add photos')}<input type="file" id="photos" accept="image/jpeg,image/png" multiple></label><div class="photo-grid">${r.photos.map((p,i)=>`<div><img src="${escape(p.image)}" alt="${escape(p.caption)}"><input data-caption="${i}" value="${escape(p.caption)}" placeholder="${t('وصف الصورة','Photo caption')}">${!locked()?button('remove-photo',t('إزالة','Remove'),false,`data-id="${i}"`):''}</div>`).join('')}</div>`;
     if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p><div class="grid">${['technician','customer'].map(key=>`<div><label>${key==='technician'?t('توقيع الفني','Technician signature'):t('توقيع العميل','Customer signature')}</label><input data-signature-name="${key}" value="${escape(current[key+'_signature']?.name || (key==='technician'?config.user.name:''))}" placeholder="${t('اسم الموقّع','Signer name')}">${locked()?`<img class="signature-preview" src="${escape(current[key+'_signature']?.image)}" alt="signature">`:`<canvas class="signature" data-signature="${key}"></canvas>${button('clear-signature',t('مسح التوقيع','Clear signature'),false,`data-id="${key}"`)}`}</div>`).join('')}</div>`;
@@ -206,6 +217,15 @@ function renderField(f, index) {
     if (f.options?.length || f.type==='boolean') control = `<select data-field="${index}">${options((f.options?.length?f.options:['0','1']).map(x=>({id:x,name:x})),f.answer,f.section!=='config')}</select>`;
     if (f.type==='images') control = `<small>${t('الصور الموجودة محفوظة في التقرير. أضف صوراً جديدة من خطوة الصور.','Existing images remain in the report. Add new ones in Photos.')}</small>`;
     return `<div class="field-row"><label>${escape(t(f.question,f.question_en||f.question))}${unit?` (${escape(unit)})`:''}<small>${escape(t(f.question_en,f.question))}</small></label>${control}${!locked()&&f.type!=='images'&&f.section!=='config'?`<button type="button" class="icon-button" data-action="remove-field" data-id="${index}" title="${t('إزالة البند','Remove field')}">×</button>`:''}</div>`;
+}
+
+function materialRow(m, index) {
+    const material = (data.materials||[]).find(x=>x.id===m.material_id);
+    return `<div class="grid" style="grid-template-columns:2fr 1fr 32px;align-items:end">
+    <div><label>${t('المادة','Material')}</label><input list="material-list" data-material-name="${index}" value="${escape(material?.name||'')}" placeholder="${t('ابحث عن مادة من مخزوننا','Search our materials')}" ${locked()?'disabled':''}></div>
+    <div><label>${t('الكمية','Quantity')}${material?.unit?` (${escape(material.unit)})`:''}${material&&material.stock!==null&&material.stock!==undefined?` — ${t('متوفر','available')}: ${material.stock}`:''}</label><input data-material-qty="${index}" type="number" inputmode="decimal" value="${escape(m.quantity??'')}" ${locked()?'disabled':''}></div>
+    ${!locked()?`<button type="button" class="icon-button" data-action="remove-material" data-id="${index}" title="${t('إزالة','Remove')}">×</button>`:'<span></span>'}
+    </div>`;
 }
 
 function availableUnits() {
@@ -240,10 +260,10 @@ async function addReport() {
     const unit = availableUnits()[0];
     const r = {uuid:uuid(),title:t('تقرير جهاز','Equipment report'),machine_type:'custom',maintenance_type:current.kind==='emergency'?'Emergency':'Preventive',
         date:today(),equipment_unit_id:unit?.id||null,unit_name:unit?.name||'',model:unit?.model||'',serial:unit?.serial||'',site:unit?.site||'',brand:unit?.manufacturer||'',
-        fields:[],photos:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
-    if (unit) Object.assign(r,await read(db,'preferences','unit-'+unit.id)||{});
+        fields:[],photos:[],materials:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
+    const setup=unit?(data.unit_setups||[]).find(s=>s.equipment_unit_id===unit.id):null;
     const inherited=resolveUnitTemplate(data.templates,unit);
-    if(inherited)applyTemplate(r,inherited,Object.fromEntries((r.fields||[]).filter(field=>field.section==='config').map(field=>[field.field_key,field.answer])));
+    if(inherited)applyTemplate(r,inherited,setup?.config_answers||{});
     current.reports.push(r);reportIndex=current.reports.length-1;step=2;await localSave();render();
 }
 
@@ -272,12 +292,27 @@ function reaches(document,unit) {
 }
 async function renderDocuments() {
     const unit=data.units.find(u=>u.id===documentUnit);
-    const stored=await all(db,'documents');
     if(tab!=='documents'||current)return;
-    main.innerHTML=`<div class="page-title"><div><h1>${t('المانيوالات والكتالوجات','Manuals & catalogues')}</h1><span class="muted">${escape(unit?.name||t('جميع الوثائق','All documents'))}</span></div>${button('all-documents',t('عرض الكل','Show all'))}</div><p class="muted">${t('نزّل الملفات المطلوبة أثناء الاتصال؛ علامة «محفوظ» تعني أنها متاحة بدون إنترنت.','Download the needed files while online. “Saved” means available offline.')}</p><div class="report-grid">${data.documents.filter(d=>reaches(d,unit)).map(d=>{
+    const types=[...new Map(data.documents.filter(d=>d.document_type_id).map(d=>[d.document_type_id,d.document_type])).entries()];
+    main.innerHTML=`<div class="page-title"><div><h1>${t('المانيوالات والكتالوجات','Manuals & catalogues')}</h1><span class="muted">${escape(unit?.name||t('جميع الوثائق','All documents'))}</span></div>${button('all-documents',t('عرض الكل','Show all'))}</div>
+    <p class="muted">${t('اضغط على اسم الملف لفتحه مباشرة — أونلاين يُفتح فوراً، وبدون إنترنت تُفتح النسخة المحفوظة إن وُجدت.','Tap a file name to open it directly — online it opens right away, offline it opens the saved copy if there is one.')}</p>
+    <div class="grid"><input id="document-search" class="search" value="${escape(documentQuery)}" placeholder="${t('بحث بالاسم أو اسم الملف','Search name or filename')}"><select id="document-type-filter"><option value="">${t('كل الأنواع','All types')}</option>${types.map(([id,name])=>`<option value="${id}" ${String(id)===String(documentTypeFilter)?'selected':''}>${escape(name)}</option>`).join('')}</select></div>
+    <div id="document-results" class="report-grid" style="margin-top:20px"></div>`;
+    await filterDocuments();
+}
+async function filterDocuments() {
+    if(tab!=='documents'||current)return;
+    const unit=data.units.find(u=>u.id===documentUnit);
+    const stored=await all(db,'documents');
+    const needle=documentQuery.trim().toLowerCase();
+    const rows=data.documents.filter(d=>reaches(d,unit))
+        .filter(d=>!documentTypeFilter||String(d.document_type_id)===String(documentTypeFilter))
+        .filter(d=>!needle||(d.name+' '+d.filename).toLowerCase().includes(needle));
+    document.getElementById('document-results').innerHTML=rows.map(d=>{
         if(d.file_available===false)return `<div class="card"><h3>${escape(d.name)}</h3><p class="muted">${escape(d.filename)}</p><span class="badge orange">${t('بانتظار رفع الملف من الإدارة','Awaiting file upload by staff')}</span></div>`;
         const copy=stored.find(s=>s.id===d.id);const currentCopy=copy?.version===d.version;
-        return `<div class="card"><h3>${escape(d.name)}</h3><p class="muted">${escape(d.filename)} · ${Math.round(d.size/1024)} KB</p><span class="badge ${currentCopy?'green':''}">${copy?(currentCopy?t('محفوظ','Saved'):t('يوجد تحديث','Update available')):t('غير منزّل','Not downloaded')}</span><p class="actions">${button('download-document',copy?t('تحديث','Update'):t('تنزيل للأوفلاين','Download offline'),false,`data-id="${d.id}"`)}${copy?button('open-document',t('فتح','Open'),false,`data-id="${d.id}"`):''}</p></div>`;}).join('')}</div>`;
+        return `<div class="card"><h3 class="link" data-action="open-manual" data-id="${d.id}">${escape(d.name)}</h3><p class="muted">${escape(d.filename)} · ${Math.round(d.size/1024)} KB${d.document_type?' · '+escape(d.document_type):''}</p><span class="badge ${currentCopy?'green':''}">${copy?(currentCopy?t('محفوظ للأوفلاين','Saved offline'):t('يوجد تحديث','Update available')):t('سيُحفظ عند الفتح أول مرة','Saved on first open')}</span></div>`;
+    }).join('')||`<p class="empty">${t('لا توجد نتائج','No results')}</p>`;
 }
 async function downloadDocument(id) {
     const doc=data.documents.find(d=>d.id===id);
@@ -289,27 +324,85 @@ async function downloadDocument(id) {
     try {
         const extracted=await api('/documents/'+id+'/text');saved.pages=extracted.pages;await write(db,'documents',id,saved);
     } catch(error) { notice(t('تم حفظ الملف؛ تعذّر تجهيز نصه للبحث. يمكن فتحه بدون إنترنت.','File saved; text indexing was unavailable. You can open it offline.')); }
-    notice(t('تم حفظ الملف على الجهاز.','File saved on this device.'));if(tab==='documents'&&!current)renderDocuments();
+    return saved;
+}
+function openBlob(blob, page) {
+    const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url+(page?`#page=${page}`:'');link.target='_blank';link.rel='noopener';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function openManual(id) {
+    const doc=data.documents.find(d=>d.id===id);
+    if(doc.file_available===false||!doc.url)throw new Error(t('الملف لم يُرفع بعد.','The file has not been uploaded yet.'));
+    let cached=await read(db,'documents',id);
+    if(navigator.onLine&&(!cached||cached.version!==doc.version)){
+        try { cached=await downloadDocument(id); }
+        catch(error){ if(!cached)throw error; notice(error.message,true); }
+    }
+    if(!cached)throw new Error(t('هذا الملف غير متاح بدون إنترنت بعد. اتصل لفتحه أول مرة.','This file isn’t available offline yet. Connect once to open it.'));
+    openBlob(cached.blob);
+    if(tab==='documents'&&!current)await filterDocuments();
+}
+
+function alarmRows(kind) {
+    if (!lookup) return [];
+    const fromDb = lookup.database.filter(row=>(row.kind||'alarm')===kind);
+    const bundled = kind==='alarm' ? lookup.alarms.map(row=>Object.fromEntries(lookup.fields.map((f,i)=>[f,row[i]]))) : [];
+    return [...fromDb, ...bundled];
+}
+
+function alarmCard(row) {
+    return `<article class="card"><span class="badge">${escape(row.controller)}</span><h3>${escape(row.code)} · ${escape(t(row.name_ar,row.name_en))}</h3>${[['causes','الأسباب','Causes'],['checks','الفحص','Checks'],['effect','الأثر','Effect'],['action','الإجراء','Action'],['reset','إعادة الضبط','Reset']].map(([field,ar,en])=>`<details><summary>${t(ar,en)}</summary><p class="lookup-text">${escape(t(row[field+'_ar']||row[field+'_en'],row[field+'_en']))}</p></details>`).join('')}${row.source_page?`<small>${t('صفحة المصدر','Source page')}: ${escape(row.source_page)}</small>`:''}</article>`;
+}
+
+function pager(kind, which, page, totalPages) {
+    if (totalPages<=1) return '';
+    let buttons='';
+    for (let p=1;p<=totalPages;p++) buttons+=`<button type="button" class="button ${p===page?'primary':''}" data-action="alarm-page" data-kind="${kind}" data-which="${which}" data-id="${p}">${p}</button>`;
+    return `<div class="actions" style="margin-top:10px">${buttons}</div>`;
 }
 
 async function renderAlarms() {
     lookup=lookup||await read(db,'meta','alarms');
     if(tab!=='alarms'||current)return;
-    main.innerHTML=`<div class="page-title"><div><h1>${t('الأكواد والبارامترات','Codes & parameters')}</h1><span class="muted">${lookup?lookup.alarms.length+lookup.database.length:0} ${t('سجلات محفوظة','saved entries')}</span></div>${button('download-alarms',t('تحديث القائمة','Update list'))}</div><p class="muted">${t('البحث في بيانات التطبيق والمانيوالات المحفوظة؛ لا يتم توليد إجابات.','Search the supplied app data and saved manual text; answers are not generated.')}</p><input id="alarm-search" class="search" placeholder="${t('كود إنذار أو رقم بارامتر أو كلمة','Alarm code, parameter number or keyword')}"><div id="alarm-results" style="margin-top:20px"></div>`;
+    const total=lookup?lookup.alarms.length+lookup.database.length:0;
+    main.innerHTML=`<div class="page-title"><div><h1>${t('الأكواد والبارامترات','Codes & parameters')}</h1><span class="muted">${total} ${t('سجلات محفوظة','saved entries')}</span></div>${button('download-alarms',t('تحديث القائمة','Update list'))}</div><p class="muted">${t('البحث في بيانات التطبيق والمانيوالات المحفوظة؛ لا يتم توليد إجابات.','Search the supplied app data and saved manual text; answers are not generated.')}</p>
+    <div class="grid">
+    <div><h3>${t('أكواد الأعطال','Fault codes')}</h3><input id="alarm-search-alarm" class="search" value="${escape(alarmState.alarm.query)}" placeholder="${t('كود إنذار أو كلمة','Alarm code or keyword')}"><div id="alarm-results-alarm" style="margin-top:12px"></div></div>
+    <div><h3>${t('باراميترات التحكم','Control parameters')}</h3><input id="alarm-search-parameter" class="search" value="${escape(alarmState.parameter.query)}" placeholder="${t('رقم بارامتر أو كلمة','Parameter number or keyword')}"><div id="alarm-results-parameter" style="margin-top:12px"></div></div>
+    </div>`;
+    renderAlarmResults('alarm'); renderAlarmResults('parameter');
 }
-async function searchAlarms(query) {
-    if (query.trim().length<2) {document.getElementById('alarm-results').innerHTML='';return;}
-    const needle=query.trim().toLowerCase(),key=needle.replace(/[^a-z0-9]/g,'');
-    const rows=lookup?[...lookup.database,...lookup.alarms.map(row=>Object.fromEntries(lookup.fields.map((f,i)=>[f,row[i]])))]:[];
-    const result=rows.filter(row=>(key&&String(row.key).toLowerCase()===key)||Object.values(row).some(v=>String(v||'').toLowerCase().includes(needle))).slice(0,40);
-    document.getElementById('alarm-results').innerHTML=result.map(row=>`<article class="card"><span class="badge">${escape(row.controller)}</span><h3>${escape(row.code)} · ${escape(t(row.name_ar,row.name_en))}</h3>${[['causes','الأسباب','Causes'],['checks','الفحص','Checks'],['effect','الأثر','Effect'],['action','الإجراء','Action'],['reset','إعادة الضبط','Reset']].map(([field,ar,en])=>`<details><summary>${t(ar,en)}</summary><p class="lookup-text">${escape(t(row[field+'_ar']||row[field+'_en'],row[field+'_en']))}</p></details>`).join('')}${row.source_page?`<small>${t('صفحة المصدر','Source page')}: ${escape(row.source_page)}</small>`:''}</article>`).join('')||`<p class="empty">${t('لا توجد نتيجة في البيانات المحفوظة. افتح المانيوال وابحث داخله.','No match in saved data. Open the manual and search within it.')}</p>`;
+
+function renderAlarmResults(kind) {
+    const state=alarmState[kind], container=document.getElementById('alarm-results-'+kind);
+    if (!container) return;
+    const query=state.query.trim();
+    if (query.length<2) { container.innerHTML=''; return; }
+    const needle=query.toLowerCase(), key=needle.replace(/[^a-z0-9]/g,'');
+    const matches=alarmRows(kind).filter(row=>(key&&String(row.key).toLowerCase()===key)||Object.values(row).some(v=>String(v||'').toLowerCase().includes(needle)));
+    const totalPages=Math.max(1,Math.ceil(matches.length/ALARM_PAGE_SIZE));
+    state.page=Math.min(state.page,totalPages);
+    const pageRows=matches.slice((state.page-1)*ALARM_PAGE_SIZE,state.page*ALARM_PAGE_SIZE);
+    container.innerHTML=(pageRows.map(alarmCard).join('')||`<p class="empty">${t('لا توجد نتيجة في البيانات المحفوظة. افتح المانيوال وابحث داخله.','No match in saved data. Open the manual and search within it.')}</p>`)
+        +pager(kind,'page',state.page,totalPages)+`<div id="alarm-pdf-${kind}" style="margin-top:14px"></div>`;
+    renderAlarmPdfMatches(kind,needle);
+}
+
+async function renderAlarmPdfMatches(kind, needle) {
+    const state=alarmState[kind], container=document.getElementById('alarm-pdf-'+kind);
+    if (!container) return;
     const documents=await all(db,'documents');
-    if(document.getElementById('alarm-search')?.value!==query)return;
-    const pages=documents.flatMap(d=>(d.pages||[]).filter(p=>p.text.toLowerCase().includes(needle)).map(p=>({document:d,page:p}))).slice(0,30);
-    document.getElementById('alarm-results').insertAdjacentHTML('beforeend',pages.map(({document:d,page:p})=>{
-        const at=p.text.toLowerCase().indexOf(needle);
-        return `<article class="card"><h3>${escape(d.filename)} · ${t('صفحة','Page')} ${p.number}</h3><p class="lookup-text">${escape(p.text.slice(Math.max(0,at-180),at+900))}</p>${button('open-document',t('فتح المانيوال','Open manual'),false,`data-id="${d.id}"`)}</article>`;
-    }).join(''));
+    if (alarmState[kind].query.trim().toLowerCase()!==needle) return;
+    const pages=documents.flatMap(d=>(d.pages||[]).filter(p=>p.text.toLowerCase().includes(needle)).map(p=>({document:d,page:p})));
+    if (!pages.length) { container.innerHTML=''; return; }
+    const totalPages=Math.max(1,Math.ceil(pages.length/ALARM_PDF_PAGE_SIZE));
+    state.pdfPage=Math.min(state.pdfPage,totalPages);
+    const pageItems=pages.slice((state.pdfPage-1)*ALARM_PDF_PAGE_SIZE,state.pdfPage*ALARM_PDF_PAGE_SIZE);
+    container.innerHTML=`<p class="muted">${t('نتائج من نص المانيوالات المحفوظة','Matches found in saved manual text')}</p>`
+        +pageItems.map(({document:d,page:p})=>{
+            const at=p.text.toLowerCase().indexOf(needle);
+            return `<article class="card"><h3>${escape(d.filename)} · ${t('صفحة','Page')} ${p.number}</h3><p class="lookup-text">${escape(p.text.slice(Math.max(0,at-180),at+900))}</p>${button('open-document',t('فتح المانيوال','Open manual'),false,`data-id="${d.id}" data-page="${p.number}"`)}</article>`;
+        }).join('')
+        +pager(kind,'pdfPage',state.pdfPage,totalPages);
 }
 
 function renderSettings() {
@@ -346,8 +439,9 @@ function payloadFor(visit) {
         reports:visit.reports.map(r=>{
             const fields=r.fields.map(f=>({id:f.id||null,field_key:f.field_key||null,question:f.question,question_en:f.question_en||null,type:f.type,options:f.options||[],answer:f.answer===''?null:String(f.answer??''),section:f.section||null}));
             for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:r[key],section:'machine'});
+            const materials=(r.materials||[]).filter(m=>m.material_id&&m.quantity!=='').map(m=>({material_id:Number(m.material_id),quantity:String(m.quantity)}));
             return {uuid:r.uuid,existing_report_id:r.existing_report_id||null,base_updated_at:r.base_updated_at||null,template_id:r.template_id||null,equipment_unit_id:r.equipment_unit_id||null,
-                title:r.title,date:r.date,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos};
+                title:r.title,date:r.date,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials};
         })};
     return payload;
 }
@@ -386,10 +480,17 @@ document.addEventListener('click',async event=>{
         if(action==='report'){reportIndex=Number(id);step=1;render();}
         if(action==='step'){step=Number(id);render();}
         if(action==='add-report')await addReport();
+        if(action==='remove-report'&&!locked()){
+            if(!confirm(t('حذف هذا التقرير من الزيارة؟','Remove this report from the visit?')))return;
+            const i=Number(id);current.reports.splice(i,1);
+            if(i<=reportIndex)reportIndex=Math.max(0,reportIndex-1);
+            step=1;await localSave();render();
+        }
         if(action==='remove-field'&&report().fields[Number(id)]?.section!=='config'){report().fields.splice(Number(id),1);await localSave();render();}
         if(action==='custom-field'){const label=prompt(t('اسم بند الفحص / القراءة','Checklist item / reading label'));if(label){let key;do{key='custom_'+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,'0')).join('');}while(report().fields.some(f=>f.field_key===key));report().fields.push({field_key:key,question:label,question_en:label,type:'text',answer:'',section:'checklist'});await localSave();render();}}
         if(action==='attention'){report().fields.push({field_key:'attention_'+uuid(),question:'الجهاز / ملاحظة بحاجة انتباه',question_en:'Unit / attention note',type:'text',answer:'',section:'attention'});await localSave();render();}
-        if(action==='material'){const key=uuid();for(const [suffix,ar,en] of [['description','وصف المادة','Material description'],['quantity','الكمية','Quantity'],['unit','الوحدة','Unit']])report().fields.push({field_key:`material_${key}_${suffix}`,question:ar,question_en:en,type:suffix==='quantity'?'number':'text',answer:'',section:'materials'});await localSave();render();}
+        if(action==='material'){(report().materials=report().materials||[]).push({material_id:null,quantity:''});await localSave();render();}
+        if(action==='remove-material'){report().materials.splice(Number(id),1);await localSave();render();}
         if(action==='remove-photo'){report().photos.splice(Number(id),1);await localSave();render();}
         if(action==='clear-signature'){delete current[id+'_signature'];await localSave();render();}
         if(action==='sign'){if(step!==9){step=9;render();}else await finish();}
@@ -397,13 +498,13 @@ document.addEventListener('click',async event=>{
         if(action==='delete-visit'&&!locked()&&!current.existing_visit_id&&confirm(t('حذف هذه المسودة من الجهاز؟','Delete this draft from the device?'))){await remove(db,'visits',current.uuid);current=null;visits=await all(db,'visits');render();}
         if(action==='equipment-docs'||action==='unit-documents'){documentUnit=action==='unit-documents'?Number(report().equipment_unit_id):Number(id);if(current)await localSave();current=null;tab='documents';render();}
         if(action==='all-documents'){documentUnit=null;renderDocuments();}
-        if(action==='download-document')await downloadDocument(Number(id));
-        if(action==='open-document'){const doc=await read(db,'documents',Number(id));const url=URL.createObjectURL(doc.blob);const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+        if(action==='open-manual')await openManual(Number(id));
+        if(action==='open-document'){const doc=await read(db,'documents',Number(id));openBlob(doc.blob,target.dataset.page?Number(target.dataset.page):undefined);}
         if(action==='download-alarms'){lookup=await api('/alarms-data');await write(db,'meta','alarms',lookup);notice(t('تم تنزيل قائمة الأكواد.','Code list downloaded.'));if(tab==='alarms')renderAlarms();}
-        if(action==='save-template'&&!locked()){const r=report();if(!r.equipment_unit_id)throw new Error(t('اختر الجهاز أولاً.','Select a unit first.'));await write(db,'preferences','unit-'+r.equipment_unit_id,{machine_type:r.machine_type,title:r.title,temp_unit:r.temp_unit,pressure_unit:r.pressure_unit,fields:r.fields.map(f=>({...f,answer:f.section==='config'?f.answer:''}))});notice(t('تم حفظ إعدادات الجهاز لهذا الحساب.','Unit setup saved for this account.'));}
+        if(action==='alarm-page'){alarmState[target.dataset.kind][target.dataset.which]=Number(id);renderAlarmResults(target.dataset.kind);}
         if(action==='export-backup'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(await all(db,'visits'))],{type:'application/json'}));link.download=`asee-reports-${today()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
         if(action==='logout'){if(current)await localSave();navigator.serviceWorker?.controller?.postMessage({type:'LOGOUT'});const form=document.createElement('form');form.method='POST';form.action=config.logout;const token=document.createElement('input');token.type='hidden';token.name='_token';token.value=config.csrf;form.append(token);document.body.append(form);form.submit();}
-        if(['step','report','open','back','add-report','sign'].includes(action))window.scrollTo(0,0);
+        if(action==='step')window.scrollTo(0,0);
     } catch(error){notice(error.message,true);}
 });
 
@@ -411,17 +512,23 @@ main.addEventListener('input',event=>{
     const el=event.target;
     if(el.id==='report-search')return filterReports(el.value);
     if(el.id==='unit-search')return filterUnits(el.value);
-    if(el.id==='alarm-search')return searchAlarms(el.value);
+    if(el.id==='alarm-search-alarm'){alarmState.alarm.query=el.value;alarmState.alarm.page=1;return renderAlarmResults('alarm');}
+    if(el.id==='alarm-search-parameter'){alarmState.parameter.query=el.value;alarmState.parameter.page=1;return renderAlarmResults('parameter');}
+    if(el.id==='document-search'){documentQuery=el.value;return filterDocuments();}
     if(!current||locked())return;
     if(el.dataset.key&&el.tagName!=='SELECT')report()[el.dataset.key]=el.value;
     if(el.dataset.field!==undefined&&el.tagName!=='SELECT')report().fields[Number(el.dataset.field)].answer=el.value;
     if(el.dataset.caption!==undefined)report().photos[Number(el.dataset.caption)].caption=el.value;
+    if(el.dataset.materialName!==undefined){const match=(data.materials||[]).find(m=>m.name===el.value);report().materials[Number(el.dataset.materialName)].material_id=match?match.id:null;}
+    if(el.dataset.materialQty!==undefined)report().materials[Number(el.dataset.materialQty)].quantity=el.value;
     if(el.dataset.signatureName&&current[el.dataset.signatureName+'_signature'])current[el.dataset.signatureName+'_signature'].name=el.value;
     localSave();
 });
 main.addEventListener('change',async event=>{
+    const el=event.target;
+    if(el.id==='document-type-filter'){documentTypeFilter=el.value;return filterDocuments();}
     if(!current||locked())return;
-    const el=event.target,r=report();
+    const r=report();
     try {
         if(el.dataset.visit){
             if(el.dataset.visit==='customer_id'&&current.reports.length){render();throw new Error(t('ابدأ زيارة جديدة لتغيير العميل بعد إضافة تقارير.','Start a new visit to change customer after adding reports.'));}

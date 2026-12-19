@@ -73,6 +73,8 @@ return [
     'login_tip'             => 'The user will be able to sign in using their email and password.',
     'is_maintenance_manager'      => 'Maintenance Manager',
     'is_maintenance_manager_hint' => 'Grants approval of customer-submitted maintenance requests and classification of customer-signed visits.',
+    'assigned_warehouse' => 'Assigned warehouse (optional)',
+    'assigned_warehouse_hint' => 'For field technicians only — their own van/stock warehouse, used to track and top up the materials they carry.',
     'assign_role'           => 'Role',
     'assigned_roles'        => 'Assigned Roles',
     'no_role'               => 'No Role',

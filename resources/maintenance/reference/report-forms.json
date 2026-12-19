@@ -1562,6 +1562,28 @@
           "custom": false
         },
         {
+          "key": "circuit_#_suction_temp",
+          "label_en": "Circuit # Suction Temp",
+          "label_ar": "درجة حرارة السحب - دائرة #",
+          "input_type": "temperature",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_temp",
+          "label_en": "Circuit # Discharge Temp",
+          "label_ar": "درجة حرارة الضخ - دائرة #",
+          "input_type": "temperature",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
           "key": "supply_fan_#_amps",
           "label_en": "Supply Fan # Amps",
           "label_ar": "أمبير مروحة التزويد #",
@@ -2188,6 +2210,28 @@
           "label_en": "Circuit # Discharge Pressure",
           "label_ar": "ضغط الضخ - دائرة #",
           "input_type": "pressure",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_suction_temp",
+          "label_en": "Circuit # Suction Temp",
+          "label_ar": "درجة حرارة السحب - دائرة #",
+          "input_type": "temperature",
+          "options": [],
+          "section": "circuit_#",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
+          "key": "circuit_#_discharge_temp",
+          "label_en": "Circuit # Discharge Temp",
+          "label_ar": "درجة حرارة الضخ - دائرة #",
+          "input_type": "temperature",
           "options": [],
           "section": "circuit_#",
           "unit": null,

@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\EquipmentUnit;
 use App\Models\MaintenanceContract;
 use App\Models\MaintenanceContractScheduledVisit;
+use App\Http\Controllers\Maintenance\Concerns\ManagesMaintenanceReportFields;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceReportTemplate;
 use App\Models\MaintenanceRequest;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class TechnicianSubmission
 {
+    use ManagesMaintenanceReportFields;
+
     private array $stored = [];
 
     public function submit(User $user, array $data): MaintenanceVisit
@@ -137,6 +140,8 @@ class TechnicianSubmission
                     }
                     $report->fields()->delete();
                     $report->fields()->createMany($fields);
+                    $this->syncMaterials($report, $row['materials'] ?? []);
+                    \App\Support\TechnicianWarehouse::topUp($user, $row['materials'] ?? [], $report->number);
                     $snapshot = [
                         'customer_name' => $customer->localized_name, 'unit_name' => $unit?->localized_name ?? ($row['unit_name'] ?? ''),
                         'model' => $unit?->model?->model_number ?? ($row['model'] ?? ''), 'serial' => $unit?->serial_number ?? ($row['serial'] ?? ''),

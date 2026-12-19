@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\EquipmentUnit;
 use App\Models\MaintenanceContract;
 use App\Models\MaintenanceContractScheduledVisit;
+use App\Models\Material;
 use App\Models\MaintenanceReportTemplate;
 use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceVisit;
@@ -52,7 +53,15 @@ class TechnicianController extends Controller
     {
         $userId = $request->user()->id;
         $visits = MaintenanceVisit::where('created_by', $userId)->where('status', 'open')
-            ->with(['reports.fields', 'reports.equipmentUnit'])->get();
+            ->with(['reports.fields', 'reports.equipmentUnit', 'reports.materials'])->get();
+
+        // Only set for technicians with their own tracked van/stock warehouse — see
+        // App\Support\TechnicianWarehouse. Shown as a non-blocking hint only, never used to hide
+        // materials: stock bookkeeping lags reality, so it must never stop real data entry.
+        $warehouseId = $request->user()->warehouse_id;
+        $stockByMaterial = $warehouseId
+            ? \App\Models\MaterialStock::where('warehouse_id', $warehouseId)->pluck('quantity', 'material_id')
+            : collect();
 
         return response()->json([
             'user' => ['id' => $userId, 'name' => $request->user()->name], 'csrf' => csrf_token(),
@@ -80,13 +89,19 @@ class TechnicianController extends Controller
                     'unit_id' => $s->equipment_unit_id, 'date' => $s->scheduled_date->toDateString(), 'kind' => $s->type,
                 ]),
             'requests' => MaintenanceRequest::where('status', 'approved')->whereNull('linked_visit_id')->get(['id', 'customer_id', 'description']),
+            'materials' => Material::confirmed()->where('status', true)->with('unit')->orderBy('name')->get()->map(fn ($m) => [
+                'id' => $m->id, 'name' => $m->localized_name, 'unit' => $m->unit?->symbol,
+                'stock' => $warehouseId ? (float) ($stockByMaterial[$m->id] ?? 0) : null,
+            ]),
+            'unit_setups' => \App\Models\EquipmentUnitSetup::all(['equipment_unit_id', 'config_answers']),
             'templates' => MaintenanceReportTemplate::with('fields')->where('status', true)->get()->map(fn ($t) => [
                 'id' => $t->id, 'name' => $t->localized_name,
                 'equipment_category_id' => $t->equipment_category_id, 'definition' => $t->formDefinition(),
                 'fields' => $t->fields->map(fn ($f) => ['field_key' => 'template_'.$f->id, 'question' => $f->question, 'question_en' => $f->question_en, 'type' => $f->type, 'options' => $f->options ?? [], 'answer' => '']),
             ]),
-            'documents' => Document::with('assignments')->where('is_archived', false)->get()->map(fn ($d) => [
+            'documents' => Document::with(['assignments', 'type'])->where('is_archived', false)->get()->map(fn ($d) => [
                 'id' => $d->id, 'name' => $d->localized_name, 'tags' => $d->tags, 'filename' => $d->original_name,
+                'document_type_id' => $d->document_type_id, 'document_type' => $d->type?->localized_name,
                 'size' => $d->size, 'version' => $d->updated_at->toISOString(),
                 'assignments' => $d->assignments->map(fn ($assignment) => $assignment->only(['level', 'equipment_unit_id', 'equipment_model_id', 'equipment_subtype_id', 'equipment_category_id', 'equipment_manufacturer_id'])),
                 'file_available' => (bool) $d->path,
@@ -102,6 +117,7 @@ class TechnicianController extends Controller
                     'problem' => $r->problem, 'solution' => $r->solution, 'notes' => $r->notes,
                     'base_updated_at' => $r->updated_at->toISOString(), 'content_status' => $r->content_status,
                     'fields' => $r->fields->map(fn ($f) => $f->only(['id', 'field_key', 'section', 'question', 'question_en', 'type', 'options', 'answer'])),
+                    'materials' => $r->materials->map(fn ($m) => ['material_id' => $m->material_id, 'quantity' => (string) $m->quantity]),
                 ]),
             ]),
         ])->header('Cache-Control', 'private, no-store');
@@ -135,6 +151,8 @@ class TechnicianController extends Controller
             'reports.*.fields.*.answer' => ['nullable', 'string', 'max:20000'],
             'reports.*.photos' => ['nullable', 'array', 'max:12'], 'reports.*.photos.*.image' => ['required', 'string', 'max:1400000'],
             'reports.*.photos.*.caption' => ['nullable', 'string', 'max:500'],
+            'reports.*.materials' => ['nullable', 'array', 'max:40'], 'reports.*.materials.*.material_id' => ['required', 'integer', 'exists:materials,id'],
+            'reports.*.materials.*.quantity' => ['required', 'numeric', 'gt:0'],
             'technician_signature' => ['required', 'array'], 'customer_signature' => ['required', 'array'],
             'technician_signature.image' => ['required', 'string', 'max:1400000'], 'customer_signature.image' => ['required', 'string', 'max:1400000'],
             'technician_signature.name' => ['required', 'string', 'max:150'], 'customer_signature.name' => ['required', 'string', 'max:150'],
@@ -159,7 +177,7 @@ class TechnicianController extends Controller
     {
         $reference = json_decode(file_get_contents(resource_path('maintenance/reference/alarms.json')), true, 512, JSON_THROW_ON_ERROR);
         $reference['database'] = AlarmCode::with('controlSystem')->get()->map(function ($alarm) {
-            $data = $alarm->only(['code', 'key', 'name_en', 'name_ar', 'causes_en', 'causes_ar', 'checks_en', 'checks_ar', 'effect_en', 'effect_ar', 'action_en', 'action_ar', 'reset_en', 'reset_ar', 'source_document_id', 'source_page']);
+            $data = $alarm->only(['kind', 'code', 'key', 'name_en', 'name_ar', 'causes_en', 'causes_ar', 'checks_en', 'checks_ar', 'effect_en', 'effect_ar', 'action_en', 'action_ar', 'reset_en', 'reset_ar', 'source_document_id', 'source_page']);
             $data['controller'] = $alarm->controlSystem?->localized_name;
             $data['controller_identity'] = $alarm->controlSystem?->name_en ?: $alarm->controlSystem?->name;
 

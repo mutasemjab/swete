@@ -138,6 +138,31 @@ class MaintenanceReport extends Model
             'approved_by'    => $user->id,
             'approved_at'    => now(),
         ]);
+
+        $this->shareUnitSetup($user);
+    }
+
+    /**
+     * Shares this report's device settings (unit phase, compressor/circuit/fan counts) with every
+     * technician who opens this same unit afterward — see EquipmentUnitSetup. Only runs once the
+     * report is engineer-approved, and only when it actually has config answers to share.
+     */
+    private function shareUnitSetup(User $user): void
+    {
+        if (! $this->equipment_unit_id) {
+            return;
+        }
+
+        $configAnswers = $this->fields()->where('section', 'config')->pluck('answer', 'field_key')->filter()->all();
+
+        if (empty($configAnswers)) {
+            return;
+        }
+
+        EquipmentUnitSetup::updateOrCreate(
+            ['equipment_unit_id' => $this->equipment_unit_id],
+            ['config_answers' => $configAnswers, 'updated_by' => $user->id],
+        );
     }
 
     public function isContentApproved(): bool
@@ -224,8 +249,13 @@ class MaintenanceReport extends Model
             return $this->issueVoucher;
         }
 
-        $warehouse = Warehouse::where('is_main', true)->where('status', true)->first()
-            ?? Warehouse::where('status', true)->first();
+        // Prefer the reporting technician's own assigned van/stock warehouse (see
+        // App\Support\TechnicianWarehouse) so the issue actually draws down their real stock;
+        // fall back to the main warehouse exactly as before for anyone without one assigned.
+        $warehouse = $this->creator?->warehouse_id && $this->creator->warehouse?->status
+            ? $this->creator->warehouse
+            : Warehouse::where('is_main', true)->where('status', true)->first()
+                ?? Warehouse::where('status', true)->first();
 
         if (! $warehouse) {
             return null;

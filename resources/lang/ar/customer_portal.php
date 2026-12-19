@@ -10,6 +10,8 @@ return [
 
     'dashboard_title'         => 'لوحة العميل',
     'my_contracts'            => 'عقودي',
+    'next_scheduled_visit'    => 'الزيارة القادمة المجدولة',
+    'emergency_visits_remaining' => 'متبقي :count زيارة طارئة',
     'no_contracts'            => 'لا توجد عقود مرتبطة بحسابك.',
     'my_requests'             => 'طلبات الصيانة',
     'no_requests'             => 'لم تقدّم أي طلب صيانة بعد.',

@@ -17,6 +17,7 @@ class AlarmCode extends Model
 
     protected $fillable = [
         'control_system_id',
+        'kind',
         'code',
         'key',
         'section',

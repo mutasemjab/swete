@@ -191,7 +191,7 @@
     <div class="pq-meta-row">
         <div>
             <p><span class="label">{{ __('tenders.quote_print_subject') }}:</span> <span class="value">{{ $priceQuote->tender?->localized_title ?? '—' }}</span></p>
-            <p><span class="label">{{ __('tenders.quote_print_project') }}:</span> <span class="value">{{ $priceQuote->tender?->localized_title ?? '—' }}</span></p>
+            <p><span class="label">{{ __('tenders.quote_print_project') }}:</span> <span class="value">{{ $priceQuote->customer?->localized_name ?? '—' }}</span></p>
         </div>
         <div style="text-align:end;">
             <p><span class="label">{{ __('tenders.quote_date') }}:</span> <span class="value">{{ $priceQuote->date->format('M d, Y') }}</span></p>
@@ -205,8 +205,8 @@
                 <th class="num">{{ __('external_purchases.po_item_no') }}</th>
                 <th>{{ __('external_purchases.po_item_description') }}</th>
                 <th class="amount">{{ __('warehouse.voucher_item_quantity') }}</th>
-                <th class="amount">{{ __('accounting.invoice_item_unit_price') }}</th>
-                <th class="amount">{{ __('tenders.quote_print_full_price') }}</th>
+                <th class="amount">{{ __('accounting.invoice_item_unit_price') }} ({{ $priceQuote->currency?->code }})</th>
+                <th class="amount">{{ __('tenders.quote_print_full_price') }} ({{ $priceQuote->currency?->code }})</th>
                 <th>{{ __('tenders.quote_item_notes') }}</th>
             </tr>
         </thead>

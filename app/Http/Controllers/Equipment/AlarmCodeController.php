@@ -8,6 +8,7 @@ use App\Models\ControlSystem;
 use App\Models\Document;
 use App\Support\AlarmSearch;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AlarmCodeController extends ModuleController
 {
@@ -102,6 +103,7 @@ class AlarmCodeController extends ModuleController
     {
         return $request->validate([
             'control_system_id'   => ['required', 'exists:control_systems,id'],
+            'kind'                => ['required', Rule::in(['alarm', 'parameter'])],
             'code'                => ['required', 'string', 'max:200'],
             'section'             => ['nullable', 'string', 'max:120'],
             'name_en'             => ['required', 'string', 'max:300'],

@@ -16,6 +16,8 @@ class PriceQuote extends Model
     protected $fillable = [
         'number',
         'tender_id',
+        'type',
+        'option_group',
         'tender_sequence',
         'customer_id',
         'date',
@@ -122,6 +124,18 @@ class PriceQuote extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(self::class, 'root_id')->orderByDesc('version');
+    }
+
+    /**
+     * Sibling pricing options sharing this quote's option_group (e.g. a cheaper vs. premium
+     * option). Eloquent's own hasMany constraints already add whereNotNull(option_group), so two
+     * quotes that both have no option_group never match each other. Does NOT exclude this quote
+     * itself (reading $this->id/option_group here would break eager loading via load()/with(),
+     * which builds this relation off a blank prototype model) — filter self out at the call site.
+     */
+    public function siblingOptions(): HasMany
+    {
+        return $this->hasMany(self::class, 'option_group', 'option_group')->where('is_current', true);
     }
 
     public function scopeAssignedTo(Builder $query, int $userId): Builder

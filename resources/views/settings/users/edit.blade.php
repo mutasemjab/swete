@@ -138,6 +138,19 @@
                 </label>
                 <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.is_maintenance_manager_hint') }}</p>
             </div>
+
+            <div class="sm:col-span-2">
+                <label class="form-label">{{ __('settings.assigned_warehouse') }}</label>
+                <select name="warehouse_id" class="form-select">
+                    <option value="">{{ __('app.none') }}</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected(old('warehouse_id', $user->warehouse_id) == $warehouse->id)>
+                            {{ $warehouse->localized_name }}
+                        </option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.assigned_warehouse_hint') }}</p>
+            </div>
         </div>
     </div>
 

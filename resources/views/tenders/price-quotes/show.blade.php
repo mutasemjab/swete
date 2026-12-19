@@ -52,10 +52,39 @@
                 <i class="fa-solid fa-pen"></i>
                 {{ __('app.edit') }}
             </a>
+            <form action="{{ route('price-quotes.add-option', $priceQuote) }}" method="POST">
+                @csrf
+                <button type="submit" class="btn-secondary">
+                    <i class="fa-solid fa-clone"></i>
+                    {{ __('tenders.quote_add_option') }}
+                </button>
+            </form>
         @endif
         @include('components.back-link', ['url' => $backUrl])
     </div>
 </div>
+
+@php($siblingOptions = $priceQuote->siblingOptions->where('id', '!=', $priceQuote->id))
+@if($priceQuote->is_current && $siblingOptions->isNotEmpty())
+<div class="card overflow-hidden mb-5">
+    <div class="card-header">
+        <h3 class="font-bold text-slate-700">{{ __('tenders.quote_sibling_options') }}</h3>
+    </div>
+    <div class="px-6 py-4">
+        @foreach($siblingOptions as $option)
+            <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                <span class="text-sm text-slate-600">
+                    <span class="font-mono font-bold" dir="ltr">{{ $option->number }}</span>
+                    — <span class="font-bold" dir="ltr">{{ number_format((float) $option->total, 3) }} {{ $option->currency?->code }}</span>
+                </span>
+                <a href="{{ route('price-quotes.show', $option) }}" class="btn-secondary btn-sm">
+                    <i class="fa-solid fa-eye"></i> {{ __('app.view') }}
+                </a>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
 
 @if($priceQuote->is_current && $priceQuote->versions->isNotEmpty())
 <div class="card overflow-hidden mb-5">
