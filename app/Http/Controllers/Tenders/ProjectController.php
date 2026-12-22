@@ -32,6 +32,7 @@ class ProjectController extends ModuleController
 
     public function show(Request $request, Project $project)
     {
+        abort_unless($project->canBeViewedBy($request->user()), 403);
         // Keeps the sidebar/title context matching wherever the project actually is right now,
         // not always "Projects" — mirrors Clients\ClientExtraFieldController's per-action module switch.
         $this->module = $project->status === 'under_review' ? 'projects_under_review' : 'projects';
@@ -44,11 +45,9 @@ class ProjectController extends ModuleController
         $employees = User::where('status', true)->orderBy('name')->get();
         $quoteItems = $project->quoteItems();
 
-        // Anyone without project-edit rights only ever sees the line item(s) actually assigned to
-        // THEM — they're not the one doing any assigning. Super-admin bypasses every permission
-        // check already (see AuthServiceProvider), so it and anyone holding projects.edit/
-        // tenders.projects.edit (who assign items to others) still see the full list.
-        if (! auth()->user()->can('projects.edit') && ! auth()->user()->can('tenders.projects.edit')) {
+        // Approved projects expose all items to readers. Keep the existing assignment scope
+        // for viewers of projects that are still under review.
+        if ($project->status === 'under_review' && ! auth()->user()->can('projects.edit') && ! auth()->user()->can('tenders.projects.edit')) {
             $quoteItems = $quoteItems->filter(function ($item) use ($project) {
                 $assignment = $item->assignments->firstWhere('project_id', $project->id);
 
@@ -81,7 +80,9 @@ class ProjectController extends ModuleController
         $validated = $request->validate([
             'title'      => ['required', 'string', 'max:255'],
             'title_en'   => ['nullable', 'string', 'max:255'],
-            'status'     => ['required', 'in:under_review,active,completed,cancelled'],
+            'status'     => ['required', $project->status === 'under_review' ? 'in:under_review' : 'in:active,completed,cancelled'],
+            'execution_start_date' => ['nullable', 'required_with:execution_end_date', 'date_format:Y-m-d'],
+            'execution_end_date' => ['nullable', 'required_with:execution_start_date', 'date_format:Y-m-d', 'after_or_equal:execution_start_date'],
             'notes'      => ['nullable', 'string'],
         ]);
 

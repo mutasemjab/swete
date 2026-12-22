@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('layouts.app', function ($view) {
             $count = 0;
+            $view->with('inboxUnreadCount', Auth::check() && \App\Support\MaintenanceFeatures::ready()
+                ? \App\Models\MaintenanceNotification::where('user_id', Auth::id())->whereNull('read_at')->count()
+                : 0);
 
             $view->with('appointmentsDueCount', Auth::check()
                 ? Appointment::assignedTo(Auth::id())->due()->count()

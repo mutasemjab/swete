@@ -103,6 +103,8 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('auth.logout')
     ->middleware('auth');
 
+Route::get('files/{path}', \App\Http\Controllers\PublicFileController::class)->where('path', '.+')->name('files.public');
+
 Route::get('/lang/{locale}', function (string $locale) {
     if (in_array($locale, ['ar', 'en'])) {
         session(['locale' => $locale]);
@@ -394,7 +396,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('price-quotes', PriceQuoteController::class)->only(['edit', 'update'])->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');
 
     // ── Projects (now standalone module — still created via tenders convert-to-project) ──
-    Route::resource('projects', ProjectController::class)->only(['index', 'show'])->middleware('permission:projects.view|tenders.projects.view');
+    Route::resource('projects', ProjectController::class)->only(['index', 'show']);
     Route::resource('projects', ProjectController::class)->only(['edit', 'update'])->middleware('permission:projects.edit|tenders.projects.edit');
     Route::resource('projects', ProjectController::class)->only(['destroy'])->middleware('permission:projects.delete|tenders.projects.delete');
     Route::post('projects/{project}/attachments', [ProjectAttachmentController::class, 'store'])->name('projects.attachments.store')->middleware('permission:projects.edit|tenders.projects.edit');
@@ -503,6 +505,9 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('report-templates', ReportTemplateController::class)->only(['destroy'])->middleware('permission:maintenance.report_templates.delete');
 
     Route::get('maintenance-reports/search', [MaintenanceReportController::class, 'search'])->name('maintenance-reports.search')->middleware('permission:maintenance.view');
+    Route::get('report-discussions', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'index'])->name('report-discussions.index');
+    Route::get('maintenance-reports/{maintenanceReport}/discussion', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'show'])->name('maintenance-reports.discussion');
+    Route::post('maintenance-reports/{maintenanceReport}/comments', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'store'])->name('maintenance-reports.comments.store');
     Route::resource('maintenance-reports', MaintenanceReportController::class)->only(['create', 'store'])->middleware(['permission:maintenance.view', 'permission:maintenance.reports.create']);
     Route::resource('maintenance-reports', MaintenanceReportController::class)->only(['index', 'show'])->middleware('permission:maintenance.view');
     Route::resource('maintenance-reports', MaintenanceReportController::class)->only(['edit', 'update'])->middleware('permission:maintenance.reports.edit');

@@ -69,6 +69,7 @@
     <p style="color:#777;margin:0 0 14px;">{{ $report->template_name }}</p>
 
     <div class="mr-meta">
+        <div><span>{{ __('maintenance.coverage_type') }}</span><strong>{{ $report->coverage_label }}</strong></div>
         <div><span>{{ __('maintenance.report_customer') }}</span><strong>{{ $report->customer?->localized_name }}</strong></div>
         <div><span>{{ __('maintenance.report_product') }}</span><strong>{{ $report->material?->localized_name ?? '—' }}</strong></div>
         <div><span>{{ __('maintenance.report_date') }}</span><strong>{{ $report->date->format('Y-m-d') }}</strong></div>

@@ -12,6 +12,7 @@ let documentQuery = '', documentTypeFilter = '';
 const ALARM_PAGE_SIZE = 20, ALARM_PDF_PAGE_SIZE = 10;
 let alarmState = {alarm: {query: '', page: 1, pdfPage: 1}, parameter: {query: '', page: 1, pdfPage: 1}};
 const t = (ar, en) => locale === 'ar' ? ar : en;
+const coverageLabel = value => ({warranty:t('تحت الكفالة','Under warranty'),contract:t('عقد صيانة','Maintenance contract'),none:t('خارج الكفالة وبدون عقد','No warranty or contract')})[value] || t('التغطية غير محددة','Coverage not specified');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
 const now = () => new Date().toISOString();
@@ -190,7 +191,7 @@ function renderReport(r) {
     }
     const steps = FORM_STEPS.map(s=>`<button data-action="step" data-id="${s.step}" class="${s.step===step?'active':''}">${s.step}. ${escape(t(s.titleAr,s.title))}</button>`).join('');
     let content = '';
-    if (step===1) content = `<div class="grid">${input(t('التاريخ','Date'),'date',r.date,'date')}<div><label>${t('نوع الصيانة','Maintenance type')}</label><select data-key="maintenance_type">${options(MAINTENANCE_TYPES.map(x=>({id:x,name:maintenanceLabel(x)})),r.maintenance_type,false)}</select></div>${input(t('الموقع','Site'),'site',r.site)}${input(t('اسم الجهاز','Unit name'),'unit_name',r.unit_name)}</div>`;
+    if (step===1) content = `<div class="grid">${input(t('التاريخ','Date'),'date',r.date,'date')}<div><label>${t('نوع الصيانة','Maintenance type')}</label><select data-key="maintenance_type">${options(MAINTENANCE_TYPES.map(x=>({id:x,name:maintenanceLabel(x)})),r.maintenance_type,false)}</select></div><div><label>${t('تغطية الجهاز','Equipment coverage')}</label><select data-key="coverage_type">${options(['warranty','contract','none'].map(id=>({id,name:coverageLabel(id)})),r.coverage_type ?? unit?.coverage_type)}</select></div>${input(t('الموقع','Site'),'site',r.site)}${input(t('اسم الجهاز','Unit name'),'unit_name',r.unit_name)}</div>`;
     if (step===2) content = `<div class="grid"><div><label>${t('الجهاز المسجّل','Installed unit')}</label><select data-key="equipment_unit_id">${options(availableUnits(),r.equipment_unit_id)}</select></div>
     <div><label>${t('نوع نموذج الجهاز','Equipment form type')}</label><select data-key="machine_type" ${r.template_id?'disabled':''}>${options(MACHINE_TYPES.map(m=>({id:m.id,name:t(m.labelAr,m.labelEn)})),r.machine_type,false)}</select></div>
     <div><label>${t('قالب تصنيف الجهاز','Equipment category template')}</label><select data-key="template_id">${options(applicableTemplates,r.template_id,!resolveUnitTemplate(data.templates,unit))}</select></div>
@@ -208,7 +209,8 @@ function renderReport(r) {
     if (step===8) content = `<label>${t('التقاط أو إضافة صور','Take or add photos')}<input type="file" id="photos" accept="image/jpeg,image/png" multiple></label><div class="photo-grid">${r.photos.map((p,i)=>`<div><img src="${escape(p.image)}" alt="${escape(p.caption)}"><input data-caption="${i}" value="${escape(p.caption)}" placeholder="${t('وصف الصورة','Photo caption')}">${!locked()?button('remove-photo',t('إزالة','Remove'),false,`data-id="${i}"`):''}</div>`).join('')}</div>`;
     if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p><div class="grid">${['technician','customer'].map(key=>`<div><label>${key==='technician'?t('توقيع الفني','Technician signature'):t('توقيع العميل','Customer signature')}</label><input data-signature-name="${key}" value="${escape(current[key+'_signature']?.name || (key==='technician'?config.user.name:''))}" placeholder="${t('اسم الموقّع','Signer name')}">${locked()?`<img class="signature-preview" src="${escape(current[key+'_signature']?.image)}" alt="signature">`:`<canvas class="signature" data-signature="${key}"></canvas>${button('clear-signature',t('مسح التوقيع','Clear signature'),false,`data-id="${key}"`)}`}</div>`).join('')}</div>`;
     const receipt = current.receipt?.reports?.find(x=>x.uuid===r.uuid);
-    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
+    const coverage = receipt ? receipt.coverage_type : (r.coverage_type ?? data.units.find(u=>String(u.id)===String(r.equipment_unit_id))?.coverage_type);
+    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
 }
 
 function renderField(f, index) {
@@ -259,7 +261,7 @@ async function addReport() {
     if (!current.customer_id) return notice(t('اختر العميل أولاً.','Select a customer first.'),true);
     const unit = availableUnits()[0];
     const r = {uuid:uuid(),title:t('تقرير جهاز','Equipment report'),machine_type:'custom',maintenance_type:current.kind==='emergency'?'Emergency':'Preventive',
-        date:today(),equipment_unit_id:unit?.id||null,unit_name:unit?.name||'',model:unit?.model||'',serial:unit?.serial||'',site:unit?.site||'',brand:unit?.manufacturer||'',
+        date:today(),equipment_unit_id:unit?.id||null,coverage_type:unit?.coverage_type||null,unit_name:unit?.name||'',model:unit?.model||'',serial:unit?.serial||'',site:unit?.site||'',brand:unit?.manufacturer||'',
         fields:[],photos:[],materials:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
     const setup=unit?(data.unit_setups||[]).find(s=>s.equipment_unit_id===unit.id):null;
     const inherited=resolveUnitTemplate(data.templates,unit);
@@ -441,7 +443,7 @@ function payloadFor(visit) {
             for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:r[key],section:'machine'});
             const materials=(r.materials||[]).filter(m=>m.material_id&&m.quantity!=='').map(m=>({material_id:Number(m.material_id),quantity:String(m.quantity)}));
             return {uuid:r.uuid,existing_report_id:r.existing_report_id||null,base_updated_at:r.base_updated_at||null,template_id:r.template_id||null,equipment_unit_id:r.equipment_unit_id||null,
-                title:r.title,date:r.date,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials};
+                title:r.title,date:r.date,coverage_type:r.coverage_type||null,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials};
         })};
     return payload;
 }
@@ -542,7 +544,7 @@ main.addEventListener('change',async event=>{
             r[key]=['template_id','equipment_unit_id'].includes(key)?Number(el.value)||null:el.value;
             if(key==='equipment_unit_id'){
                 const unit=data.units.find(u=>u.id===r[key]);
-                if(unit)Object.assign(r,{unit_name:unit.name,model:unit.model,serial:unit.serial,site:unit.site,brand:unit.manufacturer});
+                if(unit)Object.assign(r,{unit_name:unit.name,model:unit.model,serial:unit.serial,site:unit.site,brand:unit.manufacturer,coverage_type:unit.coverage_type||null});
                 r.machine_type='custom';applyTemplate(r,resolveUnitTemplate(data.templates,unit));
             }
             if(key==='machine_type')applyTemplate(r,null);

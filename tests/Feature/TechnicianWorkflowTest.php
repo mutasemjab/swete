@@ -90,6 +90,19 @@ class TechnicianWorkflowTest extends TestCase
         $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertForbidden();
     }
 
+    public function test_mobile_report_coverage_is_validated_and_saved_in_signed_snapshot(): void
+    {
+        $data = $this->payload();
+        $data['reports'][0]['coverage_type'] = 'invalid';
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertUnprocessable()->assertJsonValidationErrors('reports.0.coverage_type');
+        $this->assertSame(0, MaintenanceReport::count());
+        $data['reports'][0]['coverage_type'] = 'warranty';
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertOk()->assertJsonPath('reports.0.coverage_type', 'warranty');
+        $report = MaintenanceReport::firstOrFail();
+        $this->assertSame('warranty', $report->coverage_type);
+        $this->assertSame('warranty', $report->technician_snapshot['coverage_type']);
+    }
+
     public function test_invalid_signature_rolls_back_records_and_created_files(): void
     {
         $data = $this->payload();

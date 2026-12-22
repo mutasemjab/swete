@@ -55,6 +55,7 @@ class ReportController extends ModuleController
             'template_id' => ['required', 'exists:maintenance_report_templates,id'],
             'customer_id' => ['required', 'exists:customers,id'],
             'equipment_unit_id' => ['nullable', 'exists:equipment_units,id'],
+            'coverage_type' => ['nullable', 'in:'.implode(',', EquipmentUnit::COVERAGE_TYPES)],
             'date'        => ['required', 'date'],
             'problem'     => ['nullable', 'string'],
             'solution'    => ['nullable', 'string'],
@@ -75,6 +76,7 @@ class ReportController extends ModuleController
                 'template_name' => $template->name,
                 'material_id'   => $template->material_id,
                 'equipment_unit_id' => $validated['equipment_unit_id'] ?? null,
+                'coverage_type' => $validated['coverage_type'] ?? null,
                 'customer_id'   => $validated['customer_id'],
                 'date'          => $validated['date'],
                 'problem'       => $validated['problem'] ?? null,
@@ -95,7 +97,7 @@ class ReportController extends ModuleController
 
     public function show(Request $request, MaintenanceReport $maintenanceReport)
     {
-        $maintenanceReport->load(['customer', 'material', 'equipmentUnit', 'template', 'creator', 'fields', 'materials.material', 'materialApprovals.user', 'issueVoucher', 'priceQuote']);
+        $maintenanceReport->load(['customer', 'material', 'equipmentUnit', 'template', 'creator', 'fields', 'materials.material', 'materialApprovals.user', 'issueVoucher', 'priceQuote', 'comments.user', 'visit']);
 
         $backUrl = BackNavigation::url();
         $superheatCircuits = \App\Support\Superheat::circuitsForReport($maintenanceReport);
@@ -125,6 +127,7 @@ class ReportController extends ModuleController
         abort_unless($maintenanceReport->canEditContent($request->user()), 403);
 
         $validated = $request->validate([
+            'coverage_type' => ['nullable', 'in:'.implode(',', EquipmentUnit::COVERAGE_TYPES)],
             'customer_id' => ['required', 'exists:customers,id'],
             'date'        => ['required', 'date'],
             'problem'     => ['nullable', 'string'],
@@ -138,6 +141,7 @@ class ReportController extends ModuleController
         $this->validateImageAnswers($request, $maintenanceReport->fields, true);
 
         $maintenanceReport->update([
+            'coverage_type' => array_key_exists('coverage_type', $validated) ? $validated['coverage_type'] : $maintenanceReport->coverage_type,
             'customer_id' => $validated['customer_id'],
             'date'        => $validated['date'],
             'problem'     => $validated['problem'] ?? null,

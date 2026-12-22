@@ -69,6 +69,7 @@ class TechnicianController extends Controller
             'units' => EquipmentUnit::with(['model.manufacturer', 'category'])->where('is_active', true)->get()->map(fn ($u) => [
                 'id' => $u->id, 'customer_id' => $u->customer_id, 'name' => $u->localized_name,
                 'category_id' => $u->equipment_category_id, 'subtype_id' => $u->equipment_subtype_id,
+                'coverage_type' => $u->coverage_type,
                 'report_template_id' => $u->report_template_id,
                 'model_id' => $u->equipment_model_id, 'manufacturer_id' => $u->model?->equipment_manufacturer_id,
                 'model' => $u->model?->model_number, 'manufacturer' => $u->model?->manufacturer?->localized_name,
@@ -114,6 +115,7 @@ class TechnicianController extends Controller
                     'id' => $r->id, 'title' => $r->template_name, 'template_id' => $r->template_id,
                     'form_definition' => $r->form_definition,
                     'equipment_unit_id' => $r->equipment_unit_id, 'date' => $r->date->toDateString(),
+                    'coverage_type' => $r->coverage_type,
                     'problem' => $r->problem, 'solution' => $r->solution, 'notes' => $r->notes,
                     'base_updated_at' => $r->updated_at->toISOString(), 'content_status' => $r->content_status,
                     'fields' => $r->fields->map(fn ($f) => $f->only(['id', 'field_key', 'section', 'question', 'question_en', 'type', 'options', 'answer'])),
@@ -137,6 +139,7 @@ class TechnicianController extends Controller
             'reports.*.uuid' => ['required', 'uuid', 'distinct'], 'reports.*.existing_report_id' => ['nullable', 'integer', 'distinct'],
             'reports.*.base_updated_at' => ['nullable', 'string'], 'reports.*.template_id' => ['nullable', 'integer'],
             'reports.*.equipment_unit_id' => ['nullable', 'integer'], 'reports.*.title' => ['required', 'string', 'max:200'],
+            'reports.*.coverage_type' => ['nullable', Rule::in(EquipmentUnit::COVERAGE_TYPES)],
             'reports.*.date' => ['required', 'date_format:Y-m-d'],
             'reports.*.maintenance_type' => ['required', Rule::in(['Startup', 'Preventive', 'Corrective', 'Emergency', 'Commissioning'])],
             'reports.*.problem' => ['nullable', 'string', 'max:20000'], 'reports.*.solution' => ['nullable', 'string', 'max:20000'],
@@ -162,6 +165,8 @@ class TechnicianController extends Controller
 
         return response()->json(['ok' => true, 'visit_id' => $visit->id, 'reports' => $visit->reports->map(fn ($r) => [
             'uuid' => $r->client_uuid, 'id' => $r->id, 'number' => $r->number,
+            'coverage_type' => $r->coverage_type,
+            'discussion_url' => route('maintenance-reports.discussion', $r),
             'pdf_url' => route('maintenance-visits.mobile.signed-pdf', $r),
         ])]);
     }

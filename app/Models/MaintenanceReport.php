@@ -21,6 +21,7 @@ class MaintenanceReport extends Model
         'template_name',
         'material_id',
         'equipment_unit_id',
+        'coverage_type',
         'customer_id',
         'date',
         'problem',
@@ -54,6 +55,37 @@ class MaintenanceReport extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(MaintenanceReportTemplate::class, 'template_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $report) {
+            if ($report->coverage_type === null && $report->equipment_unit_id) {
+                $report->coverage_type = $report->equipmentUnit?->coverage_type;
+            }
+        });
+    }
+
+    public function getCoverageLabelAttribute(): string
+    {
+        return __('maintenance.coverage_'.($this->coverage_type ?: 'unknown'));
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(MaintenanceReportComment::class, 'report_id')->orderBy('id');
+    }
+
+    public static function canManageDiscussion(User $user): bool
+    {
+        return $user->is_maintenance_manager || $user->hasAnyRole(['super-admin', 'maintenance_manager', 'maintenance_staff']);
+    }
+
+    public function canDiscuss(User $user): bool
+    {
+        return self::canManageDiscussion($user)
+            || ($user->hasRole('maintenance_technician')
+                && ((int) $this->created_by === (int) $user->id || (int) $this->visit?->created_by === (int) $user->id));
     }
 
     public function material(): BelongsTo

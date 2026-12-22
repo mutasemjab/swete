@@ -170,7 +170,7 @@ class MobileVisitController extends Controller
 
         $field->update(['answer' => $answer]);
 
-        return response()->json(['ok' => true, 'answer' => $answer]);
+        return response()->json(['ok' => true, 'answer' => $answer, 'imageUrls' => $field->type === 'images' ? $field->image_urls : []]);
     }
 
     /** Autosave for problem/solution/notes free text. */

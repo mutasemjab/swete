@@ -10,6 +10,7 @@
         </h3>
     </div>
     <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @include('maintenance.reports._coverage', ['coverageValue' => $unit?->coverage_type])
         <div>
             <label class="form-label">{{ __('equipment.unit_customer') }} <span class="text-rose-500">*</span></label>
             <select name="customer_id" class="js-select2 form-select @error('customer_id') is-invalid @enderror">

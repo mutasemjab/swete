@@ -60,6 +60,7 @@
             </h3>
         </div>
         <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @include('maintenance.reports._coverage', ['coverageValue' => null, 'inheritCoverage' => true])
             <div>
                 <label class="form-label">{{ __('maintenance.report_template') }} <span class="text-rose-500">*</span></label>
                 <select name="template_id" x-model="templateId" class="js-select2 form-select @error('template_id') is-invalid @enderror">

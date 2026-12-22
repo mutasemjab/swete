@@ -42,13 +42,24 @@
             <div>
                 <label class="form-label">{{ __('tenders.project_status') }} <span class="text-rose-500">*</span></label>
                 <select name="status" class="form-select @error('status') is-invalid @enderror">
+                    @if($project->status === 'under_review')
+                    <option value="under_review">{{ __('tenders.project_status_under_review') }}</option>
+                    @else
                     <option value="active" @selected(old('status', $project->status) === 'active')>{{ __('tenders.project_status_active') }}</option>
                     <option value="completed" @selected(old('status', $project->status) === 'completed')>{{ __('tenders.project_status_completed') }}</option>
                     <option value="cancelled" @selected(old('status', $project->status) === 'cancelled')>{{ __('tenders.project_status_cancelled') }}</option>
+                    @endif
                 </select>
                 @error('status')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
+            @foreach(['execution_start_date', 'execution_end_date'] as $dateField)
+            <div>
+                <label class="form-label" for="{{ $dateField }}">{{ __('projects.'.$dateField) }}</label>
+                <input id="{{ $dateField }}" type="date" name="{{ $dateField }}" value="{{ old($dateField, $project->{$dateField}?->format('Y-m-d')) }}" class="form-input">
+                @error($dateField)<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+            @endforeach
             <div class="sm:col-span-2">
                 <label class="form-label">{{ __('tenders.tender_notes') }}</label>
                 <textarea name="notes" rows="3" class="form-input @error('notes') is-invalid @enderror">{{ old('notes', $project->notes) }}</textarea>

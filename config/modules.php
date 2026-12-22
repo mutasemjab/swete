@@ -267,13 +267,12 @@ return [
         'icon'        => 'diagram-project',
         'color'       => 'indigo',
         'route'       => 'projects.index',
-        'permission'  => 'projects.view',
         'gradient'    => 'from-indigo-500 to-indigo-700',
         'sections'    => [
             [
                 'label' => 'projects.section_projects',
                 'items' => [
-                    ['label' => 'projects.nav_list', 'route' => 'projects.index', 'icon' => 'diagram-project', 'permission' => 'projects.view'],
+                    ['label' => 'projects.nav_list', 'route' => 'projects.index', 'icon' => 'diagram-project'],
                 ],
             ],
             [

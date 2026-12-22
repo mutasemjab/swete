@@ -38,12 +38,12 @@ class SeededUserAccessTest extends TestCase
     {
         $access = [
             'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects'],
-            'thaer@gmail.com' => ['maintenance', 'quotations'],
-            'labban@gmail.com' => ['accounting'],
-            'roshdy@gmail.com' => ['warehouse'],
+            'thaer@gmail.com' => ['maintenance', 'quotations', 'projects'],
+            'labban@gmail.com' => ['accounting', 'projects'],
+            'roshdy@gmail.com' => ['warehouse', 'projects'],
             'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers'],
-            'homran@gmail.com' => ['maintenance', 'quotations'],
-            'khalil@gmail.com' => [],
+            'homran@gmail.com' => ['maintenance', 'quotations', 'projects'],
+            'khalil@gmail.com' => ['projects'],
         ];
 
         foreach ($access as $email => $allowed) {

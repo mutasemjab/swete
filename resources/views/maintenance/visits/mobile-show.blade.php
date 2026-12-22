@@ -46,6 +46,7 @@
     <div class="max-w-lg mx-auto px-4 pt-4"
          x-data="{
             visitId: {{ $visit->id }},
+            baseUrl: {{ json_encode(url('/m/visits')) }},
             csrf: document.querySelector('meta[name=csrf-token]').content,
             templates: {{ $templates->map(fn ($t) => ['id' => $t->id, 'name' => $t->localized_name . ' — ' . $t->material?->localized_name])->values()->toJson() }},
             newTemplateId: '',
@@ -64,12 +65,7 @@
                 'fields'   => $r->fields->map(fn ($f) => [
                     'id' => $f->id, 'question' => $f->localized_question, 'type' => $f->type,
                     'options' => $f->options ?? [], 'answer' => $f->answer,
-                    // Root-relative, NOT asset()-ified — must match the JS-side '/' + path
-                    // convention used after a live upload/removal round-trip (see uploadImage()/
-                    // removeImage() below), so a path can always be stripped back for comparison.
-                    'imageUrls' => $f->type === 'images' && $f->answer
-                        ? collect(json_decode($f->answer, true) ?: [])->map(fn ($p) => '/' . $p)->values()
-                        : [],
+                    'imageUrls' => $f->type === 'images' ? $f->image_urls : [],
                     '_status' => 'idle',
                 ])->values(),
                 'materials' => $r->materials->map(fn ($m) => ['material_id' => (string) $m->material_id, 'quantity' => (float) $m->quantity])->values(),
@@ -78,7 +74,7 @@
             addReport() {
                 if (! this.newTemplateId) return;
                 this.adding = true;
-                fetch(`/m/visits/${this.visitId}/reports`, {
+                fetch(`${this.baseUrl}/${this.visitId}/reports`, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ template_id: this.newTemplateId }),
@@ -97,7 +93,7 @@
 
             saveAnswer(report, field) {
                 field._status = 'saving';
-                fetch(`/m/visits/${this.visitId}/reports/${report.id}/answer`, {
+                fetch(`${this.baseUrl}/${this.visitId}/reports/${report.id}/answer`, {
                     method: 'PATCH',
                     headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ field_id: field.id, answer: field.answer }),
@@ -112,14 +108,14 @@
                     fd.append('field_id', field.id);
                     fd.append('image', file);
                     fd.append('_method', 'PATCH');
-                    fetch(`/m/visits/${this.visitId}/reports/${report.id}/answer`, {
+                    fetch(`${this.baseUrl}/${this.visitId}/reports/${report.id}/answer`, {
                         method: 'POST',
                         headers: { 'X-CSRF-TOKEN': this.csrf, 'Accept': 'application/json' },
                         body: fd,
                     }).then(r => r.json()).then(data => {
                         if (data.ok) {
                             field.answer = data.answer;
-                            field.imageUrls = JSON.parse(data.answer || '[]').map(p => '/' + p);
+                            field.imageUrls = data.imageUrls || [];
                             field._status = 'saved';
                         } else {
                             field._status = 'error';
@@ -131,21 +127,22 @@
 
             removeImage(report, field, path) {
                 field._status = 'saving';
-                const relativePath = path.replace(/^\//, '');
-                fetch(`/m/visits/${this.visitId}/reports/${report.id}/answer`, {
+                const relativePath = JSON.parse(field.answer || '[]')[field.imageUrls.indexOf(path)];
+                if (!relativePath) { field._status = 'error'; return; }
+                fetch(`${this.baseUrl}/${this.visitId}/reports/${report.id}/answer`, {
                     method: 'PATCH',
                     headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ field_id: field.id, remove_path: relativePath }),
                 }).then(r => r.json()).then(data => {
                     field.answer = data.answer;
-                    field.imageUrls = data.answer ? JSON.parse(data.answer).map(p => '/' + p) : [];
+                    field.imageUrls = data.imageUrls || [];
                     field._status = 'saved';
                 }).catch(() => { field._status = 'error'; });
             },
 
             saveReportMeta(report) {
                 report._metaStatus = 'saving';
-                fetch(`/m/visits/${this.visitId}/reports/${report.id}`, {
+                fetch(`${this.baseUrl}/${this.visitId}/reports/${report.id}`, {
                     method: 'PATCH',
                     headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ problem: report.problem, solution: report.solution, notes: report.notes }),
@@ -165,7 +162,7 @@
 
             syncMaterials(report) {
                 const rows = report.materials.filter(r => r.material_id && r.quantity);
-                fetch(`/m/visits/${this.visitId}/reports/${report.id}/materials`, {
+                fetch(`${this.baseUrl}/${this.visitId}/reports/${report.id}/materials`, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ materials: rows }),

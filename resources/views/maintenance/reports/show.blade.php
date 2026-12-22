@@ -72,6 +72,7 @@
 
 <div class="card px-6 py-5 mb-5">
     <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div><dt class="text-slate-400 font-medium mb-0.5">{{ __('maintenance.coverage_type') }}</dt><dd class="font-bold">{{ $report->coverage_label }}</dd></div>
         <div>
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('maintenance.report_customer') }}</dt>
             <dd class="font-bold text-slate-800">{{ $report->customer?->localized_name }} ({{ $report->customer?->code }})</dd>
@@ -264,4 +265,5 @@
         @endif
     </div>
 </div>
+@include('maintenance.reports._comments')
 @endsection

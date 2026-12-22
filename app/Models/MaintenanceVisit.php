@@ -6,6 +6,8 @@ use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -76,6 +78,16 @@ class MaintenanceVisit extends Model
         return $this->belongsTo(MaintenanceVisitType::class, 'visit_type_id');
     }
 
+    public function visitTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(MaintenanceVisitType::class, 'maintenance_visit_classifications', 'visit_id', 'visit_type_id');
+    }
+
+    public function getClassificationLabelAttribute(): string
+    {
+        return $this->visitTypes->pluck('localized_name')->implode('، ') ?: ($this->visitType?->localized_name ?? '—');
+    }
+
     public function classifiedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'classified_by');
@@ -125,15 +137,20 @@ class MaintenanceVisit extends Model
     }
 
     /** Manager's single "Done" action — classifies and closes in one step. */
-    public function classify(MaintenanceVisitType $type, ?string $note, User $manager): void
+    public function classify(iterable $types, ?string $note, User $manager): void
     {
-        $this->update([
-            'visit_type_id'        => $type->id,
-            'classification_note'  => $type->requires_note ? $note : null,
-            'classified_by'        => $manager->id,
-            'status'               => 'closed',
-            'closed_at'            => now(),
-        ]);
+        $types = collect($types);
+        DB::transaction(function () use ($types, $note, $manager) {
+            $this->update([
+                'visit_type_id' => $types->first()->id,
+                'classification_note' => $note,
+                'classified_by' => $manager->id,
+                'status' => 'closed',
+                'closed_at' => now(),
+            ]);
+            $this->visitTypes()->sync($types->pluck('id'));
+        });
+        $this->unsetRelation('visitTypes');
     }
 
     public function getSignatureUrlAttribute(): ?string

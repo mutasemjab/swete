@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -24,9 +24,9 @@ class MaintenanceVisitType extends Model
         'status'        => 'boolean',
     ];
 
-    public function visits(): HasMany
+    public function visits(): BelongsToMany
     {
-        return $this->hasMany(MaintenanceVisit::class, 'visit_type_id');
+        return $this->belongsToMany(MaintenanceVisit::class, 'maintenance_visit_classifications', 'visit_type_id', 'visit_id');
     }
 
     public function getLocalizedNameAttribute(): string

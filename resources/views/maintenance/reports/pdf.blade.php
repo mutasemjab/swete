@@ -3,6 +3,7 @@ body {font-family:dejavusans;font-size:10pt;color:#203442} h1 {color:#0f766e;fon
 </style>
 <h1 dir="rtl">{{ $original ? 'نسخة الفني الموقعة' : 'تقرير الصيانة المعتمد' }}</h1>
 <small>{{ $original ? 'Original signed technician report' : 'Approved maintenance report' }} · {{ $report->number }}</small>
+<p>{{ __('maintenance.coverage_type') }}: {{ $original ? __('maintenance.coverage_'.($snapshot['coverage_type'] ?? 'unknown')) : $report->coverage_label }}</p>
 <table>
 <tr><th>Client / العميل</th><td>{{ $original ? ($snapshot['customer_name'] ?? '') : $report->customer?->localized_name }}</td><th>Date / التاريخ</th><td>{{ $report->date->format('Y-m-d') }}</td></tr>
 <tr><th>Unit / الجهاز</th><td>{{ $snapshot['unit_name'] ?? $report->equipmentUnit?->localized_name }}</td><th>Model / الموديل</th><td>{{ $snapshot['model'] ?? $report->equipmentUnit?->model?->model_number }}</td></tr>

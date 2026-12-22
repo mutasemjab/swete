@@ -13,6 +13,7 @@ class EquipmentUnit extends Model
     use LogsActivity;
 
     public const STATUSES = ['operational', 'maintenance', 'out_of_service', 'decommissioned'];
+    public const COVERAGE_TYPES = ['warranty', 'contract', 'none'];
 
     protected $fillable = [
         'customer_id',
@@ -25,6 +26,7 @@ class EquipmentUnit extends Model
         'location',
         'project',
         'status',
+        'coverage_type',
         'notes',
         'is_active',
         'created_by',

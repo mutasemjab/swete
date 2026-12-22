@@ -290,6 +290,13 @@
             {{-- Right actions --}}
             <div class="flex items-center gap-1.5 flex-shrink-0">
 
+                <a href="{{ route('maintenance-notifications.index') }}" class="relative p-2 rounded-xl hover:bg-slate-100" title="{{ __('maintenance.notifications') }}">
+                    <i class="fa-solid fa-bell"></i>
+                    @if($inboxUnreadCount > 0)<span class="badge bg-rose-100 text-rose-700">{{ $inboxUnreadCount }}</span>@endif
+                </a>
+                @if(\App\Models\MaintenanceReport::canManageDiscussion(auth()->user()) || auth()->user()->hasRole('maintenance_technician'))
+                <a href="{{ route('report-discussions.index') }}" class="p-2 rounded-xl hover:bg-slate-100" title="{{ __('maintenance.report_discussions') }}"><i class="fa-solid fa-comments"></i></a>
+                @endif
                 {{-- Language switcher --}}
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open"

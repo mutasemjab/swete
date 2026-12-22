@@ -167,6 +167,7 @@ class EquipmentUnitController extends ModuleController
             'location'               => ['nullable', 'string', 'max:255'],
             'project'                => ['nullable', 'string', 'max:150'],
             'status'                 => ['required', 'in:'.implode(',', EquipmentUnit::STATUSES)],
+            'coverage_type'          => ['nullable', 'in:'.implode(',', EquipmentUnit::COVERAGE_TYPES)],
             'notes'                  => ['nullable', 'string'],
             'report_template_id'     => ['nullable', 'exists:maintenance_report_templates,id'],
             'superheat_low'          => ['nullable', 'numeric'],

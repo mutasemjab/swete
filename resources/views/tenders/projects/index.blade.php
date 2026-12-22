@@ -77,10 +77,12 @@
                                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all" title="{{ __('app.view') }}">
                                     <i class="fa-solid fa-eye text-sm"></i>
                                 </a>
+                                @canany(['projects.edit', 'tenders.projects.edit'])
                                 <a href="{{ route('projects.edit', $project) }}"
                                    class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title="{{ __('app.edit') }}">
                                     <i class="fa-solid fa-pen text-sm"></i>
                                 </a>
+                                @endcanany
                             </div>
                         </td>
                     </tr>

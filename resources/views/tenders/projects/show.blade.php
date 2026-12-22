@@ -83,6 +83,9 @@
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('tenders.project_created_by') }}</dt>
             <dd class="font-bold text-slate-800">{{ $project->creator?->name ?? '—' }}</dd>
         </div>
+        @foreach(['execution_start_date', 'execution_end_date'] as $dateField)
+        <div><dt class="text-slate-400 font-medium mb-0.5">{{ __('projects.'.$dateField) }}</dt><dd>{{ $project->{$dateField}?->format('Y-m-d') ?? '—' }}</dd></div>
+        @endforeach
         @if($project->notes)
         <div class="sm:col-span-3">
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('tenders.tender_notes') }}</dt>

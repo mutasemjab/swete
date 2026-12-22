@@ -20,6 +20,8 @@ class Project extends Model
         'title',
         'title_en',
         'status',
+        'execution_start_date',
+        'execution_end_date',
         'notes',
         'manager_id',
         'engineer_id',
@@ -33,6 +35,8 @@ class Project extends Model
     ];
 
     protected $casts = [
+        'execution_start_date' => 'date',
+        'execution_end_date' => 'date',
         'is_current' => 'boolean',
         'version'    => 'integer',
     ];
@@ -40,6 +44,13 @@ class Project extends Model
     public function tender(): BelongsTo
     {
         return $this->belongsTo(Tender::class);
+    }
+
+    public function canBeViewedBy(User $user): bool
+    {
+        return in_array($this->status, ['active', 'completed', 'cancelled'], true)
+            || $user->can('projects_under_review.view')
+            || $user->can('projects.view') || $user->can('tenders.projects.view');
     }
 
     /** The specific quote this project was converted from — see Tenders\TenderController@convertToProject. */

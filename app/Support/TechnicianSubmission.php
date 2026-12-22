@@ -109,6 +109,7 @@ class TechnicianSubmission
                     }
                     $report->fill([
                         'client_uuid' => $row['uuid'], 'equipment_unit_id' => $unit?->id,
+                        'coverage_type' => $row['coverage_type'] ?? $report->coverage_type ?? $unit?->coverage_type,
                         'customer_id' => $customer->id, 'date' => $row['date'],
                         'problem' => $row['problem'] ?? null, 'solution' => $row['solution'] ?? null, 'notes' => $row['notes'] ?? null,
                     ])->save();
@@ -143,6 +144,7 @@ class TechnicianSubmission
                     $this->syncMaterials($report, $row['materials'] ?? []);
                     \App\Support\TechnicianWarehouse::topUp($user, $row['materials'] ?? [], $report->number);
                     $snapshot = [
+                        'coverage_type' => $report->coverage_type,
                         'customer_name' => $customer->localized_name, 'unit_name' => $unit?->localized_name ?? ($row['unit_name'] ?? ''),
                         'model' => $unit?->model?->model_number ?? ($row['model'] ?? ''), 'serial' => $unit?->serial_number ?? ($row['serial'] ?? ''),
                         'site' => $row['site'] ?? $unit?->location, 'maintenance_type' => $row['maintenance_type'],

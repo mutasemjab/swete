@@ -52,7 +52,7 @@
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $visit->technician?->name }}</td>
                         <td class="px-5 py-4 text-sm text-slate-500" dir="ltr">{{ $visit->duration ?? '—' }}</td>
-                        <td class="px-5 py-4 text-sm text-slate-600">{{ $visit->visitType?->localized_name ?? '—' }}</td>
+                        <td class="px-5 py-4 text-sm text-slate-600">{{ $visit->classification_label }}</td>
                         <td class="px-5 py-4">
                             @include('maintenance.visits._status-badge', ['status' => $visit->status])
                         </td>

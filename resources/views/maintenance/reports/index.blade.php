@@ -87,7 +87,7 @@
                     <tr class="hover:bg-slate-50/50 transition-colors group">
                         <td class="px-5 py-4">
                             <a href="{{ route('maintenance-reports.show', $report) }}" class="font-mono font-bold text-slate-700 hover:text-indigo-600 transition-colors">{{ $report->number }}</a>
-                            <p class="text-xs text-slate-400">{{ $report->template_name }}</p>
+                            <p class="text-xs text-slate-400">{{ $report->template_name }}</p><span class="badge bg-slate-100">{{ $report->coverage_label }}</span>
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $report->customer?->localized_name }}</td>
                         <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">{{ $report->material?->localized_name }}</td>

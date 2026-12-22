@@ -48,7 +48,7 @@ class MaintenanceReportPdf
         if (! $path) {
             return null;
         }
-        $contents = Storage::get($path);
+        $contents = FileStorage::contents($path);
         $info = getimagesizefromstring($contents);
 
         return $info ? 'data:'.$info['mime'].';base64,'.base64_encode($contents) : null;

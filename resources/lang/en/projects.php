@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'execution_start_date' => 'Execution start date',
+    'execution_end_date' => 'Execution end date',
 
     // ── Module ───────────────────────────────────────────────────────────────
     'module_name' => 'Projects',

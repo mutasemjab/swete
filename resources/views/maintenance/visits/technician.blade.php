@@ -8,6 +8,11 @@
 </head>
 <body>
     <header class="app-header"><div class="brand-mark">A</div><div><strong>ASEE</strong><small>Field service · الصيانة الميدانية</small></div><div class="header-actions"><span id="connection"></span><button id="language" type="button">EN / عربي</button></div></header>
+    <div class="header-actions" style="padding:8px 16px;flex-wrap:wrap">
+        <a class="button" href="{{ route('report-discussions.index') }}">{{ __('maintenance.report_discussions') }}</a>
+        <a class="button" href="{{ route('maintenance-notifications.index') }}">{{ __('maintenance.notifications') }} ({{ \App\Models\MaintenanceNotification::where('user_id', auth()->id())->whereNull('read_at')->count() }})</a>
+        <a class="button" href="{{ route('projects.index') }}">{{ __('projects.module_name') }}</a>
+    </div>
     <div id="notice" role="status" aria-live="polite"></div>
     <nav id="navigation" aria-label="Navigation"></nav>
     <main id="workspace"><p class="loading">جاري تحميل مساحة العمل… / Loading workspace…</p></main>

@@ -93,6 +93,10 @@
             <div class="flex items-center gap-2">
 
                 {{-- Clock --}}
+                <a href="{{ route('maintenance-notifications.index') }}" class="rounded-xl px-3 py-2 text-white bg-white/10" title="{{ __('maintenance.notifications') }}">
+                    <i class="fa-solid fa-bell"></i>
+                    {{ \App\Support\MaintenanceFeatures::ready() ? \App\Models\MaintenanceNotification::where('user_id', auth()->id())->whereNull('read_at')->count() : 0 }}
+                </a>
                 <div class="hidden md:flex flex-col items-end me-2">
                     <span class="text-white font-semibold text-sm" id="hdr-time"></span>
                     <span class="text-slate-400 text-xs font-medium" id="hdr-date"></span>
