@@ -59,6 +59,33 @@ class TechnicianWorkflowTest extends TestCase
         $this->get(route('maintenance-visits.mobile.worker'))->assertOk()->assertHeader('Content-Type', 'application/javascript');
     }
 
+    public function test_superheat_is_shown_on_report_visit_and_signed_pdf_without_discharge_readings(): void
+    {
+        $data = $this->payload();
+        $answers = ['refrigerant' => 'R134a', 'circuit_1_suction_pressure' => '2.92803',
+            'circuit_1_suction_temp' => '10', 'pressure_reference' => 'absolute'];
+        $data['reports'][0]['fields'] = collect($answers)->map(fn ($answer, $key) => [
+            'field_key' => $key, 'question' => $key, 'question_en' => $key, 'type' => 'text', 'answer' => $answer,
+        ])->values()->all();
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertOk()->assertJsonPath('reports.0.superheat.0.result.superheat', 10);
+        $report = MaintenanceReport::firstOrFail();
+        $this->get(route('maintenance-reports.show', $report))->assertOk()->assertSee('10 K')->assertSee('R134a');
+        $this->assertSame(10, $report->technician_snapshot['superheat'][0]['result']['superheat']);
+        $pdf = (new \Smalot\PdfParser\Parser)->parseContent(Storage::disk('maintenance_private')->get($report->technician_pdf_path));
+        $this->assertStringContainsString('10 K', $pdf->getText());
+        $this->get(route('superheat-calculator.index'))->assertOk()->assertViewHas('currentModule', 'maintenance');
+    }
+
+    public function test_invalid_mobile_number_never_leaves_a_signed_partial_visit(): void
+    {
+        $data = $this->payload();
+        $data['reports'][0]['fields'] = [['field_key' => 'circuit_1_suction_pressure', 'question' => 'Pressure', 'type' => 'number', 'answer' => 'bad reading']];
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertUnprocessable()
+            ->assertJsonValidationErrors('reports.0.fields.0.answer');
+        $this->assertSame(0, MaintenanceReport::count());
+        $this->assertSame(0, MaintenanceVisit::count());
+    }
+
     public function test_signed_submission_is_idempotent_counts_one_visit_and_keeps_original_pdf(): void
     {
         DB::table('maintenance_notification_recipients')->insert(['user_id' => $this->technician->id, 'kind' => 'emergency_limit']);

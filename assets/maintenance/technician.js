@@ -3,6 +3,8 @@ import {FORM_STEPS} from './reference/checklists.js';
 import {buildReportFields, startingMaterialFields, templatesForUnit, resolveUnitTemplate} from './report-forms.js';
 import {MACHINE_TYPES} from './reference/machine-types.js';
 import {MAINTENANCE_TYPES, maintenanceLabel} from './reference/company.js';
+import {searchAlarms, matchesSearch} from './alarm-search.js';
+import {superheatSummary, renderCalculator, updateCalculator} from './superheat-ui.js';
 
 const config = JSON.parse(document.getElementById('technician-config').textContent);
 const main = document.getElementById('workspace');
@@ -76,7 +78,9 @@ async function refreshData() {
             customer_id: visit.customer_id, contract_id: visit.contract_id, kind: 'periodic',
             maintenance_request_id: visit.maintenance_request_id, check_in_at: visit.check_in_at, updated_at: now(),
             reports: visit.reports.map(r => ({...r, uuid: uuid(), existing_report_id: r.id, maintenance_type: 'Preventive',
-                machine_type: r.form_definition?.machine_type || 'custom', photos: [], fields: r.fields.map(f => ({...f, answer: f.answer ?? ''}))})),
+                machine_type: r.form_definition?.machine_type || 'custom', photos: [],
+                ...Object.fromEntries(r.fields.filter(f=>['temp_unit','pressure_unit','pressure_reference','atmosphere_bar','brand','capacity','installation_year'].includes(f.field_key)).map(f=>[f.field_key,f.answer])),
+                fields: r.fields.map(f => ({...f, answer: f.answer ?? ''}))})),
         };
         await write(db, 'visits', draft.uuid, draft);
         visits.push(draft);
@@ -120,7 +124,7 @@ function connection() {
 }
 
 function nav() {
-    const tabs = [['visits','الزيارات','Visits'],['reports','التقارير','Reports'],['equipment','الأجهزة','Equipment'],['documents','المانيوالات','Manuals'],['alarms','الأكواد والبارامترات','Codes & parameters'],['settings','الإعدادات','Settings']];
+    const tabs = [['visits','الزيارات','Visits'],['reports','التقارير','Reports'],['equipment','الأجهزة','Equipment'],['documents','المانيوالات','Manuals'],['alarms','الأكواد والبارامترات','Codes & parameters'],['superheat','السوبر هيت','Superheat'],['settings','الإعدادات','Settings']];
     document.getElementById('navigation').innerHTML = tabs.map(([key,ar,en]) => `<button data-tab="${key}" class="${key === tab ? 'active' : ''}">${t(ar,en)}</button>`).join('');
 }
 
@@ -133,6 +137,7 @@ function render() {
     if (tab === 'equipment') return renderEquipment();
     if (tab === 'documents') return renderDocuments();
     if (tab === 'alarms') return renderAlarms();
+    if (tab === 'superheat') return renderCalculator(main,t);
     renderSettings();
 }
 
@@ -197,7 +202,7 @@ function renderReport(r) {
     <div><label>${t('قالب تصنيف الجهاز','Equipment category template')}</label><select data-key="template_id">${options(applicableTemplates,r.template_id,!resolveUnitTemplate(data.templates,unit))}</select></div>
     ${input(t('الموديل','Model'),'model',r.model)}${input(t('الرقم التسلسلي','Serial number'),'serial',r.serial)}${input(t('الشركة المصنّعة','Manufacturer'),'brand',r.brand)}${input(t('السعة','Capacity'),'capacity',r.capacity)}${input(t('سنة التركيب','Installation year'),'installation_year',r.installation_year)}
     <div><label>${t('وحدة الحرارة','Temperature unit')}</label><select data-key="temp_unit">${options(['C','F','K'].map(x=>({id:x,name:x})),r.temp_unit,false)}</select></div><div><label>${t('وحدة الضغط','Pressure unit')}</label><select data-key="pressure_unit">${options(['bar','psi','kPa','MPa'].map(x=>({id:x,name:x})),r.pressure_unit,false)}</select></div></div>
-    <p>${button('unit-documents',t('مانيوالات الجهاز','Unit manuals'))}</p>
+    <div class="grid"><div><label>${t('مرجع الضغط','Pressure reference')}</label><select data-key="pressure_reference">${options([{id:'gauge',name:t('ضغط العداد','Gauge')},{id:'absolute',name:t('ضغط مطلق','Absolute')}],r.pressure_reference||'gauge',false)}</select></div>${input(t('الضغط الجوي المحلي (bar مطلق)','Local atmosphere (bar absolute)'),'atmosphere_bar',r.atmosphere_bar??'1.01325','number','step="any" min="0.001" max="2"')}</div><p>${button('unit-documents',t('مانيوالات الجهاز','Unit manuals'))}</p>
     <p class="muted">${t('إعدادات هذا الجهاز (الفاز وعدد الضواغط/الدوائر/المراوح) تُحفظ تلقائياً لكل الفنيين بعد اعتماد المهندس لهذا التقرير.','This unit\'s settings (phase, compressor/circuit/fan counts) are saved automatically for every technician once the engineer approves this report.')}</p>`;
     if (step===3) content = r.fields.filter(f=>!['attention','materials','machine'].includes(f.section)).map(f=>renderField(f,r.fields.indexOf(f))).join('')+`<p>${button('custom-field',t('+ بند فحص / قراءة','+ Checklist item / reading'))}</p>`;
     if (step===4) content = `<div class="grid">${textarea(t('المشكلة','Problem'),'problem',r.problem)}${textarea(t('الصيانة المطلوبة / العمل المنفذ','Required maintenance / work performed'),'solution',r.solution)}</div>`;
@@ -210,7 +215,17 @@ function renderReport(r) {
     if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p><div class="grid">${['technician','customer'].map(key=>`<div><label>${key==='technician'?t('توقيع الفني','Technician signature'):t('توقيع العميل','Customer signature')}</label><input data-signature-name="${key}" value="${escape(current[key+'_signature']?.name || (key==='technician'?config.user.name:''))}" placeholder="${t('اسم الموقّع','Signer name')}">${locked()?`<img class="signature-preview" src="${escape(current[key+'_signature']?.image)}" alt="signature">`:`<canvas class="signature" data-signature="${key}"></canvas>${button('clear-signature',t('مسح التوقيع','Clear signature'),false,`data-id="${key}"`)}`}</div>`).join('')}</div>`;
     const receipt = current.receipt?.reports?.find(x=>x.uuid===r.uuid);
     const coverage = receipt ? receipt.coverage_type : (r.coverage_type ?? data.units.find(u=>String(u.id)===String(r.equipment_unit_id))?.coverage_type);
-    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
+    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset><div id="report-superheat">${reportSuperheatHtml(r)}</div></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
+}
+
+function reportSuperheatHtml(r) {
+    const unit=data?.units.find(u=>Number(u.id)===Number(r.equipment_unit_id));
+    const saved=current?.receipt?.reports?.find(item=>item.uuid===r.uuid)?.superheat;
+    return superheatSummary(r,t,unit?.superheat_band||[],saved);
+}
+function refreshSuperheat() {
+    const container=document.getElementById('report-superheat');
+    if(container&&report())container.innerHTML=reportSuperheatHtml(report());
 }
 
 function renderField(f, index) {
@@ -364,11 +379,14 @@ function pager(kind, which, page, totalPages) {
 
 async function renderAlarms() {
     lookup=lookup||await read(db,'meta','alarms');
+    if(!lookup&&navigator.onLine){
+        try{lookup=await api('/alarms-data');await write(db,'meta','alarms',lookup);}catch(error){notice(error.message,true);}
+    }
     if(tab!=='alarms'||current)return;
     const total=lookup?lookup.alarms.length+lookup.database.length:0;
     main.innerHTML=`<div class="page-title"><div><h1>${t('الأكواد والبارامترات','Codes & parameters')}</h1><span class="muted">${total} ${t('سجلات محفوظة','saved entries')}</span></div>${button('download-alarms',t('تحديث القائمة','Update list'))}</div><p class="muted">${t('البحث في بيانات التطبيق والمانيوالات المحفوظة؛ لا يتم توليد إجابات.','Search the supplied app data and saved manual text; answers are not generated.')}</p>
     <div class="grid">
-    <div><h3>${t('أكواد الأعطال','Fault codes')}</h3><input id="alarm-search-alarm" class="search" value="${escape(alarmState.alarm.query)}" placeholder="${t('كود إنذار أو كلمة','Alarm code or keyword')}"><div id="alarm-results-alarm" style="margin-top:12px"></div></div>
+    <div><h3>${t('أكواد الأعطال','Fault codes')}</h3><label for="alarm-search-alarm">${t('اكتب وصف المشكلة أو رقم الكود','Describe the problem or enter a code')}</label><input id="alarm-search-alarm" class="search" value="${escape(alarmState.alarm.query)}" placeholder="${t('المشكلة بالعربي أو الكود: ضغط عالي، حساس، ما ببرد','Problem or code: high pressure, sensor, not cooling')}"><div id="alarm-results-alarm" style="margin-top:12px"></div></div>
     <div><h3>${t('باراميترات التحكم','Control parameters')}</h3><input id="alarm-search-parameter" class="search" value="${escape(alarmState.parameter.query)}" placeholder="${t('رقم بارامتر أو كلمة','Parameter number or keyword')}"><div id="alarm-results-parameter" style="margin-top:12px"></div></div>
     </div>`;
     renderAlarmResults('alarm'); renderAlarmResults('parameter');
@@ -379,12 +397,12 @@ function renderAlarmResults(kind) {
     if (!container) return;
     const query=state.query.trim();
     if (query.length<2) { container.innerHTML=''; return; }
-    const needle=query.toLowerCase(), key=needle.replace(/[^a-z0-9]/g,'');
-    const matches=alarmRows(kind).filter(row=>(key&&String(row.key).toLowerCase()===key)||Object.values(row).some(v=>String(v||'').toLowerCase().includes(needle)));
+    const needle=query;
+    const matches=searchAlarms(alarmRows(kind),query);
     const totalPages=Math.max(1,Math.ceil(matches.length/ALARM_PAGE_SIZE));
     state.page=Math.min(state.page,totalPages);
     const pageRows=matches.slice((state.page-1)*ALARM_PAGE_SIZE,state.page*ALARM_PAGE_SIZE);
-    container.innerHTML=(pageRows.map(alarmCard).join('')||`<p class="empty">${t('لا توجد نتيجة في البيانات المحفوظة. افتح المانيوال وابحث داخله.','No match in saved data. Open the manual and search within it.')}</p>`)
+    container.innerHTML=`<p class="muted">${matches.length} ${t('نتيجة','results')}</p>`+(pageRows.map(alarmCard).join('')||`<p class="empty">${t('لا توجد نتيجة في البيانات المحفوظة. افتح المانيوال وابحث داخله.','No match in saved data. Open the manual and search within it.')}</p>`)
         +pager(kind,'page',state.page,totalPages)+`<div id="alarm-pdf-${kind}" style="margin-top:14px"></div>`;
     renderAlarmPdfMatches(kind,needle);
 }
@@ -393,8 +411,8 @@ async function renderAlarmPdfMatches(kind, needle) {
     const state=alarmState[kind], container=document.getElementById('alarm-pdf-'+kind);
     if (!container) return;
     const documents=await all(db,'documents');
-    if (alarmState[kind].query.trim().toLowerCase()!==needle) return;
-    const pages=documents.flatMap(d=>(d.pages||[]).filter(p=>p.text.toLowerCase().includes(needle)).map(p=>({document:d,page:p})));
+    if (alarmState[kind].query.trim()!==needle) return;
+    const pages=documents.flatMap(d=>(d.pages||[]).filter(p=>matchesSearch(p.text,needle)).map(p=>({document:d,page:p})));
     if (!pages.length) { container.innerHTML=''; return; }
     const totalPages=Math.max(1,Math.ceil(pages.length/ALARM_PDF_PAGE_SIZE));
     state.pdfPage=Math.min(state.pdfPage,totalPages);
@@ -439,8 +457,8 @@ function payloadFor(visit) {
         maintenance_request_id:visit.maintenance_request_id||null,kind:visit.kind,check_in_at:visit.check_in_at,finished_at:now(),
         technician_signature:visit.technician_signature,customer_signature:visit.customer_signature,
         reports:visit.reports.map(r=>{
-            const fields=r.fields.map(f=>({id:f.id||null,field_key:f.field_key||null,question:f.question,question_en:f.question_en||null,type:f.type,options:f.options||[],answer:f.answer===''?null:String(f.answer??''),section:f.section||null}));
-            for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:r[key],section:'machine'});
+            const fields=r.fields.filter(f=>!(['brand','capacity','installation_year','temp_unit','pressure_unit','pressure_reference','atmosphere_bar'].includes(f.field_key)&&r[f.field_key])).map(f=>({id:f.id||null,field_key:f.field_key||null,question:f.question,question_en:f.question_en||null,type:f.type,options:f.options||[],answer:f.answer===''?null:String(f.answer??''),section:f.section||null}));
+            for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit'],['pressure_reference','مرجع الضغط','Pressure reference'],['atmosphere_bar','الضغط الجوي (bar مطلق)','Atmospheric pressure (bar absolute)']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:String(r[key]),section:'machine'});
             const materials=(r.materials||[]).filter(m=>m.material_id&&m.quantity!=='').map(m=>({material_id:Number(m.material_id),quantity:String(m.quantity)}));
             return {uuid:r.uuid,existing_report_id:r.existing_report_id||null,base_updated_at:r.base_updated_at||null,template_id:r.template_id||null,equipment_unit_id:r.equipment_unit_id||null,
                 title:r.title,date:r.date,coverage_type:r.coverage_type||null,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials};
@@ -465,7 +483,7 @@ async function finish() {
 
 function printVisit() {
     const popup=window.open('','_blank');if(!popup)return notice(t('اسمح بفتح نافذة الطباعة.','Allow the print window to open.'),true);
-    const html=current.reports.map(r=>`<section><h1>ASEE · ${escape(r.title)}</h1><p>${escape(customerName(current.customer_id))} · ${escape(r.date)} · ${escape(r.model)} · ${escape(r.serial)}</p><table>${r.fields.filter(f=>f.type!=='images').map(f=>`<tr><td>${escape(f.question_en)} / ${escape(f.question)}</td><td>${escape(f.answer)}</td></tr>`).join('')}</table><h3>${t('العمل المنفذ والملاحظات','Work & notes')}</h3><p>${escape(r.solution)}</p><p>${escape(r.notes)}</p>${r.photos.map(p=>`<p><img style="max-width:90%;max-height:450px" src="${escape(p.image)}"><br>${escape(p.caption)}</p>`).join('')}<h3>Signatures / التوقيعات</h3>${['technician','customer'].map(k=>`<div>${escape(current[k+'_signature']?.name)}<br><img style="height:80px" src="${escape(current[k+'_signature']?.image)}"></div>`).join('')}</section>`).join('');
+    const html=current.reports.map(r=>`<section><h1>ASEE · ${escape(r.title)}</h1><p>${escape(customerName(current.customer_id))} · ${escape(r.date)} · ${escape(r.model)} · ${escape(r.serial)}</p><table>${r.fields.filter(f=>f.type!=='images').map(f=>`<tr><td>${escape(f.question_en)} / ${escape(f.question)}</td><td>${escape(f.answer)}</td></tr>`).join('')}</table>${reportSuperheatHtml(r)}<h3>${t('العمل المنفذ والملاحظات','Work & notes')}</h3><p>${escape(r.solution)}</p><p>${escape(r.notes)}</p>${r.photos.map(p=>`<p><img style="max-width:90%;max-height:450px" src="${escape(p.image)}"><br>${escape(p.caption)}</p>`).join('')}<h3>Signatures / التوقيعات</h3>${['technician','customer'].map(k=>`<div>${escape(current[k+'_signature']?.name)}<br><img style="height:80px" src="${escape(current[k+'_signature']?.image)}"></div>`).join('')}</section>`).join('');
     popup.document.write(`<!doctype html><html dir="${locale==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8"><title>ASEE signed report</title><style>body{font:12px Tahoma,Arial;padding:25px;color:#17303b}section{break-after:page}table{border-collapse:collapse;width:100%}td{border:1px solid #ccc;padding:6px}h1{color:#0d766e}p{white-space:pre-wrap}</style></head><body>${html}</body></html>`);popup.document.close();popup.onload=()=>popup.print();
 }
 
@@ -512,10 +530,11 @@ document.addEventListener('click',async event=>{
 
 main.addEventListener('input',event=>{
     const el=event.target;
+    if(el.dataset.calculator)return updateCalculator(main,t,el);
     if(el.id==='report-search')return filterReports(el.value);
     if(el.id==='unit-search')return filterUnits(el.value);
-    if(el.id==='alarm-search-alarm'){alarmState.alarm.query=el.value;alarmState.alarm.page=1;return renderAlarmResults('alarm');}
-    if(el.id==='alarm-search-parameter'){alarmState.parameter.query=el.value;alarmState.parameter.page=1;return renderAlarmResults('parameter');}
+    if(el.id==='alarm-search-alarm'){alarmState.alarm.query=el.value;alarmState.alarm.page=1;alarmState.alarm.pdfPage=1;return renderAlarmResults('alarm');}
+    if(el.id==='alarm-search-parameter'){alarmState.parameter.query=el.value;alarmState.parameter.page=1;alarmState.parameter.pdfPage=1;return renderAlarmResults('parameter');}
     if(el.id==='document-search'){documentQuery=el.value;return filterDocuments();}
     if(!current||locked())return;
     if(el.dataset.key&&el.tagName!=='SELECT')report()[el.dataset.key]=el.value;
@@ -524,10 +543,11 @@ main.addEventListener('input',event=>{
     if(el.dataset.materialName!==undefined){const match=(data.materials||[]).find(m=>m.name===el.value);report().materials[Number(el.dataset.materialName)].material_id=match?match.id:null;}
     if(el.dataset.materialQty!==undefined)report().materials[Number(el.dataset.materialQty)].quantity=el.value;
     if(el.dataset.signatureName&&current[el.dataset.signatureName+'_signature'])current[el.dataset.signatureName+'_signature'].name=el.value;
-    localSave();
+    refreshSuperheat();localSave();
 });
 main.addEventListener('change',async event=>{
     const el=event.target;
+    if(el.dataset.calculator)return updateCalculator(main,t,el);
     if(el.id==='document-type-filter'){documentTypeFilter=el.value;return filterDocuments();}
     if(!current||locked())return;
     const r=report();
@@ -564,7 +584,7 @@ main.addEventListener('change',async event=>{
             if(r.photos.length+el.files.length>12)throw new Error(t('الحد 12 صورة لكل تقرير.','Limit: 12 photos per report.'));
             for(const file of el.files)r.photos.push({image:await photoData(file),caption:''});render();
         }
-        await localSave();
+        refreshSuperheat();await localSave();
     }catch(error){notice(error.message,true);}
 });
 

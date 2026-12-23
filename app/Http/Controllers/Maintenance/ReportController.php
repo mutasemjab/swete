@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Support\MaintenanceFeatures;
 use App\Support\MaintenanceReportPdf;
+use Illuminate\Validation\ValidationException;
 
 class ReportController extends ModuleController
 {
@@ -66,6 +67,7 @@ class ReportController extends ModuleController
         ]);
 
         $template = MaintenanceReportTemplate::with('fields')->findOrFail($validated['template_id']);
+        $this->validateReportCustomer((int) $validated['customer_id'], $validated['equipment_unit_id'] ?? null);
         $this->validateImageAnswers($request, $template->fields);
 
         $report = DB::transaction(function () use ($template, $validated, $request) {
@@ -88,6 +90,7 @@ class ReportController extends ModuleController
 
             if ($definition) $this->snapshotEquipmentForm($request, $report, $definition);
             else $this->snapshotFields($request, $report, $template->fields);
+            $this->snapshotReadingUnits($request, $report);
             $this->syncMaterials($report, $validated['materials'] ?? []);
             return $report;
         });
@@ -139,31 +142,36 @@ class ReportController extends ModuleController
         ]);
 
         $this->validateImageAnswers($request, $maintenanceReport->fields, true);
+        $this->validateReportCustomer((int) $validated['customer_id'], $maintenanceReport->equipment_unit_id, $maintenanceReport->visit?->customer_id);
 
-        $maintenanceReport->update([
-            'coverage_type' => array_key_exists('coverage_type', $validated) ? $validated['coverage_type'] : $maintenanceReport->coverage_type,
-            'customer_id' => $validated['customer_id'],
-            'date'        => $validated['date'],
-            'problem'     => $validated['problem'] ?? null,
-            'solution'    => $validated['solution'] ?? null,
-            'notes'       => $validated['notes'] ?? null,
-        ]);
+        DB::transaction(function () use ($request, $maintenanceReport, $validated) {
+            $maintenanceReport = MaintenanceReport::whereKey($maintenanceReport->id)->lockForUpdate()->firstOrFail();
+            abort_unless($maintenanceReport->canEditContent($request->user()), 403);
+            $maintenanceReport->update([
+                'coverage_type' => array_key_exists('coverage_type', $validated) ? $validated['coverage_type'] : $maintenanceReport->coverage_type,
+                'customer_id' => $validated['customer_id'],
+                'date'        => $validated['date'],
+                'problem'     => $validated['problem'] ?? null,
+                'solution'    => $validated['solution'] ?? null,
+                'notes'       => $validated['notes'] ?? null,
+            ]);
 
-        // The report's OWN fields (its permanent snapshot) — only the answers can change here, never
-        // the question/type/options, which stay frozen from the moment the report was first filled.
-        foreach ($maintenanceReport->fields as $field) {
-            $answer = $field->type === 'images'
-                ? $this->storeImageAnswer($request, "answers.{$field->id}", $field->answer)
-                : $this->normalizeAnswer($field->type, $field->options ?? [], $request->input("answers.{$field->id}"), "answers.{$field->id}");
+            // The report's OWN fields (its permanent snapshot) — only the answers can change here, never
+            // the question/type/options, which stay frozen from the moment the report was first filled.
+            foreach ($maintenanceReport->fields as $field) {
+                $answer = $field->type === 'images'
+                    ? $this->storeImageAnswer($request, "answers.{$field->id}", $field->answer)
+                    : $this->normalizeAnswer($field->type, $field->options ?? [], $request->input("answers.{$field->id}"), "answers.{$field->id}");
 
-            $field->update(['answer' => $answer]);
-        }
+                $field->update(['answer' => $answer]);
+            }
 
-        // Materials-used can only be freely edited before it's been sent for approval — once it has,
-        // changing the lines here would silently invalidate a decision the approvers already made.
-        if ($maintenanceReport->materials_approval_status === 'none') {
-            $this->syncMaterials($maintenanceReport, $validated['materials'] ?? []);
-        }
+            // Materials-used can only be freely edited before it's been sent for approval — once it has,
+            // changing the lines here would silently invalidate a decision the approvers already made.
+            if ($maintenanceReport->materials_approval_status === 'none') {
+                $this->syncMaterials($maintenanceReport, $validated['materials'] ?? []);
+            }
+        });
 
         return redirect()->route('maintenance-reports.show', [$maintenanceReport, 'back' => $request->input('back')])
             ->with('success', __('maintenance.report_updated'));
@@ -177,6 +185,14 @@ class ReportController extends ModuleController
 
         return redirect()->route('maintenance-reports.index')
             ->with('success', __('maintenance.report_deleted'));
+    }
+
+    private function validateReportCustomer(int $customerId, ?int $unitId, ?int $visitCustomerId = null): void
+    {
+        if (($unitId && ! EquipmentUnit::whereKey($unitId)->where('customer_id', $customerId)->exists())
+            || ($visitCustomerId && $visitCustomerId !== $customerId)) {
+            throw ValidationException::withMessages(['customer_id' => __('maintenance.report_customer_equipment_mismatch')]);
+        }
     }
 
     /** Approve/reject this report's materials-used list, as the current user, if they have a still-pending decision row. */

@@ -30,7 +30,7 @@ class MaintenanceEquipmentFormsTest extends TestCase
         $this->artisan('migrate',['--database'=>'sqlite','--force'=>true])->assertExitCode(0);
         Storage::fake('local');Storage::fake('maintenance_private');
         $user=User::factory()->create(['status'=>true]);
-        foreach(['maintenance.view','maintenance.report_templates.create','maintenance.report_templates.edit','maintenance.reports.create'] as $permission) {
+        foreach(['maintenance.view','maintenance.report_templates.create','maintenance.report_templates.edit','maintenance.reports.create','maintenance.reports.edit'] as $permission) {
             $user->givePermissionTo(Permission::firstOrCreate(['name'=>$permission,'guard_name'=>'web']));
         }
         $this->actingAs($user);
@@ -43,6 +43,47 @@ class MaintenanceEquipmentFormsTest extends TestCase
         return ['form_mode'=>'equipment','equipment_category_id'=>$this->category->id,'machine_type'=>$type,
             'name'=>'Equipment checklist','name_en'=>'Equipment checklist','status'=>true,
             'definition'=>json_encode(['rows'=>$rows ?? MaintenanceFormCatalog::defaults($type),'materials'=>null])];
+    }
+
+    public function test_office_reading_units_and_vrf_suction_temperature_are_saved_and_calculated(): void
+    {
+        $this->post(route('report-templates.store'), $this->payload('vrf'))->assertRedirect();
+        $this->post(route('maintenance-reports.store'), [
+            'template_id' => MaintenanceReportTemplate::first()->id, 'customer_id' => $this->customer->id, 'date' => '2026-12-23',
+            'form_answers' => ['refrigerant' => 'R134a', 'low_pressure' => '2.92803', 'suction_temp' => '50'],
+            'reading_units' => ['temp_unit' => 'F', 'pressure_unit' => 'bar', 'pressure_reference' => 'absolute', 'atmosphere_bar' => '1.01325'],
+        ])->assertSessionHasNoErrors();
+        $report = MaintenanceReport::firstOrFail();
+        $this->assertSame('F', $report->fields()->where('field_key', 'temp_unit')->value('answer'));
+        $this->get(route('maintenance-reports.show', $report))->assertOk()->assertSee('10 K');
+    }
+
+    public function test_invalid_office_update_rolls_back_header_and_all_readings(): void
+    {
+        $this->post(route('report-templates.store'), $this->payload('vrf'));
+        $this->post(route('maintenance-reports.store'), ['template_id' => MaintenanceReportTemplate::first()->id,
+            'customer_id' => $this->customer->id, 'date' => '2026-12-23', 'solution' => 'Original',
+            'form_answers' => ['low_pressure' => '4', 'suction_temp' => '12']])->assertSessionHasNoErrors();
+        $report = MaintenanceReport::firstOrFail();
+        $before = $report->fields->pluck('answer', 'id')->all();
+        $answers = $before;
+        $answers[$report->fields->firstWhere('field_key', 'suction_temp')->id] = 'invalid';
+        $this->put(route('maintenance-reports.update', $report), ['customer_id' => $this->customer->id,
+            'date' => '2026-12-23', 'solution' => 'Should roll back', 'answers' => $answers])->assertSessionHasErrors();
+        $this->assertSame('Original', $report->fresh()->solution);
+        $this->assertSame($before, $report->fresh()->fields->pluck('answer', 'id')->all());
+    }
+
+    public function test_office_rejects_equipment_of_a_different_customer(): void
+    {
+        $this->post(route('report-templates.store'), $this->payload('vrf'));
+        $other = Customer::create(['name' => 'Other customer', 'code' => 'OTHER-CUSTOMER']);
+        $maker = \App\Models\EquipmentManufacturer::create(['name' => 'Test']);
+        $model = \App\Models\EquipmentModel::create(['equipment_manufacturer_id' => $maker->id, 'equipment_category_id' => $this->category->id, 'model_number' => 'TEST']);
+        $unit = EquipmentUnit::create(['customer_id' => $other->id, 'equipment_category_id' => $this->category->id, 'equipment_model_id' => $model->id, 'name' => 'Other unit', 'status' => 'operational']);
+        $this->post(route('maintenance-reports.store'), ['template_id' => MaintenanceReportTemplate::first()->id,
+            'customer_id' => $this->customer->id, 'equipment_unit_id' => $unit->id, 'date' => '2026-12-23'])->assertSessionHasErrors('customer_id');
+        $this->assertSame(0, MaintenanceReport::count());
     }
 
     public function test_editor_creates_category_form_and_offline_data_inherits_it_for_every_unit(): void

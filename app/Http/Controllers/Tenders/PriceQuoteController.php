@@ -24,6 +24,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PriceQuoteController extends ModuleController
@@ -38,7 +39,7 @@ class PriceQuoteController extends ModuleController
     public function index(Request $request)
     {
         // Archived/old versions don't clutter the main list — see PriceQuote::archiveCurrentVersion().
-        $query = PriceQuote::with(['customer', 'tender', 'assignee', 'invoice'])->where('is_current', true);
+        $query = PriceQuote::with(['customer', 'tender', 'assignee', 'invoice', 'customerVersion', 'acceptedVersion'])->where('is_current', true);
 
         if ($request->filled('customer_id')) {
             $query->where('customer_id', $request->input('customer_id'));
@@ -80,25 +81,28 @@ class PriceQuoteController extends ModuleController
 
         $validated = $this->validated($request);
 
-        $tender = ($validated['tender_id'] ?? null) ? Tender::find($validated['tender_id']) : null;
-        $tenderSequence = $tender
-            ? (int) PriceQuote::where('tender_id', $tender->id)->max('tender_sequence') + 1
-            : null;
+        $priceQuote = DB::transaction(function () use ($request, $validated) {
+            $tender = ($validated['tender_id'] ?? null) ? Tender::find($validated['tender_id']) : null;
+            $tenderSequence = $tender
+                ? (int) PriceQuote::where('tender_id', $tender->id)->max('tender_sequence') + 1
+                : null;
 
-        $priceQuote = PriceQuote::create([
-            ...$validated,
-            'number'          => PriceQuote::nextNumber($tender, $tenderSequence ?? 1),
-            'status'          => 'draft',
-            'tender_sequence' => $tenderSequence,
-            'created_by' => $request->user()->id,
-        ]);
+            $priceQuote = PriceQuote::create([
+                ...$validated,
+                'number'          => PriceQuote::nextNumber($tender, $tenderSequence ?? 1),
+                'status'          => 'draft',
+                'tender_sequence' => $tenderSequence,
+                'created_by' => $request->user()->id,
+            ]);
 
-        $this->syncItems($priceQuote, $validated['items']);
-        $this->syncInstallments($priceQuote, $validated['installments'] ?? []);
+            $this->syncItems($priceQuote, $validated['items']);
+            $this->syncInstallments($priceQuote, $validated['installments'] ?? []);
 
-        if ($request->filled('report_id')) {
-            MaintenanceReport::where('id', $request->input('report_id'))->update(['price_quote_id' => $priceQuote->id]);
-        }
+            if ($request->filled('report_id')) {
+                MaintenanceReport::where('id', $request->input('report_id'))->update(['price_quote_id' => $priceQuote->id]);
+            }
+            return $priceQuote;
+        });
 
         return redirect()->route('price-quotes.show', [$priceQuote, 'back' => $request->input('back')])
             ->with('success', __('tenders.quote_added'));
@@ -108,13 +112,55 @@ class PriceQuoteController extends ModuleController
     {
         $priceQuote->load([
             'customer', 'tender', 'creator', 'branch', 'currency', 'supplyScope', 'deliveryTerm',
-            'items.material', 'items.unit', 'assignee', 'invoice', 'installments', 'versions', 'root',
-            'siblingOptions.currency',
+            'items.material', 'items.unit', 'items.itemCurrency', 'assignee', 'invoice', 'installments', 'versions', 'root',
+            'siblingOptions.currency', 'siblingOptions.acceptedVersion', 'customerVersion', 'acceptedVersion',
         ]);
+
+        $liveQuote = $priceQuote->is_current ? $priceQuote : $priceQuote->root;
+        $liveQuote->loadMissing(['versions', 'customerVersion', 'acceptedVersion']);
 
         $backUrl = BackNavigation::url();
 
-        return $this->moduleView('tenders.price-quotes.show', compact('priceQuote', 'backUrl'));
+        return $this->moduleView('tenders.price-quotes.show', compact('priceQuote', 'liveQuote', 'backUrl'));
+    }
+
+    public function customerSelection(Request $request, PriceQuote $priceQuote)
+    {
+        abort_unless($priceQuote->is_current, 404);
+        $values = $request->validate([
+            'version_number' => ['required', 'string', 'max:255'],
+            'selection' => ['required', 'in:send,accept,clear_accept'],
+        ]);
+        DB::transaction(function () use ($priceQuote, $values) {
+            // Lock the whole option family in a fixed order, including when switching choices.
+            $family = PriceQuote::where('is_current', true)
+                ->where(fn ($q) => $priceQuote->option_group
+                    ? $q->where('option_group', $priceQuote->option_group) : $q->whereKey($priceQuote->id))
+                ->orderBy('id')->lockForUpdate()->get();
+            $live = $family->firstWhere('id', $priceQuote->id);
+            abort_unless($live, 404);
+            $version = PriceQuote::where('number', $values['version_number'])
+                ->where(fn ($q) => $q->whereKey($live->id)->orWhere('root_id', $live->id))->first();
+            if (! $version || (int) $version->customer_id !== (int) $live->customer_id
+                || (int) $version->tender_id !== (int) $live->tender_id) {
+                throw ValidationException::withMessages(['version_number' => __('quotations.invalid_version')]);
+            }
+            if ($values['selection'] === 'send') {
+                $live->update(['customer_version_id' => $version->id]);
+            } else {
+                foreach ($family as $option) {
+                    if ($option->invoice_id || $option->isLocked() || $option->hasPendingVariationOrder()
+                        || ($option->acceptedVersion && ($option->acceptedVersion->isLocked() || $option->acceptedVersion->hasPendingVariationOrder()))) {
+                        throw ValidationException::withMessages(['version_number' => __('quotations.choice_locked')]);
+                    }
+                }
+                foreach ($family as $option) {
+                    $option->update(['accepted_version_id' => $values['selection'] === 'accept' && $option->id === $live->id ? $version->id : null]);
+                }
+            }
+        });
+
+        return redirect()->route('price-quotes.show', $priceQuote)->with('success', __('quotations.selection_saved'));
     }
 
     public function edit(Request $request, PriceQuote $priceQuote)
@@ -156,7 +202,7 @@ class PriceQuoteController extends ModuleController
 
         // The tender picker is now freely editable here too — if it actually changed, this quote's
         // sequence number needs recomputing against its NEW tender (or cleared if detached).
-        if (($validated['tender_id'] ?? null) !== $priceQuote->tender_id) {
+        if ((int) ($validated['tender_id'] ?? null) !== (int) $priceQuote->tender_id) {
             $validated['tender_sequence'] = ($validated['tender_id'] ?? null)
                 ? (int) PriceQuote::where('tender_id', $validated['tender_id'])->max('tender_sequence') + 1
                 : null;
@@ -164,19 +210,26 @@ class PriceQuoteController extends ModuleController
 
         // Freeze the pre-edit state into a new read-only row before touching anything — this also
         // moves the live row (this one, same id) forward onto its next revision number itself.
-        $priceQuote->archiveCurrentVersion();
-
-        $priceQuote->update($validated);
-
-        $this->syncItems($priceQuote, $validated['items']);
-        $this->syncInstallments($priceQuote, $validated['installments'] ?? []);
+        DB::transaction(function () use ($priceQuote, $validated) {
+            $priceQuote = PriceQuote::whereKey($priceQuote->id)->lockForUpdate()->firstOrFail();
+            if (($priceQuote->option_group || $priceQuote->customer_version_id || $priceQuote->accepted_version_id)
+                && ((int) $validated['customer_id'] !== (int) $priceQuote->customer_id
+                    || (int) ($validated['tender_id'] ?? null) !== (int) $priceQuote->tender_id)) {
+                throw ValidationException::withMessages(['customer_id' => __('quotations.customer_locked')]);
+            }
+            abort_unless(! $priceQuote->isLocked(), 403);
+            $priceQuote->archiveCurrentVersion();
+            $priceQuote->update($validated);
+            $this->syncItems($priceQuote, $validated['items']);
+            $this->syncInstallments($priceQuote, $validated['installments'] ?? []);
+        });
 
         return redirect()->route('price-quotes.show', [$priceQuote, 'back' => $request->input('back')])
             ->with('success', __('tenders.quote_updated'));
     }
 
     /**
-     * Standalone, print-optimized 2-page A4 document — deliberately not wrapped in the app shell.
+     * Standalone A4 document with flowing pages and repeated item headers — deliberately not wrapped in the app shell.
      * `?lang=ar|en` prints in that language regardless of the viewer's own session locale (scoped
      * to this one request/render only — never persisted, never affects anything else).
      */
@@ -188,7 +241,7 @@ class PriceQuoteController extends ModuleController
 
         $priceQuote->load([
             'branch', 'currency', 'customer', 'tender', 'supplyScope', 'deliveryTerm',
-            'items.material', 'items.unit', 'installments',
+            'items.material', 'items.unit', 'items.itemCurrency', 'installments', 'root',
         ]);
 
         return view('tenders.price-quotes.print', compact('priceQuote'));
@@ -218,60 +271,69 @@ class PriceQuoteController extends ModuleController
         abort_unless($priceQuote->is_current, 404);
         abort_unless($priceQuote->assigned_to === $request->user()->id, 403, __('tenders.quote_convert_unauthorized'));
 
-        if ($priceQuote->invoice_id) {
-            return back()->with('error', __('tenders.quote_already_converted'));
-        }
-
-        $priceQuote->load('items.material');
-
-        $type = InvoiceType::where('party_type', 'customer')->where('status', true)->first();
-
-        if (! $type) {
-            return back()->with('error', __('tenders.quote_no_invoice_type'));
-        }
-
-        $invoice = Invoice::create([
-            'invoice_type_id' => $type->id,
-            'party_type'      => 'customer',
-            'party_id'        => $priceQuote->customer_id,
-            'number'          => Invoice::nextNumber($type),
-            'date'            => now()->toDateString(),
-            'currency_id'     => $priceQuote->currency_id,
-            'notes'           => __('tenders.quote_convert_invoice_note', ['number' => $priceQuote->number]),
-            'status'          => 'draft',
-            'created_by'      => $request->user()->id,
-        ]);
-
-        foreach ($priceQuote->items as $item) {
-            $description = $item->material?->localized_name ?? '';
-
-            if ($item->notes) {
-                $description .= ' (' . implode(', ', $item->notes) . ')';
+        return DB::transaction(function () use ($request, $priceQuote) {
+            $priceQuote = PriceQuote::whereKey($priceQuote->id)->lockForUpdate()->firstOrFail();
+            if ($priceQuote->invoice_id) {
+                return back()->with('error', __('tenders.quote_already_converted'));
             }
 
-            $invoice->items()->create([
-                'description' => $description,
-                'quantity'    => $item->quantity,
-                'unit_price'  => $item->unit_price,
-                'total'       => $item->quantity * $item->unit_price,
+            $source = $priceQuote->conversionVersion()->load(['items.material', 'items.itemCurrency', 'currency']);
+
+            $type = InvoiceType::where('party_type', 'customer')->where('status', true)->first();
+
+            if (! $type) {
+                return back()->with('error', __('tenders.quote_no_invoice_type'));
+            }
+
+            $invoice = Invoice::create([
+                'invoice_type_id' => $type->id,
+                'party_type'      => 'customer',
+                'party_id'        => $source->customer_id,
+                'number'          => Invoice::nextNumber($type),
+                'date'            => now()->toDateString(),
+                'currency_id'     => $source->currency_id,
+                'notes'           => __('tenders.quote_convert_invoice_note', ['number' => $source->number]),
+                'status'          => 'draft',
+                'created_by'      => $request->user()->id,
             ]);
-        }
 
-        if ($priceQuote->discount_amount > 0) {
-            $invoice->items()->create([
-                'description' => __('tenders.quote_discount'),
-                'quantity'    => 1,
-                'unit_price'  => -$priceQuote->discount_amount,
-                'total'       => -$priceQuote->discount_amount,
-            ]);
-        }
+            foreach ($source->items as $item) {
+                $description = $item->material?->localized_name ?? '';
 
-        $invoice->recalculateTotals();
+                if ($item->notes) {
+                    $description .= ' (' . implode(', ', $item->notes) . ')';
+                }
 
-        $priceQuote->update(['invoice_id' => $invoice->id]);
+                $invoice->items()->create([
+                    'description' => $description,
+                    'quantity'    => $item->quantity,
+                    'unit_price'  => round($source->convertedUnitPrice($item), 3),
+                    'total'       => round($item->quantity * round($source->convertedUnitPrice($item), 3), 3),
+                ]);
+            }
 
-        return redirect()->route('accounting.invoices.show', $invoice)
-            ->with('success', __('tenders.quote_converted'));
+            if ($source->discount_amount > 0) {
+                $invoice->items()->create([
+                    'description' => __('tenders.quote_discount'),
+                    'quantity'    => 1,
+                    'unit_price'  => -$source->discount_amount,
+                    'total'       => -$source->discount_amount,
+                ]);
+            }
+
+            $invoice->recalculateTotals();
+            $rounding = round((float) $source->total - (float) $invoice->total, 3);
+            if ($rounding != 0) {
+                $invoice->items()->create(['description' => __('quotations.rounding_adjustment'), 'quantity' => 1, 'unit_price' => $rounding, 'total' => $rounding]);
+                $invoice->unsetRelation('items');
+                $invoice->recalculateTotals();
+            }
+
+            $priceQuote->update(['invoice_id' => $invoice->id]);
+
+            return redirect()->route('accounting.invoices.show', $invoice)
+                ->with('success', __('tenders.quote_converted'));
+        });
     }
 
     /**
@@ -285,41 +347,44 @@ class PriceQuoteController extends ModuleController
     {
         abort_unless($priceQuote->is_current, 404);
 
-        if (! $priceQuote->option_group) {
-            $priceQuote->update(['option_group' => (string) \Illuminate\Support\Str::uuid()]);
-        }
+        return DB::transaction(function () use ($request, $priceQuote) {
+            $priceQuote = PriceQuote::whereKey($priceQuote->id)->lockForUpdate()->firstOrFail();
+            if (! $priceQuote->option_group) {
+                $priceQuote->update(['option_group' => (string) \Illuminate\Support\Str::uuid()]);
+            }
 
-        $tenderSequence = $priceQuote->tender_id
-            ? (int) PriceQuote::where('tender_id', $priceQuote->tender_id)->max('tender_sequence') + 1
-            : null;
+            $tenderSequence = $priceQuote->tender_id
+                ? (int) PriceQuote::where('tender_id', $priceQuote->tender_id)->max('tender_sequence') + 1
+                : null;
 
-        $option = PriceQuote::create([
-            ...$priceQuote->only([
-                'tender_id', 'type', 'option_group', 'customer_id', 'date', 'branch_id', 'currency_id',
-                'validity_weeks', 'supply_scope_id', 'delivery_term_id', 'winching_included',
-                'sales_tax_included', 'customs_fees_included', 'include_boiler_note',
-                'additional_terms', 'notes', 'discount_type', 'discount_value', 'discount_amount',
-            ]),
-            'number'          => PriceQuote::nextNumber($priceQuote->tender, $tenderSequence ?? 1),
-            'status'          => 'draft',
-            'tender_sequence' => $tenderSequence,
-            'created_by'      => $request->user()->id,
-        ]);
+            $option = PriceQuote::create([
+                ...$priceQuote->only([
+                    'tender_id', 'type', 'option_group', 'customer_id', 'date', 'branch_id', 'currency_id',
+                    'validity_weeks', 'supply_scope_id', 'delivery_term_id', 'winching_included',
+                    'sales_tax_included', 'customs_fees_included', 'include_boiler_note',
+                    'additional_terms', 'notes', 'discount_type', 'discount_value', 'discount_amount', 'currency_rate',
+                ]),
+                'number'          => PriceQuote::nextNumber($priceQuote->tender, $tenderSequence ?? 1),
+                'status'          => 'draft',
+                'tender_sequence' => $tenderSequence,
+                'created_by'      => $request->user()->id,
+            ]);
 
-        foreach ($priceQuote->items as $item) {
-            $option->items()->create($item->only([
-                'material_id', 'unit_id', 'item_currency_id', 'item_currency_rate', 'quantity', 'unit_price', 'total', 'notes',
-            ]));
-        }
+            foreach ($priceQuote->items as $item) {
+                $option->items()->create($item->only([
+                    'material_id', 'unit_id', 'item_currency_id', 'item_currency_rate', 'quantity', 'unit_price', 'total', 'notes',
+                ]));
+            }
 
-        foreach ($priceQuote->installments as $installment) {
-            $option->installments()->create($installment->only(['description', 'percentage', 'sort_order']));
-        }
+            foreach ($priceQuote->installments as $installment) {
+                $option->installments()->create($installment->only(['description', 'percentage', 'sort_order']));
+            }
 
-        $option->recalculateTotals();
+            $option->recalculateTotals();
 
-        return redirect()->route('price-quotes.edit', $option)
-            ->with('success', __('tenders.quote_option_added'));
+            return redirect()->route('price-quotes.edit', $option)
+                ->with('success', __('tenders.quote_option_added'));
+        });
     }
 
     private function formOptions(): array
@@ -452,7 +517,7 @@ class PriceQuoteController extends ModuleController
             'items.*.material_id'            => ['required', 'exists:materials,id'],
             'items.*.unit_id'                => ['required', 'exists:units,id'],
             'items.*.item_currency_id'       => ['nullable', 'exists:currencies,id'],
-            'items.*.item_currency_rate'     => ['nullable', 'numeric', 'min:0'],
+            'items.*.item_currency_rate'     => ['nullable', 'numeric', 'gt:0'],
             'items.*.quantity'               => ['required', 'numeric', 'min:0.001'],
             'items.*.unit_price'             => ['required', 'numeric', 'min:0'],
             'items.*.notes'                  => ['nullable', 'array'],
@@ -467,19 +532,33 @@ class PriceQuoteController extends ModuleController
         $validated['discount_value'] = (float) ($validated['discount_value'] ?? 0);
 
         $quoteCurrencyRate = (float) (Currency::find($validated['currency_id'])?->exchange_rate ?? 1);
+        if ($quoteCurrencyRate <= 0) {
+            throw ValidationException::withMessages(['currency_id' => __('quotations.invalid_currency_rate')]);
+        }
+        $validated['currency_rate'] = $quoteCurrencyRate;
+        foreach ($validated['items'] as &$item) {
+            $item['item_currency_id'] = $item['item_currency_id'] ?? null;
+            $item['item_currency_rate'] = $item['item_currency_id']
+                ? ($item['item_currency_rate'] ?? (float) Currency::find($item['item_currency_id'])->exchange_rate) : null;
+            if ($item['item_currency_id'] && $item['item_currency_rate'] <= 0) {
+                throw ValidationException::withMessages(['items' => __('quotations.invalid_currency_rate')]);
+            }
+        }
+        unset($item);
 
-        $subtotal = collect($validated['items'])->sum(function ($item) use ($quoteCurrencyRate) {
+        $quoteCurrencyId = (int) $validated['currency_id'];
+        $subtotal = collect($validated['items'])->sum(function ($item) use ($quoteCurrencyRate, $quoteCurrencyId) {
             $lineAmount = (float) $item['quantity'] * (float) $item['unit_price'];
 
-            if (empty($item['item_currency_id'])) {
-                return $lineAmount;
+            if (empty($item['item_currency_id']) || (int) $item['item_currency_id'] === $quoteCurrencyId) {
+                return round($lineAmount, 3);
             }
 
             $itemRate = (float) ($item['item_currency_rate']
                 ?? Currency::find($item['item_currency_id'])?->exchange_rate
                 ?? 1);
 
-            return $quoteCurrencyRate > 0 ? $lineAmount * $itemRate / $quoteCurrencyRate : $lineAmount;
+            return round($lineAmount * $itemRate / $quoteCurrencyRate, 3);
         });
 
         if ($validated['discount_type'] === 'amount' && $validated['discount_value'] > $subtotal) {

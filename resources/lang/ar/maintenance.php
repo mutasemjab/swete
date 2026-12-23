@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'report_customer_equipment_mismatch' => 'العميل يجب أن يطابق عميل الجهاز والزيارة المرتبطين بالتقرير.',
     'coverage_type' => 'تغطية الجهاز',
     'coverage_warranty' => 'تحت الكفالة',
     'coverage_contract' => 'عقد صيانة',

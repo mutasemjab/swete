@@ -1,5 +1,9 @@
 # Projects and maintenance follow-up
 
+The 23 December quotation selections, print redesign, general superheat calculator,
+Arabic technician search and verification details are documented in
+[Quotations and maintenance verification](quotations-maintenance-verification.md).
+
 Apply `php artisan migrate` when deploying this change. The additive migration preserves existing
 single visit classifications by copying them to the new classification pivot table.
 

@@ -95,7 +95,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach($priceQuotes as $quote)
-                    <tr class="hover:bg-slate-50/50 transition-colors">
+                    <tr class="{{ $quote->accepted_version_id ? 'bg-emerald-50' : 'hover:bg-slate-50/50' }} transition-colors">
                         <td class="px-5 py-4">
                             @if(! $quote->invoice_id)
                                 <input type="checkbox" value="{{ $quote->id }}" x-model.number="selected" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
@@ -103,6 +103,8 @@
                         </td>
                         <td class="px-5 py-4">
                             <a href="{{ route('price-quotes.show', $quote) }}" class="font-mono font-bold text-slate-700 hover:text-indigo-600 transition-colors">{{ $quote->number }}</a>
+                            @if($quote->acceptedVersion)<div class="mt-1"><span class="badge bg-emerald-100 text-emerald-800">✓ {{ __('quotations.accepted_option') }} · {{ $quote->acceptedVersion->number }}</span></div>@endif
+                            @if($quote->customerVersion)<div class="text-xs text-indigo-700 mt-1">{{ __('quotations.prepared_version') }}: {{ $quote->customerVersion->number }}</div>@endif
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $quote->customer?->localized_name }}</td>
                         <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">
@@ -113,7 +115,7 @@
                             @endif
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $quote->date->format('Y-m-d') }}</td>
-                        <td class="px-5 py-4 font-bold text-slate-800">{{ number_format($quote->total, 3) }}</td>
+                        <td class="px-5 py-4 font-bold text-slate-800">{{ number_format(($quote->acceptedVersion ?? $quote)->total, 3) }}</td>
                         <td class="px-5 py-4">
                             @if($quote->invoice_id)
                                 <span class="badge bg-emerald-100 text-emerald-700">{{ __('tenders.quote_status_invoiced') }}</span>

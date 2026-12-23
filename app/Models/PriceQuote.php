@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Illuminate\Validation\ValidationException;
 
 class PriceQuote extends Model
 {
@@ -44,6 +45,9 @@ class PriceQuote extends Model
         'is_current',
         'version',
         'root_id',
+        'customer_version_id',
+        'accepted_version_id',
+        'currency_rate',
     ];
 
     protected $casts = [
@@ -57,6 +61,7 @@ class PriceQuote extends Model
         'customs_fees_included' => 'boolean',
         'include_boiler_note'   => 'boolean',
         'is_current'            => 'boolean',
+        'currency_rate'         => 'decimal:8',
     ];
 
     public function tender(): BelongsTo
@@ -124,6 +129,40 @@ class PriceQuote extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(self::class, 'root_id')->orderByDesc('version');
+    }
+
+    public function customerVersion(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'customer_version_id');
+    }
+
+    public function acceptedVersion(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'accepted_version_id');
+    }
+
+    /** Conversions follow the customer's exact accepted revision, including archived revisions. */
+    public function conversionVersion(): self
+    {
+        $live = $this->is_current ? $this : $this->root;
+        if ($live?->option_group && ! $live->accepted_version_id
+            && static::where('option_group', $live->option_group)->where('is_current', true)->whereNotNull('accepted_version_id')->exists()) {
+            throw ValidationException::withMessages(['version_id' => __('quotations.convert_selected_option')]);
+        }
+        return $live?->acceptedVersion ?? $this;
+    }
+
+    /** Price per unit expressed in this revision's quote currency. */
+    public function convertedUnitPrice(PriceQuoteItem $item): float
+    {
+        if (! $item->item_currency_id || $item->item_currency_id === $this->currency_id) {
+            return (float) $item->unit_price;
+        }
+
+        $quoteRate = (float) ($this->currency_rate ?? $this->currency?->exchange_rate ?? 1);
+        $itemRate = (float) ($item->item_currency_rate ?? $item->itemCurrency?->exchange_rate ?? 1);
+
+        return $quoteRate > 0 ? (float) $item->unit_price * $itemRate / $quoteRate : (float) $item->unit_price;
     }
 
     /**
@@ -196,7 +235,7 @@ class PriceQuote extends Model
             $base = $matches[1] ?? sprintf('%05d', $tender->id);
             $suffix = $tenderSequence > 1 ? '-' . $tenderSequence : '';
 
-            return sprintf('PQ-%s-%s%s-R0', $year, $base, $suffix);
+            return static::availableNumber(sprintf('PQ-%s-%s%s', $year, $base, $suffix));
         }
 
         // Scoped to OTHER standalone quotes only — a tender-linked quote never uses this counter
@@ -204,26 +243,26 @@ class PriceQuote extends Model
         // just make the standalone sequence skip numbers for no visible reason.
         $count = static::whereYear('created_at', $year)->whereNull('tender_id')->whereNull('root_id')->count() + 1;
 
-        return sprintf('PQ-%s-%05d-R0', $year, $count);
+        return static::availableNumber(sprintf('PQ-%s-%05d', $year, $count));
+    }
+
+    private static function availableNumber(string $base): string
+    {
+        $candidate = $base;
+        $collision = 0;
+        // Tender and standalone counters can share the same digits. Do not reuse any revision chain.
+        while (static::where('number', 'like', $candidate.'-R%')->exists()) {
+            $candidate = $base.'-Q'.++$collision;
+        }
+        return $candidate.'-R0';
     }
 
     public function recalculateTotals(): void
     {
         $this->loadMissing('currency');
-        $quoteCurrencyRate = (float) ($this->currency?->exchange_rate ?? 1);
-
-        // Each item may carry its own currency; convert every line to the quote's currency before summing.
-        $subtotal = $this->items()->with('itemCurrency')->get()->sum(function ($item) use ($quoteCurrencyRate) {
-            $lineAmount = (float) $item->quantity * (float) $item->unit_price;
-
-            if (! $item->item_currency_id) {
-                return $lineAmount;
-            }
-
-            $itemRate = (float) ($item->item_currency_rate ?? $item->itemCurrency?->exchange_rate ?? 1);
-
-            return $quoteCurrencyRate > 0 ? $lineAmount * $itemRate / $quoteCurrencyRate : $lineAmount;
-        });
+        $subtotal = $this->items()->with('itemCurrency')->get()->sum(
+            fn ($item) => round((float) $item->quantity * $this->convertedUnitPrice($item), 3)
+        );
 
         $discount = static::resolveDiscount($subtotal, $this->discount_type, (float) $this->discount_value);
 
@@ -263,7 +302,7 @@ class PriceQuote extends Model
             'version' => $oldVersion + 1,
         ]);
 
-        $archive = $this->replicate(['root_id']);
+        $archive = $this->replicate(['root_id', 'customer_version_id', 'accepted_version_id']);
         $archive->number     = $oldNumber;
         $archive->is_current = false;
         $archive->version    = $oldVersion;
@@ -276,6 +315,13 @@ class PriceQuote extends Model
 
         foreach ($this->installments as $installment) {
             $archive->installments()->create($installment->toArray());
+        }
+
+        // A choice identifies the actual revision, even when the live row is edited again.
+        foreach (['customer_version_id', 'accepted_version_id'] as $column) {
+            if ((int) $this->{$column} === (int) $this->id) {
+                $this->update([$column => $archive->id]);
+            }
         }
 
         return $archive;

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'report_customer_equipment_mismatch' => 'The customer must match the report’s equipment and visit customer.',
     'coverage_type' => 'Equipment coverage',
     'coverage_warranty' => 'Under warranty',
     'coverage_contract' => 'Maintenance contract',

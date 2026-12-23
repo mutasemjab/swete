@@ -121,6 +121,7 @@
         </div>
     </div>
 
+    @include('maintenance.reports._reading-units')
     <template x-if="selectedTemplate">
         <div class="card mb-5">
             <div class="card-header">

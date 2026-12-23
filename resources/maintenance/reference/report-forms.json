@@ -3071,6 +3071,17 @@
           "custom": false
         },
         {
+          "key": "suction_temp",
+          "label_en": "Suction Line Temperature",
+          "label_ar": "حرارة خط السحب",
+          "input_type": "temperature",
+          "options": [],
+          "section": "checklist",
+          "unit": null,
+          "hidden": false,
+          "custom": false
+        },
+        {
           "key": "refrigerant",
           "label_en": "Refrigerant Type",
           "label_ar": "نوع الفريون",

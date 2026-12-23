@@ -186,7 +186,7 @@ return [
     'superheat_band_override'      => 'Superheat Band Override (optional)',
     'superheat_low'                => 'Low',
     'superheat_high'               => 'High',
-    'superheat_band_hint'          => 'Overrides the default (4-12K) for this item only. Leave empty to use the default.',
+    'superheat_band_hint' => 'Use equipment manufacturer limits for its operating conditions. Unit limits override model limits; if both are empty the reading has no normal/high/low classification.',
     'superheat_calculator'         => 'Superheat Calculator',
     'superheat_calculator_subtitle' => 'Superheat = suction temperature − saturation temperature at suction pressure',
     'superheat_refrigerant'        => 'Refrigerant',
@@ -204,7 +204,7 @@ return [
     'superheat_no_refrigerants_hint' => 'Add pressure/temperature points from a real manufacturer chart first — the system never invents these numbers',
     'pt_points_manage'             => 'Manage P-T Chart',
     'pt_points_list'               => 'Refrigerant Pressure/Temperature Chart',
-    'pt_points_subtitle'           => 'Real points from the manufacturer\'s chart — never invented here',
+    'pt_points_subtitle' => 'Saved manufacturer reference data. The maintenance calculator uses independent standard saturation tables.',
     'pt_points_all_refrigerants'   => 'All Refrigerants',
     'pt_point_refrigerant'         => 'Refrigerant',
     'pt_point_temperature'         => 'Temperature',
@@ -214,7 +214,7 @@ return [
     'pt_point_added'               => 'Point added successfully',
     'pt_point_deleted'             => 'Point deleted successfully',
     'pt_points_none'               => 'No points yet',
-    'pt_points_none_hint'          => 'Add real pressure/temperature points from the manufacturer\'s manual to enable the Superheat calculator for this refrigerant',
+    'pt_points_none_hint' => 'Store manufacturer points here for reference. The maintenance calculator works for supported refrigerants without manual points.',
 
     // ── Control systems + Alarm Lookup ──────────────────────────────────────
     'section_alarms'          => 'Alarm Codes',

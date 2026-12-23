@@ -29,14 +29,25 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.locator('[data-action=new]').waitFor();
         await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
         await page.waitForFunction(async()=>{const keys=await caches.keys();return keys.some(key=>key.includes('-shell-'));});
+        await page.locator('[data-tab=superheat]').click();
+        await page.locator('#sh-refrigerant').selectOption('R-134a');
+        await page.locator('#sh-temperature').fill('10');
+        await page.locator('#sh-pressure').fill('2.92803');
+        await page.locator('#sh-reference').selectOption('absolute');
+        await page.locator('#calculator-result').getByText('10 K', {exact:true}).waitFor();
+        await page.locator('[data-tab=alarms]').click();
+        await page.locator('#alarm-search-alarm').fill('ضغط عالي');
+        await page.locator('#alarm-results-alarm article').first().waitFor();
+        await page.locator('#alarm-search-alarm').fill('حساس');
+        await page.locator('#alarm-results-alarm article').first().waitFor();
+        console.log('Calculator and Arabic lookup passed');
         await page.locator('[data-tab=documents]').click();
-        const manualText = page.waitForResponse(response=>response.url().endsWith('/documents/1/text') && response.ok());
-        await page.locator('[data-action=download-document]').click();
-        await manualText;
+        await Promise.all([page.waitForResponse(response=>response.url().endsWith('/documents/1/text') && response.ok()), page.locator('[data-action=open-manual]').click()]);
         await page.waitForFunction(async()=>{
             const saved=await new Promise(resolve=>{const db=indexedDB.open('asee-technician-1');db.onsuccess=()=>{const request=db.result.transaction('documents').objectStore('documents').get(1);request.onsuccess=()=>{resolve(request.result);db.result.close();};};});
             return !!saved?.pages?.some(page=>page.text.includes('P123'));
         });
+        console.log('Manual downloaded and indexed');
         await page.locator('[data-tab=visits]').click();
         await page.locator('[data-action=new]').click();
         await page.locator('[data-visit=customer_id]').selectOption('1');
@@ -46,6 +57,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.locator('[data-action=step][data-id="3"]').first().click();
         await page.locator('[data-field]').first().selectOption({label:'Three Phase (3Ph)'});
         // Go offline, enter work and a photo, reload the whole page, then sign and queue.
+        console.log('Visit created; testing offline');
         await context.setOffline(true);
         await page.locator('[data-action=step][data-id="4"]').first().click();
         await page.locator('[data-key=solution]').fill('Offline work survives a full reload');
@@ -59,25 +71,26 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.equal(await page.locator('[data-key=solution]').inputValue(),'Offline work survives a full reload');
         await page.locator('[data-action=step][data-id="8"]').first().click();assert.equal(await page.locator('.photo-grid img').count(),1);
         await page.locator('[data-tab=alarms]').click();
-        await page.locator('#alarm-search').fill('P123');
-        await page.locator('#alarm-results').getByText('Browser test controller parameter', {exact:false}).waitFor();
+        await page.locator('#alarm-search-parameter').fill('P123');
+        await page.locator('#alarm-results-parameter').getByText('Browser test controller parameter', {exact:false}).waitFor();
         await page.locator('[data-tab=visits]').click();await page.locator('[data-action=open]').first().click();
         await page.locator('[data-action=sign]').click();
         await page.locator('[data-signature-name=customer]').fill('Test customer');
         for(const key of ['technician','customer']){
-            const canvas=page.locator(`[data-signature=${key}]`);await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();
+            const canvas=page.locator(`[data-signature=${key}]`);await canvas.evaluate(element=>element.scrollIntoView({block:'center'}));const box=await canvas.boundingBox();
             await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();await page.mouse.move(box.x+150,box.y+90,{steps:12});await page.mouse.up();
         }
         page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=sign]').click();
         await page.locator('[data-action=print]').waitFor();
+        console.log('Offline signatures queued; reconnecting');
         await context.setOffline(false);
-        await page.locator('[data-action=sync]').click();
+        // Reconnection automatically syncs; the manual button can disappear before a click.
         await page.locator('a[href*="signed-pdf"]').waitFor({timeout:120000});
         await page.screenshot({path:path.join(temp,'technician-signed.png'),fullPage:true});
         await page.locator('[data-action=back]').click();
         await page.screenshot({path:path.join(temp,'technician-home.png'),fullPage:true});
         assert.deepEqual(errors,[]);
-        console.log(JSON.stringify({ok:true,checks:['offline reload','local form persistence','photo persistence','offline manual parameter lookup','pointer signatures','queued submission','online sync','signed PDF link'],artifacts:temp}));
+        console.log(JSON.stringify({ok:true,checks:['offline reload','local form persistence','photo persistence','offline manual parameter lookup','pointer signatures','queued submission','online sync','signed PDF link','Arabic symptom lookup','general superheat calculator'],artifacts:temp}));
     } catch(error){
         console.error(serverErrors.slice(-1500));console.error(errors,networkFailures);
         if(page){console.error((await page.locator('body').innerText()).slice(0,1500));await page.screenshot({path:path.join(temp,'failure.png'),fullPage:true});}

@@ -66,7 +66,7 @@ use App\Http\Controllers\Equipment\EquipmentSubtypeController;
 use App\Http\Controllers\Equipment\EquipmentManufacturerController;
 use App\Http\Controllers\Equipment\EquipmentModelController;
 use App\Http\Controllers\Equipment\EquipmentUnitController;
-use App\Http\Controllers\Equipment\SuperheatController;
+use App\Http\Controllers\Maintenance\SuperheatController;
 use App\Http\Controllers\Equipment\RefrigerantPtPointController;
 use App\Http\Controllers\Equipment\ControlSystemController;
 use App\Http\Controllers\Equipment\AlarmCodeController;
@@ -390,6 +390,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::post('price-quotes/assign', [PriceQuoteController::class, 'assign'])->name('price-quotes.assign')->middleware('permission:quotations.price_quotes.assign|tenders.price_quotes.assign');
     Route::post('price-quotes/{priceQuote}/convert-to-invoice', [PriceQuoteController::class, 'convertToInvoice'])->name('price-quotes.convert-to-invoice')->middleware('permission:quotations.price_quotes.convert_to_invoice|tenders.price_quotes.convert_to_invoice');
     Route::post('price-quotes/{priceQuote}/add-option', [PriceQuoteController::class, 'addOption'])->name('price-quotes.add-option')->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
+    Route::post('price-quotes/{priceQuote}/customer-selection', [PriceQuoteController::class, 'customerSelection'])->name('price-quotes.customer-selection')->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');
     Route::post('price-quotes/{priceQuote}/convert-to-project', [TenderController::class, 'convertToProject'])->name('price-quotes.convert-to-project')->middleware('permission:tenders.projects.convert');
     Route::resource('price-quotes', PriceQuoteController::class)->only(['create', 'store'])->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
     Route::resource('price-quotes', PriceQuoteController::class)->only(['index', 'show'])->middleware('permission:quotations.view|tenders.view|maintenance.view');
@@ -614,7 +615,8 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('equipment-models', EquipmentModelController::class)->only(['destroy'])->middleware('permission:equipment.models.delete');
 
     // ── Reading limits + superheat calculator ──────────────────────────────
-    Route::get('superheat-calculator', [SuperheatController::class, 'index'])->name('superheat-calculator.index')->middleware('permission:equipment.view');
+    Route::get('maintenance/superheat-calculator', [SuperheatController::class, 'index'])->name('superheat-calculator.index')->middleware('permission:maintenance.view|maintenance.reports.create');
+    Route::get('superheat-calculator', fn (\Illuminate\Http\Request $request) => redirect()->route('superheat-calculator.index', $request->query()))->middleware('permission:maintenance.view|maintenance.reports.create');
     Route::get('refrigerant-pt-points', [RefrigerantPtPointController::class, 'index'])->name('refrigerant-pt-points.index')->middleware('permission:equipment.view');
     Route::post('refrigerant-pt-points', [RefrigerantPtPointController::class, 'store'])->name('refrigerant-pt-points.store')->middleware('permission:equipment.reading_limits.manage');
     Route::delete('refrigerant-pt-points/{refrigerant_pt_point}', [RefrigerantPtPointController::class, 'destroy'])->name('refrigerant-pt-points.destroy')->middleware('permission:equipment.reading_limits.manage');

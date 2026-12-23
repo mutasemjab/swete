@@ -48,6 +48,7 @@
         @endforeach
     </div>
 
+    @include('maintenance.reports._superheat', ['superheatCircuits' => \App\Support\Superheat::circuitsForReport($report)])
     @if($report->materials->isNotEmpty())
         <div class="mt-3 pt-3 border-t border-slate-100">
             <p class="text-xs text-slate-400 mb-1">{{ __('maintenance.report_materials_used') }}</p>

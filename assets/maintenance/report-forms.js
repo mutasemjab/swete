@@ -42,6 +42,12 @@ export function buildReportFields(type, values = {}, definition = null) {
             for(let number=1;number<=count;number++)for(const row of repeated)append(row,number);
         }
     }
+    // Older VRF templates predate the suction temperature needed for superheat.
+    if (ordered.some(field=>field.key==='low_pressure') && !ordered.some(field=>field.key==='suction_temp')
+        && !definition?.rows.some(row=>row.key==='suction_temp')) {
+        const measurement=byKey.get('suction_temp');
+        if(measurement)ordered.push(measurement);
+    }
     return ordered.map(field => ({field_key:field.key,question:field.labelAr||field.labelEn,question_en:field.labelEn,
         type:['dropdown','count'].includes(field.type)?'choice':['number','temperature','pressure'].includes(field.type)?'number':'text',
         options:field.options||[],answer:values[field.key]??defaults[field.key]??'',section:field.section||'checklist',

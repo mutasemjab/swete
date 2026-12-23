@@ -764,6 +764,7 @@ const STATIC_TEMPLATES = {
             type: 'number',
             unit: 'bar'
         },
+        {key: 'suction_temp', labelEn: 'Suction Line Temperature', labelAr: 'حرارة خط السحب', type: 'temperature'},
         {
             key: 'refrigerant',
             labelEn: 'Refrigerant Type',

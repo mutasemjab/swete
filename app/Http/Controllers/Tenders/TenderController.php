@@ -148,8 +148,13 @@ class TenderController extends ModuleController
             'price_quote_id' => ['required', 'exists:price_quotes,id'],
         ]);
 
-        PriceQuote::whereNull('tender_id')->findOrFail($validated['price_quote_id'])
-            ->update(['tender_id' => $tender->id]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $tender) {
+            $quote = PriceQuote::whereNull('tender_id')->where('is_current', true)->lockForUpdate()->findOrFail($validated['price_quote_id']);
+            if ($quote->option_group || $quote->customer_version_id || $quote->accepted_version_id) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['price_quote_id' => __('quotations.customer_locked')]);
+            }
+            $quote->update(['tender_id' => $tender->id]);
+        });
 
         return back()->with('success', __('tenders.quote_attached'));
     }
@@ -169,6 +174,7 @@ class TenderController extends ModuleController
      */
     public function convertToProject(Request $request, PriceQuote $priceQuote)
     {
+        $priceQuote = $priceQuote->conversionVersion();
         abort_unless($priceQuote->tender_id, 404);
         abort_unless(! $priceQuote->isLocked(), 403);
 
@@ -240,7 +246,7 @@ class TenderController extends ModuleController
         $project = Project::create([
             'number'         => Project::nextNumber(),
             'tender_id'      => $tender->id,
-            'customer_id'    => $tender->party_id,
+            'customer_id'    => $priceQuote->customer_id,
             'price_quote_id' => $priceQuote->id,
             'title'          => $tender->title,
             'title_en'       => $tender->title_en,

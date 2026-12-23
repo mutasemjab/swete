@@ -18,10 +18,6 @@
             {{ __('app.edit') }}
         </a>
         @endcan
-        <a href="{{ route('superheat-calculator.index', ['equipment_unit_id' => $equipmentUnit->id]) }}" class="btn-secondary">
-            <i class="fa-solid fa-calculator"></i>
-            {{ __('equipment.superheat_calculator') }}
-        </a>
         @include('components.back-link', ['url' => $backUrl])
     </div>
 </div>

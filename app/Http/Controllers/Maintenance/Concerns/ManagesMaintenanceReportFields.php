@@ -18,6 +18,27 @@ use Illuminate\Validation\ValidationException;
  */
 trait ManagesMaintenanceReportFields
 {
+    protected function snapshotReadingUnits(Request $request, MaintenanceReport $report): void
+    {
+        if (! $request->has('reading_units')) return;
+        $data = $request->validate([
+            'reading_units.temp_unit' => ['required', 'in:C,F,K'],
+            'reading_units.pressure_unit' => ['required', 'in:bar,psi,kpa,mpa'],
+            'reading_units.pressure_reference' => ['required', 'in:gauge,absolute'],
+            'reading_units.atmosphere_bar' => ['required', 'numeric', 'gt:0', 'max:2'],
+        ])['reading_units'];
+        foreach ([
+            'temp_unit' => ['وحدة الحرارة', 'Temperature unit', ['C', 'F', 'K']],
+            'pressure_unit' => ['وحدة الضغط', 'Pressure unit', ['bar', 'psi', 'kpa', 'mpa']],
+            'pressure_reference' => ['مرجع الضغط', 'Pressure reference', ['gauge', 'absolute']],
+            'atmosphere_bar' => ['الضغط الجوي (bar مطلق)', 'Atmospheric pressure (bar absolute)', []],
+        ] as $key => [$ar, $en, $options]) {
+            $report->fields()->updateOrCreate(['field_key' => $key], ['question' => $ar, 'question_en' => $en,
+                'type' => $options ? 'choice' : 'number', 'options' => $options, 'answer' => (string) $data[$key], 'section' => 'machine',
+                'order' => $report->fields()->max('order') + 1]);
+        }
+    }
+
     protected function snapshotEquipmentForm(Request $request, MaintenanceReport $report, array $form): void
     {
         $rules = ['form_answers' => ['nullable', 'array', 'max:300'], 'form_answers.*' => ['nullable', 'string', 'max:20000']];

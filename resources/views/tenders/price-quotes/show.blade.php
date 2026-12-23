@@ -24,7 +24,7 @@
         <h1 class="page-title">{{ $priceQuote->number }}</h1>
         <p class="page-subtitle">{{ __('tenders.price_quote') }}</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
         @if($priceQuote->invoice_id)
             <a href="{{ route('accounting.invoices.show', $priceQuote->invoice_id) }}" class="btn-primary">
                 <i class="fa-solid fa-file-invoice-dollar"></i>
@@ -39,11 +39,11 @@
                 </button>
             </form>
         @endif
-        <a href="{{ route('price-quotes.print', ['priceQuote' => $priceQuote, 'lang' => 'ar']) }}" target="_blank" class="btn-secondary">
+        <a href="{{ route('price-quotes.print', ['priceQuote' => ($priceQuote->is_current ? ($liveQuote->customerVersion ?? $priceQuote) : $priceQuote), 'lang' => 'ar']) }}" target="_blank" class="btn-secondary">
             <i class="fa-solid fa-print"></i>
             {{ __('tenders.quote_print_ar') }}
         </a>
-        <a href="{{ route('price-quotes.print', ['priceQuote' => $priceQuote, 'lang' => 'en']) }}" target="_blank" class="btn-secondary">
+        <a href="{{ route('price-quotes.print', ['priceQuote' => ($priceQuote->is_current ? ($liveQuote->customerVersion ?? $priceQuote) : $priceQuote), 'lang' => 'en']) }}" target="_blank" class="btn-secondary">
             <i class="fa-solid fa-print"></i>
             {{ __('tenders.quote_print_en') }}
         </a>
@@ -64,6 +64,8 @@
     </div>
 </div>
 
+@include('tenders.price-quotes._customer-selection')
+
 @php($siblingOptions = $priceQuote->siblingOptions->where('id', '!=', $priceQuote->id))
 @if($priceQuote->is_current && $siblingOptions->isNotEmpty())
 <div class="card overflow-hidden mb-5">
@@ -72,10 +74,11 @@
     </div>
     <div class="px-6 py-4">
         @foreach($siblingOptions as $option)
-            <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+            <div class="flex flex-wrap gap-3 items-center justify-between p-3 border-b border-slate-100 last:border-0 {{ $option->accepted_version_id ? 'bg-emerald-50 rounded-lg' : '' }}">
                 <span class="text-sm text-slate-600">
                     <span class="font-mono font-bold" dir="ltr">{{ $option->number }}</span>
-                    — <span class="font-bold" dir="ltr">{{ number_format((float) $option->total, 3) }} {{ $option->currency?->code }}</span>
+                    — <span class="font-bold" dir="ltr">{{ number_format((float) ($option->acceptedVersion ?? $option)->total, 3) }} {{ ($option->acceptedVersion ?? $option)->currency?->code }}</span>
+                    @if($option->acceptedVersion)<span class="badge bg-emerald-100 text-emerald-800">✓ {{ __('quotations.accepted_option') }} · {{ $option->acceptedVersion->number }}</span>@endif
                 </span>
                 <a href="{{ route('price-quotes.show', $option) }}" class="btn-secondary btn-sm">
                     <i class="fa-solid fa-eye"></i> {{ __('app.view') }}
@@ -204,8 +207,8 @@
                     </td>
                     <td class="px-5 py-3 text-slate-700">{{ number_format($item->quantity, 3) }}</td>
                     <td class="px-5 py-3 text-slate-700">{{ $item->unit?->localized_name ?? '—' }}</td>
-                    <td class="px-5 py-3 text-slate-700">{{ number_format($item->unit_price, 3) }}</td>
-                    <td class="px-5 py-3 font-bold text-slate-800">{{ number_format($item->total, 3) }}</td>
+                    <td class="px-5 py-3 text-slate-700"><bdi>{{ number_format($priceQuote->convertedUnitPrice($item), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
+                    <td class="px-5 py-3 font-bold text-slate-800"><bdi>{{ number_format(round($priceQuote->convertedUnitPrice($item) * $item->quantity, 3), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
                     <td class="px-5 py-3 text-xs text-slate-600">
                         @forelse($item->notes ?? [] as $note)
                             <p>• {{ $note }}</p>

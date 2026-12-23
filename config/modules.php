@@ -480,7 +480,6 @@ return [
             [
                 'label' => 'equipment.section_reading_limits',
                 'items' => [
-                    ['label' => 'equipment.nav_superheat_calculator', 'route' => 'superheat-calculator.index',  'icon' => 'calculator', 'permission' => 'equipment.view'],
                     ['label' => 'equipment.nav_pt_points',            'route' => 'refrigerant-pt-points.index', 'icon' => 'table',       'permission' => 'equipment.view'],
                 ],
             ],
@@ -513,6 +512,7 @@ return [
                     ['label' => 'maintenance.nav_reports_list',   'route' => 'maintenance-reports.index',  'icon' => 'clipboard-list',  'permission' => 'maintenance.view'],
                     ['label' => 'maintenance.nav_reports_add',    'route' => 'maintenance-reports.create', 'icon' => 'plus',            'permission' => 'maintenance.reports.create'],
                     ['label' => 'maintenance.nav_reports_search', 'route' => 'maintenance-reports.search', 'icon' => 'magnifying-glass','permission' => 'maintenance.view'],
+                    ['label' => 'superheat.title', 'route' => 'superheat-calculator.index', 'icon' => 'calculator', 'permission' => 'maintenance.view'],
                     ['label' => 'maintenance.nav_report_templates','route' => 'report-templates.index',    'icon' => 'sliders',         'permission' => 'maintenance.view'],
                 ],
             ],

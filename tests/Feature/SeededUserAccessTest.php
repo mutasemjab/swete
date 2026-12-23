@@ -38,12 +38,12 @@ class SeededUserAccessTest extends TestCase
     {
         $access = [
             'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects'],
-            'thaer@gmail.com' => ['maintenance', 'quotations', 'projects'],
+            'thaer@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment'],
             'labban@gmail.com' => ['accounting', 'projects'],
             'roshdy@gmail.com' => ['warehouse', 'projects'],
             'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers'],
-            'homran@gmail.com' => ['maintenance', 'quotations', 'projects'],
-            'khalil@gmail.com' => ['projects'],
+            'homran@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment'],
+            'khalil@gmail.com' => ['projects', 'equipment'],
         ];
 
         foreach ($access as $email => $allowed) {
@@ -53,9 +53,8 @@ class SeededUserAccessTest extends TestCase
             $this->assertCount(0, $user->permissions);
 
             if ($email !== 'khalil@gmail.com') {
-                $this->get(route('dashboard'))->assertOk()->assertViewHas('modules', function ($modules) use ($allowed) {
-                    return count($modules) === count($allowed) && array_diff(array_keys($modules), $allowed) === [];
-                });
+                $dashboard = $this->get(route('dashboard'))->assertOk();
+                $this->assertEqualsCanonicalizing($allowed, array_keys($dashboard->viewData('modules')), $email);
             }
 
             foreach (config('modules') as $module => $config) {
@@ -97,7 +96,14 @@ class SeededUserAccessTest extends TestCase
         $this->assertFalse($staff->is_maintenance_manager);
         $this->assertTrue($manager->is_maintenance_manager);
         $this->assertEqualsCanonicalizing(
-            ['maintenance.requests.manage', 'maintenance.visits.manage'],
+            [
+                'maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.reports.approve',
+                'equipment.categories.create', 'equipment.categories.edit', 'equipment.manufacturers.create', 'equipment.manufacturers.edit',
+                'equipment.models.create', 'equipment.models.edit', 'equipment.units.create', 'equipment.units.edit',
+                'equipment.document_types.create', 'equipment.document_types.edit', 'equipment.documents.edit',
+                'equipment.reading_limits.manage', 'equipment.control_systems.create', 'equipment.control_systems.edit',
+                'equipment.alarm_codes.create', 'equipment.alarm_codes.edit',
+            ],
             $manager->getAllPermissions()->pluck('name')->diff($staff->getAllPermissions()->pluck('name'))->values()->all()
         );
         $this->assertEmpty($staff->getAllPermissions()->pluck('name')->diff($manager->getAllPermissions()->pluck('name')));

@@ -18,6 +18,9 @@ body {font-family:dejavusans;font-size:10pt;color:#203442} h1 {color:#0f766e;fon
     @endif
 @endforeach
 </tbody></table>
+@include('maintenance.reports._superheat-pdf', ['superheatCircuits' => $original
+    ? ($snapshot['superheat'] ?? \App\Support\Superheat::circuitsForFields($snapshot['fields'] ?? []))
+    : \App\Support\Superheat::circuitsForReport($report)])
 @foreach(['problem' => 'Problem / المشكلة', 'solution' => 'Work performed / العمل المنفذ', 'notes' => 'Notes / ملاحظات'] as $key => $label)
 @php($value = $original ? ($snapshot[$key] ?? '') : $report->{$key})
 @if($value)<h2>{{ $label }}</h2><p class="note" dir="auto">{{ $value }}</p>@endif

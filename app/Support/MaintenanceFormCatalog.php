@@ -64,6 +64,10 @@ class MaintenanceFormCatalog
 
     public static function fieldsForValues(string $type, array $rows, ?array $materials, array $answers): array
     {
+        if ($type === 'vrf' && in_array('low_pressure', array_column($rows, 'key'), true)
+            && ! in_array('suction_temp', array_column($rows, 'key'), true)) {
+            $rows[] = collect(self::defaults($type))->firstWhere('key', 'suction_temp');
+        }
         $phase = str_contains($answers['unit_phase'] ?? '', '1Ph') ? '1Ph'
             : (str_contains($answers['unit_phase'] ?? '', '3Ph') ? '3Ph' : (in_array($type, ['split', 'fcu'], true) ? '1Ph' : '3Ph'));
         $values = $answers + ['unit_phase' => $phase === '1Ph' ? 'Single Phase (1Ph)' : 'Three Phase (3Ph)',

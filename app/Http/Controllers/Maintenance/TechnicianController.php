@@ -70,6 +70,7 @@ class TechnicianController extends Controller
                 'id' => $u->id, 'customer_id' => $u->customer_id, 'name' => $u->localized_name,
                 'category_id' => $u->equipment_category_id, 'subtype_id' => $u->equipment_subtype_id,
                 'coverage_type' => $u->coverage_type,
+                'superheat_band' => \App\Support\Superheat::bandForUnit($u),
                 'report_template_id' => $u->report_template_id,
                 'model_id' => $u->equipment_model_id, 'manufacturer_id' => $u->model?->equipment_manufacturer_id,
                 'model' => $u->model?->model_number, 'manufacturer' => $u->model?->manufacturer?->localized_name,
@@ -166,6 +167,7 @@ class TechnicianController extends Controller
         return response()->json(['ok' => true, 'visit_id' => $visit->id, 'reports' => $visit->reports->map(fn ($r) => [
             'uuid' => $r->client_uuid, 'id' => $r->id, 'number' => $r->number,
             'coverage_type' => $r->coverage_type,
+            'superheat' => $r->technician_snapshot['superheat'] ?? \App\Support\Superheat::circuitsForReport($r),
             'discussion_url' => route('maintenance-reports.discussion', $r),
             'pdf_url' => route('maintenance-visits.mobile.signed-pdf', $r),
         ])]);

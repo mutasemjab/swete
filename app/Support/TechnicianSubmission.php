@@ -82,7 +82,7 @@ class TechnicianSubmission
 
                 $technicianSignature = $this->signature($data['technician_signature']);
                 $customerSignature = $this->signature($data['customer_signature']);
-                foreach ($data['reports'] as $row) {
+                foreach ($data['reports'] as $rowIndex => $row) {
                     $unit = empty($row['equipment_unit_id']) ? null : EquipmentUnit::with('model')->findOrFail($row['equipment_unit_id']);
                     if ($unit) {
                         abort_unless($unit->customer_id === $customer->id, 422, __('maintenance.sync_wrong_customer'));
@@ -122,6 +122,9 @@ class TechnicianSubmission
                             $existingField = $report->fields()->whereKey($field['id'] ?? 0)->where('type', 'images')->first();
                             abort_unless($existingField, 422);
                             $field['answer'] = $existingField->answer;
+                        } else {
+                            $field['answer'] = $this->normalizeAnswer($field['type'], $field['options'] ?? [],
+                                $field['answer'] ?? null, "reports.{$rowIndex}.fields.{$index}.answer");
                         }
                         $fields[] = [
                             'question' => $field['question'], 'question_en' => $field['question_en'] ?? null,
@@ -149,6 +152,7 @@ class TechnicianSubmission
                         'model' => $unit?->model?->model_number ?? ($row['model'] ?? ''), 'serial' => $unit?->serial_number ?? ($row['serial'] ?? ''),
                         'site' => $row['site'] ?? $unit?->location, 'maintenance_type' => $row['maintenance_type'],
                         'fields' => $fields, 'photos' => array_merge($existingPhotos, $photos),
+                        'superheat' => Superheat::circuitsForFields($fields, Superheat::bandForUnit($unit)),
                         'materials' => $report->materials()->with('material')->get()->map(fn ($material) => ['name' => $material->material?->localized_name, 'quantity' => $material->quantity])->all(),
                         'problem' => $report->problem, 'solution' => $report->solution, 'notes' => $report->notes,
                         'technician_signature' => $technicianSignature, 'customer_signature' => $customerSignature,

@@ -31,6 +31,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.locator('[data-key=equipment_unit_id]').selectOption('3');
   assert.equal(await page.locator('[data-key=machine_type]').inputValue(),'rtu');
   assert.equal(await page.locator('[data-key=template_id]').inputValue(),'2');
+  await page.locator('[data-key=pressure_reference]').selectOption('absolute');
   await page.locator('[data-action=step][data-id="3"]').first().click();
   // Field keys are read from the persisted draft, so the test follows configured row order.
   const draft=()=>page.evaluate(async()=>new Promise(resolve=>{const request=indexedDB.open('asee-technician-1');request.onsuccess=()=>{const db=request.result;const get=db.transaction('visits').objectStore('visits').getAll();get.onsuccess=()=>{resolve(get.result[0]);db.close();};};}));
@@ -40,20 +41,29 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const reading=r.fields.findIndex(f=>f.field_key==='compressor_5_amps_l3');await page.locator(`[data-field="${reading}"]`).fill('12.5');
   await set('compressor_count','1');await set('compressor_count','5');r=(await draft()).reports[0];assert.equal(r.fields.find(f=>f.field_key==='compressor_5_amps_l3').answer,'12.5');
   assert.equal(r.fields.filter(f=>f.field_key.startsWith('custom_')).length,1);
+  await set('refrigerant','R134a');
+  for(const [key,value] of [['circuit_1_suction_pressure','2.92803'],['circuit_1_suction_temp','10']]){
+    const index=(await draft()).reports[0].fields.findIndex(f=>f.field_key===key);assert(index>=0,key);
+    await page.locator(`[data-field="${index}"]`).fill(value);
+  }
+  await page.locator('#report-superheat').getByText('10 K',{exact:true}).waitFor();
   await context.setOffline(true);await page.locator('[data-action=back]').click();await page.reload();await page.locator('[data-action=open]').first().click();await page.locator('[data-action=step][data-id="3"]').first().click();
   await set('unit_phase','Single Phase (1Ph)');r=(await draft()).reports[0];assert(r.fields.some(f=>f.field_key==='compressor_5_amps'));assert(!r.fields.some(f=>f.field_key==='compressor_5_amps_l3'));
+  await page.locator('#report-superheat').getByText('10 K',{exact:true}).waitFor();
   await page.screenshot({path:path.join(temp,'dynamic-offline-form.png'),fullPage:true});
   const customIndex=r.fields.findIndex(f=>f.field_key.startsWith('custom_'));
   await page.locator(`[data-field="${customIndex}"]`).fill('Checked while offline');
   await page.locator('[data-action=sign]').click();await page.locator('[data-signature-name=customer]').fill('Test customer');
   for(const key of ['technician','customer']){
-    const canvas=page.locator(`[data-signature=${key}]`);await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();
+    const canvas=page.locator(`[data-signature=${key}]`);await canvas.evaluate(element=>element.scrollIntoView({block:'center'}));const box=await canvas.boundingBox();
     await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();await page.mouse.move(box.x+150,box.y+90,{steps:12});await page.mouse.up();
+    assert((await draft())[key+'_signature']?.image,key+' signature saved');
   }
   page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=sign]').click();await page.locator('[data-action=print]').waitFor();
   await context.setOffline(false);
-  await page.locator('[data-action=sync]').click();await page.locator('a[href*="signed-pdf"]').waitFor({timeout:120000});
+  await page.locator('a[href*="signed-pdf"]').waitFor({timeout:120000});
   const signed=await draft();assert.equal(signed.state,'synced');
+  assert.equal(signed.receipt.reports[0].superheat[0].result.superheat,10);
   const submitted=signed.payload.reports[0].fields;
   assert(submitted.some(f=>f.field_key==='compressor_5_amps'));
   assert(!submitted.some(f=>f.field_key==='compressor_5_amps_l3'));
@@ -67,7 +77,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await page.locator('[name="form_answers[compressor_5_amps_l3]"]').count(),0);
   await page.screenshot({path:path.join(temp,'office-dynamic-report.png'),fullPage:true});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({ok:true,checks:['office editor saved','automatic category template','independent compressor/circuit/fan counts','collapsed values retained','single custom row','offline reload and phase switch','signed sync and PDF','office dynamic report'],artifacts:temp}));
+  console.log(JSON.stringify({ok:true,checks:['office editor saved','automatic category template','independent compressor/circuit/fan counts','collapsed values retained','single custom row','live superheat reading','offline superheat retained','offline reload and phase switch','signed sync and PDF','frozen superheat in receipt','office dynamic report'],artifacts:temp}));
  }catch(error){console.error(log.slice(-1800));console.error(errors);if(page){console.error((await page.locator('body').innerText()).slice(0,1000));await page.screenshot({path:path.join(temp,'failure.png'),fullPage:true});}console.error('Artifacts: '+temp);throw error;}
  finally{await browser?.close();server.kill();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

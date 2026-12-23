@@ -9,10 +9,12 @@
         <h1 class="page-title">{{ __('equipment.pt_points_list') }}</h1>
         <p class="page-subtitle">{{ __('equipment.pt_points_subtitle') }}</p>
     </div>
+    @canany(['maintenance.view', 'maintenance.reports.create'])
     <a href="{{ route('superheat-calculator.index') }}" class="btn-secondary">
         <i class="fa-solid fa-calculator"></i>
         {{ __('equipment.superheat_calculator') }}
     </a>
+    @endcanany
 </div>
 
 <form method="GET" action="{{ route('refrigerant-pt-points.index') }}" class="card px-5 py-4 mb-4 flex flex-wrap gap-3">
