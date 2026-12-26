@@ -22,11 +22,13 @@ class MaintenanceRequest extends Model
         'decided_at',
         'decision_note',
         'linked_visit_id',
+        'scheduled_date',
     ];
 
     protected $casts = [
         'preferred_date' => 'date',
         'decided_at'     => 'datetime',
+        'scheduled_date' => 'date',
     ];
 
     public function customer(): BelongsTo
@@ -64,6 +66,12 @@ class MaintenanceRequest extends Model
             'decided_by' => $manager->id,
             'decided_at' => now(),
         ]);
+    }
+
+    /** Commit to an actual visit date for an already-approved request; the customer sees this date. */
+    public function schedule(string $date): void
+    {
+        $this->update(['scheduled_date' => $date]);
     }
 
     public function reject(User $manager, ?string $note): void

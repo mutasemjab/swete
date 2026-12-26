@@ -191,7 +191,7 @@ return [
     'superheat_calculator_subtitle' => 'Superheat = suction temperature − saturation temperature at suction pressure',
     'superheat_refrigerant'        => 'Refrigerant',
     'superheat_suction_temp'       => 'Suction Temperature (°C)',
-    'superheat_suction_pressure'   => 'Suction Pressure',
+    'superheat_suction_pressure'   => 'Suction line pressure',
     'superheat_calculate'          => 'Calculate',
     'superheat_for_unit'           => 'For unit',
     'superheat_band_in_use'        => 'Normal band in use',

@@ -67,6 +67,7 @@ use App\Http\Controllers\Equipment\EquipmentManufacturerController;
 use App\Http\Controllers\Equipment\EquipmentModelController;
 use App\Http\Controllers\Equipment\EquipmentUnitController;
 use App\Http\Controllers\Maintenance\SuperheatController;
+use App\Http\Controllers\Maintenance\PerformanceReportController;
 use App\Http\Controllers\Equipment\RefrigerantPtPointController;
 use App\Http\Controllers\Equipment\ControlSystemController;
 use App\Http\Controllers\Equipment\AlarmCodeController;
@@ -83,6 +84,8 @@ use App\Http\Controllers\Settings\ApprovalRuleController;
 use App\Http\Controllers\Settings\PurchaseRequestApproverController;
 use App\Http\Controllers\Settings\PurchaseRequestReminderRecipientController;
 use App\Http\Controllers\Settings\MaintenanceReportMaterialApproverController;
+use App\Http\Controllers\Settings\MaintenanceReportRequestedMaterialApproverController;
+use App\Http\Controllers\MaterialOrders\MaterialOrderTicketController;
 use App\Http\Controllers\Settings\SalesRepresentativeController;
 use App\Http\Controllers\Settings\QuoteDiscountLimitController;
 use App\Http\Controllers\SplitUnits\SplitUnitController;
@@ -206,6 +209,11 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
             Route::put('maintenance-report-material-approvers', [MaintenanceReportMaterialApproverController::class, 'update'])->name('maintenance-report-material-approvers.update');
         });
 
+        Route::middleware('permission:settings.maintenance_report_requested_material_approvers.edit')->group(function () {
+            Route::get('maintenance-report-requested-material-approvers', [MaintenanceReportRequestedMaterialApproverController::class, 'index'])->name('maintenance-report-requested-material-approvers.index');
+            Route::put('maintenance-report-requested-material-approvers', [MaintenanceReportRequestedMaterialApproverController::class, 'update'])->name('maintenance-report-requested-material-approvers.update');
+        });
+
         Route::resource('sales-representatives', SalesRepresentativeController::class)->only(['create', 'store'])->middleware('permission:settings.sales_representatives.create');
         Route::resource('sales-representatives', SalesRepresentativeController::class)->only(['index'])->middleware('permission:settings.sales_representatives.view');
         Route::resource('sales-representatives', SalesRepresentativeController::class)->only(['edit', 'update'])->middleware('permission:settings.sales_representatives.edit');
@@ -282,6 +290,12 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_invoices.create');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
+
+    // ── Material Order Tickets (item 13: simple company-wide "I need this material" ticket —
+    //    distinct from Warehouse\MaterialRequest and ExternalPurchases\PurchaseRequest) ───────
+    Route::resource('material-order-tickets', MaterialOrderTicketController::class)->only(['index', 'create', 'store', 'show'])->middleware('permission:material_orders.view');
+    Route::post('material-order-tickets/{materialOrderTicket}/quotes', [MaterialOrderTicketController::class, 'storeQuote'])->name('material-order-tickets.quotes.store')->middleware('permission:warehouse.view');
+    Route::post('material-order-tickets/{materialOrderTicket}/quotes/{quote}/convert', [MaterialOrderTicketController::class, 'convertQuoteToPurchaseOrder'])->name('material-order-tickets.quotes.convert')->middleware('permission:warehouse.purchase_orders.create');
 
     // ── Accounting (invoices and invoice types only) ───────────────────────────
     Route::prefix('accounting')->name('accounting.')->group(function () {
@@ -506,6 +520,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('report-templates', ReportTemplateController::class)->only(['destroy'])->middleware('permission:maintenance.report_templates.delete');
 
     Route::get('maintenance-reports/search', [MaintenanceReportController::class, 'search'])->name('maintenance-reports.search')->middleware('permission:maintenance.view');
+    Route::get('maintenance-performance-report', [PerformanceReportController::class, 'index'])->name('maintenance-performance-report.index')->middleware('permission:maintenance.performance_report.view');
     Route::get('report-discussions', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'index'])->name('report-discussions.index');
     Route::get('maintenance-reports/{maintenanceReport}/discussion', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'show'])->name('maintenance-reports.discussion');
     Route::post('maintenance-reports/{maintenanceReport}/comments', [\App\Http\Controllers\Maintenance\ReportCommentController::class, 'store'])->name('maintenance-reports.comments.store');
@@ -515,6 +530,8 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('maintenance-reports', MaintenanceReportController::class)->only(['destroy'])->middleware('permission:maintenance.reports.delete');
     Route::post('maintenance-reports/{maintenanceReport}/approve-materials', [MaintenanceReportController::class, 'approveMaterials'])->name('maintenance-reports.approve-materials')->middleware('permission:maintenance.reports.approve_materials');
     Route::post('maintenance-reports/{maintenanceReport}/reject-materials', [MaintenanceReportController::class, 'rejectMaterials'])->name('maintenance-reports.reject-materials')->middleware('permission:maintenance.reports.approve_materials');
+    Route::post('maintenance-reports/{maintenanceReport}/approve-requested-materials', [MaintenanceReportController::class, 'approveRequestedMaterials'])->name('maintenance-reports.approve-requested-materials')->middleware('permission:maintenance.reports.approve_materials');
+    Route::post('maintenance-reports/{maintenanceReport}/reject-requested-materials', [MaintenanceReportController::class, 'rejectRequestedMaterials'])->name('maintenance-reports.reject-requested-materials')->middleware('permission:maintenance.reports.approve_materials');
     Route::post('maintenance-reports/{maintenanceReport}/convert-to-quote', [MaintenanceReportController::class, 'convertToQuote'])->name('maintenance-reports.convert-to-quote')->middleware('permission:maintenance.reports.convert_to_quote');
     Route::post('maintenance-reports/{maintenanceReport}/send-to-engineer', [MaintenanceReportController::class, 'sendToEngineer'])->name('maintenance-reports.send-to-engineer')->middleware('permission:maintenance.reports.review');
     Route::post('maintenance-reports/{maintenanceReport}/approve-content', [MaintenanceReportController::class, 'approveContent'])->name('maintenance-reports.approve-content')->middleware('permission:maintenance.reports.approve');
@@ -548,6 +565,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::get('maintenance-requests', [MaintenanceRequestController::class, 'index'])->name('maintenance-requests.index')->middleware('permission:maintenance.requests.manage');
     Route::post('maintenance-requests/{maintenanceRequest}/approve', [MaintenanceRequestController::class, 'approve'])->name('maintenance-requests.approve')->middleware('permission:maintenance.requests.manage');
     Route::post('maintenance-requests/{maintenanceRequest}/reject', [MaintenanceRequestController::class, 'reject'])->name('maintenance-requests.reject')->middleware('permission:maintenance.requests.manage');
+    Route::post('maintenance-requests/{maintenanceRequest}/schedule', [MaintenanceRequestController::class, 'schedule'])->name('maintenance-requests.schedule')->middleware('permission:maintenance.requests.manage');
 
     Route::resource('maintenance-visits', MaintenanceVisitController::class)->only(['index', 'show'])->middleware('permission:maintenance.visits.manage');
     Route::post('maintenance-visits/{maintenanceVisit}/classify', [MaintenanceVisitController::class, 'classify'])->name('maintenance-visits.classify')->middleware('permission:maintenance.visits.manage');

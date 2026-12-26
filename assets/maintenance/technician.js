@@ -4,7 +4,6 @@ import {buildReportFields, startingMaterialFields, templatesForUnit, resolveUnit
 import {MACHINE_TYPES} from './reference/machine-types.js';
 import {MAINTENANCE_TYPES, maintenanceLabel} from './reference/company.js';
 import {searchAlarms, matchesSearch} from './alarm-search.js';
-import {superheatSummary, renderCalculator, updateCalculator} from './superheat-ui.js';
 
 const config = JSON.parse(document.getElementById('technician-config').textContent);
 const main = document.getElementById('workspace');
@@ -18,6 +17,16 @@ const coverageLabel = value => ({warranty:t('تحت الكفالة','Under warra
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
 const now = () => new Date().toISOString();
+// With hundreds of materials, rebuilding this datalist's <option> list from scratch on every
+// re-render of the materials step felt like a freeze on mobile. Cache it per `data` reference —
+// `data` is only ever reassigned wholesale (never mutated in place), so this is safe.
+let materialListCache = {forData: null, html: ''};
+const materialListHtml = () => {
+    if (materialListCache.forData !== data) {
+        materialListCache = {forData: data, html: (data.materials||[]).map(m=>`<option value="${escape(m.name)}">`).join('')};
+    }
+    return materialListCache.html;
+};
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const clone = value => structuredClone(value);
 const options = (rows, value, blank = true) => `${blank ? '<option value="">—</option>' : ''}${rows.map(row => `<option value="${escape(row.id)}" ${String(row.id) === String(value) ? 'selected' : ''}>${escape(row.name)}</option>`).join('')}`;
@@ -124,7 +133,7 @@ function connection() {
 }
 
 function nav() {
-    const tabs = [['visits','الزيارات','Visits'],['reports','التقارير','Reports'],['equipment','الأجهزة','Equipment'],['documents','المانيوالات','Manuals'],['alarms','الأكواد والبارامترات','Codes & parameters'],['superheat','السوبر هيت','Superheat'],['settings','الإعدادات','Settings']];
+    const tabs = [['visits','الزيارات','Visits'],['reports','التقارير','Reports'],['equipment','الأجهزة','Equipment'],['documents','المانيوالات','Manuals'],['alarms','الأكواد والبارامترات','Codes & parameters'],['settings','الإعدادات','Settings']];
     document.getElementById('navigation').innerHTML = tabs.map(([key,ar,en]) => `<button data-tab="${key}" class="${key === tab ? 'active' : ''}">${t(ar,en)}</button>`).join('');
 }
 
@@ -137,7 +146,6 @@ function render() {
     if (tab === 'equipment') return renderEquipment();
     if (tab === 'documents') return renderDocuments();
     if (tab === 'alarms') return renderAlarms();
-    if (tab === 'superheat') return renderCalculator(main,t);
     renderSettings();
 }
 
@@ -146,7 +154,8 @@ function renderHome() {
     main.innerHTML = `<div class="page-title"><div><h1>${t('مساحة الفني','Technician workspace')}</h1><span class="muted">${escape(config.user.name)}</span></div>${button('new',t('+ زيارة جديدة','+ New visit'),true)}</div>
     <div class="grid"><div class="card"><div class="stat">${visits.filter(v=>v.state==='draft').length}</div>${t('زيارات قيد العمل','Visits in progress')}</div><div class="card"><div class="stat">${queued.length}</div>${t('زيارات موقعة بانتظار المزامنة','Signed visits waiting to sync')}<p>${button('sync',t('مزامنة الآن','Sync now'))}</p></div></div>
     <h2>${t('زياراتي المحفوظة','My saved visits')}</h2><div class="report-grid">${visits.slice().sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).map(visitCard).join('') || `<div class="empty">${t('لا توجد زيارات محفوظة بعد','No saved visits yet')}</div>`}</div>
-    <h2 style="margin-top:28px">${t('الزيارات المجدولة','Scheduled visits')}</h2><div class="report-grid">${data.schedules.filter(s=>!visits.some(v=>v.scheduled_visit_id===s.id)).map(s => `<div class="card"><span class="badge">${escape(s.date)}</span><h3>${escape(customerName(s.customer_id))}</h3><p>${escape(data.units.find(u=>u.id===s.unit_id)?.name || '')}</p>${button('scheduled',t('بدء الزيارة','Start visit'),false,`data-id="${s.id}"`)}</div>`).join('') || `<p class="muted">${t('لا توجد زيارات مجدولة متاحة','No available scheduled visits')}</p>`}</div>`;
+    <h2 style="margin-top:28px">${t('الزيارات المجدولة','Scheduled visits')}</h2><div class="report-grid">${data.schedules.filter(s=>!visits.some(v=>v.scheduled_visit_id===s.id)).map(s => `<div class="card"><span class="badge">${escape(s.date)}</span><h3>${escape(customerName(s.customer_id))}</h3><p>${escape(data.units.find(u=>u.id===s.unit_id)?.name || '')}</p>${button('scheduled',t('بدء الزيارة','Start visit'),false,`data-id="${s.id}"`)}</div>`).join('') || `<p class="muted">${t('لا توجد زيارات مجدولة متاحة','No available scheduled visits')}</p>`}</div>
+    <h2 style="margin-top:28px">${t('طلبات عملاء مجدولة بتاريخ','Customer requests scheduled for a date')}</h2><div class="report-grid">${data.requests.filter(r=>r.scheduled_date).slice().sort((a,b)=>a.scheduled_date.localeCompare(b.scheduled_date)).map(r => `<div class="card"><span class="badge">${escape(r.scheduled_date)}</span><h3>${escape(customerName(r.customer_id))}</h3><p class="muted">${escape(r.description)}</p>${button('request',t('بدء الزيارة','Start visit'),false,`data-id="${r.id}"`)}</div>`).join('') || `<p class="muted">${t('لا توجد طلبات عملاء مجدولة حالياً','No scheduled customer requests right now')}</p>`}</div>`;
 }
 
 function visitCard(v) {
@@ -154,9 +163,9 @@ function visitCard(v) {
     return `<div class="card"><span class="badge ${v.state==='synced'?'green':'orange'}">${labels[v.state]}</span><h3>${escape(customerName(v.customer_id))}</h3><p class="muted">${escape(v.check_in_at?.slice(0,10))} · ${v.reports.length} ${t('تقارير','reports')}</p>${v.syncError?`<p class="lookup-text" style="color:#a12834">${escape(v.syncError)}</p>`:''}${button('open',t('فتح الزيارة','Open visit'),false,`data-id="${v.uuid}"`)}</div>`;
 }
 
-async function newVisit(schedule = null) {
-    current = {uuid:uuid(),user_id:config.user.id,state:'draft',customer_id:schedule?.customer_id || '',contract_id:schedule?.contract_id || null,
-        scheduled_visit_id:schedule?.id || null,kind:schedule?.kind || 'periodic',check_in_at:now(),updated_at:now(),reports:[]};
+async function newVisit(schedule = null, fromRequest = null) {
+    current = {uuid:uuid(),user_id:config.user.id,state:'draft',customer_id:schedule?.customer_id || fromRequest?.customer_id || '',contract_id:schedule?.contract_id || null,
+        scheduled_visit_id:schedule?.id || null,maintenance_request_id:fromRequest?.id || null,kind:schedule?.kind || 'periodic',check_in_at:now(),updated_at:now(),reports:[]};
     reportIndex = 0; step = 1; tab = 'visits';
     await localSave(); render();
 }
@@ -208,24 +217,19 @@ function renderReport(r) {
     if (step===4) content = `<div class="grid">${textarea(t('المشكلة','Problem'),'problem',r.problem)}${textarea(t('الصيانة المطلوبة / العمل المنفذ','Required maintenance / work performed'),'solution',r.solution)}</div>`;
     if (step===5) content = r.fields.filter(f=>f.section==='attention').map(f=>renderField(f,r.fields.indexOf(f))).join('')+`<p>${button('attention',t('+ ملاحظة بحاجة انتباه','+ Attention note'))}</p>`;
     if (step===6) content = `<p class="muted">${t('اختر المادة من مخزوننا وأدخل الكمية المستخدمة.','Pick the material from our stock and enter the quantity used.')}</p>`
-        +`<datalist id="material-list">${(data.materials||[]).map(m=>`<option value="${escape(m.name)}">`).join('')}</datalist>`
+        +`<datalist id="material-list">${materialListHtml()}</datalist>`
         +(r.materials||[]).map((m,i)=>materialRow(m,i)).join('')+`<p>${button('material',t('+ مادة','+ Material'))}</p>`;
     if (step===7) content = textarea(t('ملاحظات عامة','General notes'),'notes',r.notes);
     if (step===8) content = `<label>${t('التقاط أو إضافة صور','Take or add photos')}<input type="file" id="photos" accept="image/jpeg,image/png" multiple></label><div class="photo-grid">${r.photos.map((p,i)=>`<div><img src="${escape(p.image)}" alt="${escape(p.caption)}"><input data-caption="${i}" value="${escape(p.caption)}" placeholder="${t('وصف الصورة','Photo caption')}">${!locked()?button('remove-photo',t('إزالة','Remove'),false,`data-id="${i}"`):''}</div>`).join('')}</div>`;
-    if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p><div class="grid">${['technician','customer'].map(key=>`<div><label>${key==='technician'?t('توقيع الفني','Technician signature'):t('توقيع العميل','Customer signature')}</label><input data-signature-name="${key}" value="${escape(current[key+'_signature']?.name || (key==='technician'?config.user.name:''))}" placeholder="${t('اسم الموقّع','Signer name')}">${locked()?`<img class="signature-preview" src="${escape(current[key+'_signature']?.image)}" alt="signature">`:`<canvas class="signature" data-signature="${key}"></canvas>${button('clear-signature',t('مسح التوقيع','Clear signature'),false,`data-id="${key}"`)}`}</div>`).join('')}</div>`;
+    if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p>
+    ${!locked()?`<label><input type="checkbox" data-toggle="customer_not_present" ${current.customer_not_present?'checked':''} style="width:auto;display:inline-block;margin-inline-end:6px"> ${t('العميل غير موجود الآن — إرسال التقرير له للمراجعة والتوقيع لاحقاً عبر بوابته','Customer not available right now — send for their remote review & signature later')}</label>`:''}
+    <div class="grid">${['technician','customer'].map(key=>{
+        if (key==='customer' && current.customer_not_present) return `<div><label>${t('توقيع العميل','Customer signature')}</label><p class="muted">${t('سيُطلب من العميل التوقيع لاحقاً عبر بوابته الخاصة','The customer will be asked to sign later through their own portal')}</p></div>`;
+        return `<div><label>${key==='technician'?t('توقيع الفني','Technician signature'):t('توقيع العميل','Customer signature')}</label><input data-signature-name="${key}" value="${escape(current[key+'_signature']?.name || (key==='technician'?config.user.name:''))}" placeholder="${t('اسم الموقّع','Signer name')}">${locked()?`<img class="signature-preview" src="${escape(current[key+'_signature']?.image)}" alt="signature">`:`<canvas class="signature" data-signature="${key}"></canvas>${button('clear-signature',t('مسح التوقيع','Clear signature'),false,`data-id="${key}"`)}`}</div>`;
+    }).join('')}</div>`;
     const receipt = current.receipt?.reports?.find(x=>x.uuid===r.uuid);
     const coverage = receipt ? receipt.coverage_type : (r.coverage_type ?? data.units.find(u=>String(u.id)===String(r.equipment_unit_id))?.coverage_type);
-    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset><div id="report-superheat">${reportSuperheatHtml(r)}</div></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
-}
-
-function reportSuperheatHtml(r) {
-    const unit=data?.units.find(u=>Number(u.id)===Number(r.equipment_unit_id));
-    const saved=current?.receipt?.reports?.find(item=>item.uuid===r.uuid)?.superheat;
-    return superheatSummary(r,t,unit?.superheat_band||[],saved);
-}
-function refreshSuperheat() {
-    const container=document.getElementById('report-superheat');
-    if(container&&report())container.innerHTML=reportSuperheatHtml(report());
+    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
 }
 
 function renderField(f, index) {
@@ -455,7 +459,7 @@ function payloadFor(visit) {
     const payload={uuid:visit.uuid,user_id:config.user.id,existing_visit_id:visit.existing_visit_id||null,
         customer_id:Number(visit.customer_id),contract_id:visit.contract_id||null,scheduled_visit_id:visit.scheduled_visit_id||null,
         maintenance_request_id:visit.maintenance_request_id||null,kind:visit.kind,check_in_at:visit.check_in_at,finished_at:now(),
-        technician_signature:visit.technician_signature,customer_signature:visit.customer_signature,
+        technician_signature:visit.technician_signature,customer_signature:visit.customer_not_present?null:visit.customer_signature,
         reports:visit.reports.map(r=>{
             const fields=r.fields.filter(f=>!(['brand','capacity','installation_year','temp_unit','pressure_unit','pressure_reference','atmosphere_bar'].includes(f.field_key)&&r[f.field_key])).map(f=>({id:f.id||null,field_key:f.field_key||null,question:f.question,question_en:f.question_en||null,type:f.type,options:f.options||[],answer:f.answer===''?null:String(f.answer??''),section:f.section||null}));
             for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit'],['pressure_reference','مرجع الضغط','Pressure reference'],['atmosphere_bar','الضغط الجوي (bar مطلق)','Atmospheric pressure (bar absolute)']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:String(r[key]),section:'machine'});
@@ -470,8 +474,10 @@ async function finish() {
     if (locked()) return;
     if (!current.customer_id||!current.reports.length) throw new Error(t('اختر العميل وأضف تقرير جهاز.','Choose a customer and add an equipment report.'));
     if (current.reports.some(r=>r.content_status&&r.content_status!=='received')) throw new Error(t('أحد التقارير دخل المراجعة. حدّث الزيارة قبل الإرسال.','A report is already under review. Refresh the visit before submitting.'));
-    if (!current.technician_signature?.image||!current.customer_signature?.image||!current.technician_signature?.name?.trim()||!current.customer_signature?.name?.trim()) {
-        step=9;render();return notice(t('يلزم اسم وتوقيع الفني والعميل.','Technician and customer names and signatures are required.'),true);
+    const needsCustomerSignature = !current.customer_not_present;
+    if (!current.technician_signature?.image||!current.technician_signature?.name?.trim()
+        ||(needsCustomerSignature&&(!current.customer_signature?.image||!current.customer_signature?.name?.trim()))) {
+        step=9;render();return notice(t('يلزم اسم وتوقيع الفني، وكذلك العميل ما لم يُحدَّد أنه غير موجود.','Technician name and signature are required, and so is the customer\'s unless marked not present.'),true);
     }
     await localSave();if(saveError)throw saveError;
     const payload=payloadFor(current);
@@ -483,7 +489,7 @@ async function finish() {
 
 function printVisit() {
     const popup=window.open('','_blank');if(!popup)return notice(t('اسمح بفتح نافذة الطباعة.','Allow the print window to open.'),true);
-    const html=current.reports.map(r=>`<section><h1>ASEE · ${escape(r.title)}</h1><p>${escape(customerName(current.customer_id))} · ${escape(r.date)} · ${escape(r.model)} · ${escape(r.serial)}</p><table>${r.fields.filter(f=>f.type!=='images').map(f=>`<tr><td>${escape(f.question_en)} / ${escape(f.question)}</td><td>${escape(f.answer)}</td></tr>`).join('')}</table>${reportSuperheatHtml(r)}<h3>${t('العمل المنفذ والملاحظات','Work & notes')}</h3><p>${escape(r.solution)}</p><p>${escape(r.notes)}</p>${r.photos.map(p=>`<p><img style="max-width:90%;max-height:450px" src="${escape(p.image)}"><br>${escape(p.caption)}</p>`).join('')}<h3>Signatures / التوقيعات</h3>${['technician','customer'].map(k=>`<div>${escape(current[k+'_signature']?.name)}<br><img style="height:80px" src="${escape(current[k+'_signature']?.image)}"></div>`).join('')}</section>`).join('');
+    const html=current.reports.map(r=>`<section><h1>ASEE · ${escape(r.title)}</h1><p>${escape(customerName(current.customer_id))} · ${escape(r.date)} · ${escape(r.model)} · ${escape(r.serial)}</p><table>${r.fields.filter(f=>f.type!=='images').map(f=>`<tr><td>${escape(f.question_en)} / ${escape(f.question)}</td><td>${escape(f.answer)}</td></tr>`).join('')}</table><h3>${t('العمل المنفذ والملاحظات','Work & notes')}</h3><p>${escape(r.solution)}</p><p>${escape(r.notes)}</p>${r.photos.map(p=>`<p><img style="max-width:90%;max-height:450px" src="${escape(p.image)}"><br>${escape(p.caption)}</p>`).join('')}<h3>Signatures / التوقيعات</h3>${['technician','customer'].map(k=>`<div>${escape(current[k+'_signature']?.name)}<br><img style="height:80px" src="${escape(current[k+'_signature']?.image)}"></div>`).join('')}</section>`).join('');
     popup.document.write(`<!doctype html><html dir="${locale==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8"><title>ASEE signed report</title><style>body{font:12px Tahoma,Arial;padding:25px;color:#17303b}section{break-after:page}table{border-collapse:collapse;width:100%}td{border:1px solid #ccc;padding:6px}h1{color:#0d766e}p{white-space:pre-wrap}</style></head><body>${html}</body></html>`);popup.document.close();popup.onload=()=>popup.print();
 }
 
@@ -495,6 +501,7 @@ document.addEventListener('click',async event=>{
         if(action==='sync')return synchronize();
         if(action==='new')return newVisit();
         if(action==='scheduled')return newVisit(data.schedules.find(s=>s.id===Number(id)));
+        if(action==='request')return newVisit(null,data.requests.find(r=>r.id===Number(id)));
         if(action==='open'){current=await read(db,'visits',id);reportIndex=0;step=1;render();}
         if(action==='back'){await localSave();current=null;visits=await all(db,'visits');render();}
         if(action==='report'){reportIndex=Number(id);step=1;render();}
@@ -530,7 +537,6 @@ document.addEventListener('click',async event=>{
 
 main.addEventListener('input',event=>{
     const el=event.target;
-    if(el.dataset.calculator)return updateCalculator(main,t,el);
     if(el.id==='report-search')return filterReports(el.value);
     if(el.id==='unit-search')return filterUnits(el.value);
     if(el.id==='alarm-search-alarm'){alarmState.alarm.query=el.value;alarmState.alarm.page=1;alarmState.alarm.pdfPage=1;return renderAlarmResults('alarm');}
@@ -543,15 +549,15 @@ main.addEventListener('input',event=>{
     if(el.dataset.materialName!==undefined){const match=(data.materials||[]).find(m=>m.name===el.value);report().materials[Number(el.dataset.materialName)].material_id=match?match.id:null;}
     if(el.dataset.materialQty!==undefined)report().materials[Number(el.dataset.materialQty)].quantity=el.value;
     if(el.dataset.signatureName&&current[el.dataset.signatureName+'_signature'])current[el.dataset.signatureName+'_signature'].name=el.value;
-    refreshSuperheat();localSave();
+    localSave();
 });
 main.addEventListener('change',async event=>{
     const el=event.target;
-    if(el.dataset.calculator)return updateCalculator(main,t,el);
     if(el.id==='document-type-filter'){documentTypeFilter=el.value;return filterDocuments();}
     if(!current||locked())return;
     const r=report();
     try {
+        if(el.dataset.toggle==='customer_not_present'){current.customer_not_present=el.checked;if(el.checked)delete current.customer_signature;render();return await localSave();}
         if(el.dataset.visit){
             if(el.dataset.visit==='customer_id'&&current.reports.length){render();throw new Error(t('ابدأ زيارة جديدة لتغيير العميل بعد إضافة تقارير.','Start a new visit to change customer after adding reports.'));}
             current[el.dataset.visit]=el.dataset.visit==='kind'?el.value:(Number(el.value)||null);
@@ -584,7 +590,7 @@ main.addEventListener('change',async event=>{
             if(r.photos.length+el.files.length>12)throw new Error(t('الحد 12 صورة لكل تقرير.','Limit: 12 photos per report.'));
             for(const file of el.files)r.photos.push({image:await photoData(file),caption:''});render();
         }
-        refreshSuperheat();await localSave();
+        await localSave();
     }catch(error){notice(error.message,true);}
 });
 

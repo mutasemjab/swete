@@ -4,6 +4,7 @@ return [
     'maintenance.reports.review' => 'مراجعة تقارير الصيانة بواسطة الفورمان',
     'maintenance.reports.approve' => 'اعتماد تقارير الصيانة بواسطة المهندس',
     'equipment.view' => 'عرض المعدات والمراجع الفنية',
+    'material_orders.view' => 'فتح موديول طلب المواد وإنشاء تذاكر طلب',
     'equipment.reading_limits.manage' => 'إدارة حدود القراءات وجداول الضغط والحرارة',
     'equipment.documents.upload' => 'رفع الوثائق الفنية',
     'equipment.categories.create' => 'إضافة تصنيفات المعدات',
@@ -35,6 +36,7 @@ return [
 
     'groups' => [
         'equipment' => 'المعدات',
+        'material_orders' => 'طلب المواد',
         'settings' => 'إعدادات النظام',
         'accounting' => 'المحاسبة',
         'clients' => 'العملاء والموردون',
@@ -99,6 +101,7 @@ return [
     'settings.purchase_request_approvers.edit' => 'تعديل المسؤولين عن الموافقة على الطلبات الخارجية',
     'settings.purchase_request_reminder_recipients.edit' => 'تعديل مستلمي تذكيرات طلبات الشراء',
     'settings.maintenance_report_material_approvers.edit' => 'تعديل المسؤولين عن اعتماد مواد تقارير الصيانة',
+    'settings.maintenance_report_requested_material_approvers.edit' => 'تعديل المسؤولين عن اعتماد صرف المواد المطلوبة في تقارير الصيانة',
     'settings.maintenance_notifications.edit' => 'تعديل مستلمي تنبيهات الصيانة',
     'settings.quote_discount_limit.edit' => 'تعديل الحد الأعلى لخصم عروض الأسعار',
     'accounting.view' => 'فتح المحاسبة وعرض سجلاتها',
@@ -266,6 +269,7 @@ return [
     'maintenance.contract_payments.convert_to_invoice' => 'تحويل دفعات عقود الصيانة إلى فواتير',
     'maintenance.requests.manage' => 'إدارة طلبات الصيانة والموافقة عليها أو رفضها',
     'maintenance.visits.manage' => 'إدارة زيارات الصيانة وتصنيفها',
+    'maintenance.performance_report.view' => 'الاطلاع على تقرير أداء الفنيين',
     'maintenance.contract_scheduled_visits.create' => 'إضافة الزيارات المجدولة لعقود الصيانة',
     'maintenance.contract_scheduled_visits.delete' => 'حذف الزيارات المجدولة لعقود الصيانة',
 ];

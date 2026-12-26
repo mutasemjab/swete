@@ -1,5 +1,7 @@
 @php
     $order = $order ?? null;
+    $ticket = $ticket ?? null;
+    $ticketQuote = $ticketQuote ?? null;
     $seedItems = collect(
         old('items')
         ?? ($order?->items->map(fn ($i) => [
@@ -8,9 +10,27 @@
                 'unit_price'  => (float) $i->unit_price,
                 'notes'       => $i->notes,
             ])->values())
+        {{-- A ticket's own requested items, priced at 0 — staff fill in the real unit price here;
+             the quote's total amount is shown as context only, not split per line. --}}
+        ?? ($ticket?->items->isNotEmpty() ? $ticket->items->map(fn ($i) => [
+                'material_id' => $i->material_id,
+                'quantity'    => (float) $i->quantity,
+                'unit_price'  => 0,
+                'notes'       => $i->note ?? '',
+            ])->values() : null)
         ?? [['material_id' => '', 'quantity' => '', 'unit_price' => '', 'notes' => '']]
     )->values();
 @endphp
+
+@if($ticket)
+<div class="card px-6 py-4 mb-5 text-sm text-slate-600">
+    <i class="fa-solid fa-circle-info text-indigo-500"></i>
+    {{ __('material_orders.converting_from_ticket', ['number' => $ticket->number]) }}
+    @if($ticketQuote)
+        — {{ __('material_orders.quoted_amount', ['amount' => number_format($ticketQuote->amount, 3)]) }}
+    @endif
+</div>
+@endif
 
 <div x-data="{
        items: {{ $seedItems->toJson() }},
@@ -35,7 +55,7 @@
                 <select name="supplier_id" class="js-select2 form-select @error('supplier_id') is-invalid @enderror">
                     <option value="">{{ __('app.select') }}</option>
                     @foreach($suppliers as $supplier)
-                        <option value="{{ $supplier->id }}" @selected(old('supplier_id', $order?->supplier_id) == $supplier->id)>{{ $supplier->localized_name }}</option>
+                        <option value="{{ $supplier->id }}" @selected(old('supplier_id', $order?->supplier_id ?? $ticketQuote?->supplier_id) == $supplier->id)>{{ $supplier->localized_name }}</option>
                     @endforeach
                 </select>
                 @error('supplier_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror

@@ -15,9 +15,12 @@
 <form action="{{ route('maintenance-reports.update', $report) }}" method="POST" enctype="multipart/form-data"
       x-data="{
         materials: {{ collect(old('materials', $report->materials->map(fn ($m) => ['material_id' => $m->material_id, 'quantity' => (float) $m->quantity])))->values()->toJson() }},
+        requestedMaterials: {{ collect(old('requested_materials', $report->requestedMaterials->map(fn ($m) => ['material_id' => $m->material_id, 'quantity' => (float) $m->quantity])))->values()->toJson() }},
         materialStock: {{ $materialStock->toJson() }},
         addMaterial() { this.materials.push({ material_id: '', quantity: '' }); this.$nextTick(() => window.initSelect2()); },
         removeMaterial(i) { this.materials.splice(i, 1); },
+        addRequestedMaterial() { this.requestedMaterials.push({ material_id: '', quantity: '' }); this.$nextTick(() => window.initSelect2()); },
+        removeRequestedMaterial(i) { this.requestedMaterials.splice(i, 1); },
       }"
       x-init="$nextTick(() => window.initSelect2())">
     @csrf
@@ -174,6 +177,67 @@
                                        step="0.001" min="0.001" dir="ltr" class="form-input" placeholder="{{ __('maintenance.report_quantity') }}" required>
                             </div>
                             <button type="button" @click="removeMaterial(index)" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">
+                                <i class="fa-solid fa-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    <div class="card mb-5">
+        <div class="card-header">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">
+                <i class="fa-solid fa-truck-ramp-box text-indigo-500 text-sm"></i>
+                {{ __('maintenance.report_materials_requested') }}
+            </h3>
+            @if($report->requested_materials_approval_status === 'none')
+            <button type="button" @click="addRequestedMaterial()" class="btn-secondary btn-sm">
+                <i class="fa-solid fa-plus"></i>
+                {{ __('maintenance.report_add_requested_material') }}
+            </button>
+            @endif
+        </div>
+        <div class="px-6 py-5">
+            @if($report->requested_materials_approval_status !== 'none')
+                <p class="text-xs text-amber-600 mb-4"><i class="fa-solid fa-lock"></i> {{ __('maintenance.report_requested_materials_locked_hint') }}</p>
+                @if($report->requestedMaterials->isEmpty())
+                    <p class="text-sm text-slate-400">{{ __('maintenance.report_no_requested_materials') }}</p>
+                @else
+                    <ul class="text-sm text-slate-700 space-y-1">
+                        @foreach($report->requestedMaterials as $item)
+                            <li>{{ $item->material?->localized_name }} — <span class="font-bold" dir="ltr">{{ number_format($item->quantity, 3) }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+            @else
+                <template x-if="requestedMaterials.length === 0">
+                    <p class="text-sm text-slate-400">{{ __('maintenance.report_no_requested_materials') }}</p>
+                </template>
+                <div class="space-y-3">
+                    <template x-for="(row, index) in requestedMaterials" :key="index">
+                        <div class="flex items-start gap-3">
+                            <div class="flex-1">
+                                <select :name="`requested_materials[${index}][material_id]`" x-model="row.material_id" class="js-select2 form-select" required>
+                                    <option value="">{{ __('maintenance.report_material') }}</option>
+                                    @foreach($materials as $material)
+                                        <option value="{{ $material->id }}">{{ $material->localized_name }} ({{ $material->code }})</option>
+                                    @endforeach
+                                </select>
+                                <template x-if="row.material_id">
+                                    <p class="mt-1 text-[11px] text-slate-500">
+                                        <i class="fa-solid fa-warehouse text-slate-400"></i>
+                                        {{ __('maintenance.report_current_stock') }}:
+                                        <span class="font-bold text-slate-700" x-text="materialStock[row.material_id] || 0"></span>
+                                    </p>
+                                </template>
+                            </div>
+                            <div class="w-32">
+                                <input type="number" :name="`requested_materials[${index}][quantity]`" x-model="row.quantity"
+                                       step="0.001" min="0.001" dir="ltr" class="form-input" placeholder="{{ __('maintenance.report_quantity') }}" required>
+                            </div>
+                            <button type="button" @click="removeRequestedMaterial(index)" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">
                                 <i class="fa-solid fa-trash text-sm"></i>
                             </button>
                         </div>

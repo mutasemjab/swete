@@ -28,6 +28,7 @@ class PermissionSeeder extends Seeder
             'settings.purchase_request_approvers.edit',
             'settings.purchase_request_reminder_recipients.edit',
             'settings.maintenance_report_material_approvers.edit',
+            'settings.maintenance_report_requested_material_approvers.edit',
             'settings.maintenance_notifications.edit',
             'settings.sales_representatives.view', 'settings.sales_representatives.create',
             'settings.sales_representatives.edit', 'settings.sales_representatives.delete',
@@ -129,7 +130,7 @@ class PermissionSeeder extends Seeder
             'maintenance.contract_payments.create', 'maintenance.contract_payments.delete',
             'maintenance.contract_payments.assign', 'maintenance.contract_payments.convert_to_invoice',
             'maintenance.visit_types.create', 'maintenance.visit_types.edit', 'maintenance.visit_types.delete',
-            'maintenance.requests.manage', 'maintenance.visits.manage',
+            'maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.performance_report.view',
             'maintenance.device_passwords.create', 'maintenance.device_passwords.edit', 'maintenance.device_passwords.delete',
             'maintenance.contract_scheduled_visits.create', 'maintenance.contract_scheduled_visits.delete',
             'maintenance.contract_schedules.create', 'maintenance.contract_schedules.edit', 'maintenance.contract_schedules.delete',
@@ -145,6 +146,10 @@ class PermissionSeeder extends Seeder
             'equipment.reading_limits.manage',
             'equipment.control_systems.create', 'equipment.control_systems.edit', 'equipment.control_systems.delete',
             'equipment.alarm_codes.create', 'equipment.alarm_codes.edit', 'equipment.alarm_codes.delete',
+
+            // Material Order Tickets (new standalone module — item 13: a simple, company-wide
+            // "I need this material/item" ticket, open to every employee)
+            'material_orders.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -159,7 +164,7 @@ class PermissionSeeder extends Seeder
         $branchManager = Role::firstOrCreate(['name' => 'branch_manager', 'guard_name' => 'web']);
         $branchManager->syncPermissions([
             'settings.users.view', 'settings.branches.view', 'settings.currencies.view', 'settings.governorates.view',
-            'warehouse.view',
+            'warehouse.view', 'material_orders.view',
         ]);
 
         $accountant = Role::firstOrCreate(['name' => 'accountant', 'guard_name' => 'web']);
@@ -167,6 +172,7 @@ class PermissionSeeder extends Seeder
             'accounting.view',
             'accounting.invoice_types.create', 'accounting.invoice_types.edit',
             'accounting.invoices.create',
+            'material_orders.view',
         ]);
 
         $warehouseOfficer = Role::firstOrCreate(['name' => 'warehouse_officer', 'guard_name' => 'web']);
@@ -181,12 +187,14 @@ class PermissionSeeder extends Seeder
             'warehouse.purchase_orders.create', 'warehouse.purchase_orders.edit',
             'warehouse.purchase_invoices.create',
             'warehouse.reports.view',
+            'material_orders.view',
         ]);
 
         $maintenanceTechnician = Role::firstOrCreate(['name' => 'maintenance_technician', 'guard_name' => 'web']);
         $maintenanceTechnician->syncPermissions([
             'maintenance.reports.create',
             'equipment.view', 'equipment.documents.upload',
+            'material_orders.view',
         ]);
 
         // Explicit lists keep each employee within the requested modules as new permissions
@@ -237,15 +245,17 @@ class PermissionSeeder extends Seeder
             'tenders.purchase_request_reminders.create', 'tenders.purchase_request_reminders.edit',
             'projects.view', 'projects.edit',
             'x8.view',
+            'material_orders.view',
         ]);
 
         Role::firstOrCreate(['name' => 'maintenance_staff', 'guard_name' => 'web'])
-            ->syncPermissions([...$maintenance, ...$quotations, 'equipment.view', 'equipment.documents.upload']);
+            ->syncPermissions([...$maintenance, ...$quotations, ...$equipment, 'material_orders.view']);
 
         Role::firstOrCreate(['name' => 'maintenance_manager', 'guard_name' => 'web'])
             ->syncPermissions([
                 ...$maintenance, ...$quotations, ...$equipment,
-                'maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.reports.approve',
+                'maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.reports.approve', 'maintenance.performance_report.view',
+                'material_orders.view',
             ]);
 
         Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web'])
@@ -257,6 +267,7 @@ class PermissionSeeder extends Seeder
                 'external_purchases.shipping_companies.create', 'external_purchases.shipping_companies.edit',
                 'external_purchases.shipments.create', 'external_purchases.shipments.edit',
                 'external_purchases.vendor_email_template.edit',
+                'material_orders.view',
             ]);
 
         // ── Default Super Admin User ──────────────────────────────────────────────

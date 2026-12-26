@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\MaintenanceContract;
 use App\Models\MaintenanceNotification;
+use App\Models\MaintenanceReport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +19,27 @@ class MaintenanceNotifications
             DB::table('maintenance_notifications')->insertOrIgnore([
                 'user_id' => $userId, 'dedupe_key' => $key, 'kind' => $kind,
                 'data' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
+    /**
+     * Item 10 (Dec 2026 batch): everyone holding warehouse.view is notified when a report gets
+     * requested materials — a fixed, permission-derived audience, unlike the other KINDS above
+     * which go through the Settings-managed maintenance_notification_recipients pool.
+     */
+    public static function notifyMaterialsRequested(MaintenanceReport $report): void
+    {
+        $key = 'materials_requested:'.$report->id;
+
+        foreach (User::permission('warehouse.view')->where('status', true)->pluck('id') as $userId) {
+            DB::table('maintenance_notifications')->insertOrIgnore([
+                'user_id' => $userId, 'dedupe_key' => $key, 'kind' => 'materials_requested',
+                'data' => json_encode([
+                    'report_id' => $report->id, 'number' => $report->number,
+                    'customer' => $report->customer?->localized_name,
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

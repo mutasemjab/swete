@@ -33,6 +33,7 @@ return [
     'nav_approval_rules'    => 'Approval Rules',
     'nav_purchase_request_approvers' => 'Purchase Request Approvers',
     'nav_maintenance_report_material_approvers' => 'Maintenance Report Material Approvers',
+    'nav_maintenance_report_requested_material_approvers' => 'Requested-Material Release Approvers',
     'nav_purchase_request_reminder_recipients' => 'Requested-Purchase Officers',
 
     // ── Users ─────────────────────────────────────────────────────────────────
@@ -254,6 +255,11 @@ return [
     'maintenance_report_material_approvers_subtitle' => 'Choose the users who must all approve the materials used in any maintenance report',
     'maintenance_report_material_approvers_hint'     => 'Everyone selected here must approve a report\'s materials-used list before an automatic stock-issue voucher is created for the used quantity. If any one rejects, the request becomes "Rejected".',
     'maintenance_report_material_approvers_saved'    => 'Approver list saved successfully.',
+
+    'maintenance_report_requested_material_approvers'          => 'Requested-Material Release Approvers',
+    'maintenance_report_requested_material_approvers_subtitle' => 'Choose the users who must all approve releasing the materials a technician requested into their own warehouse',
+    'maintenance_report_requested_material_approvers_hint'     => 'Everyone selected here — plus the customer accepting the linked price quote, if any — must approve before an automatic transfer voucher moves the requested materials from the main warehouse into the technician\'s own warehouse. If any one rejects, the request becomes "Rejected".',
+    'maintenance_report_requested_material_approvers_saved'    => 'Approver list saved successfully.',
 
     // ── Sales Representatives ─────────────────────────────────────────────────
     'sales_rep'                 => 'Sales Representative',

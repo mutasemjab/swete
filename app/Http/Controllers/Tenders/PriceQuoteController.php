@@ -62,7 +62,7 @@ class PriceQuoteController extends ModuleController
     {
         $tender = $request->filled('tender_id') ? Tender::find($request->input('tender_id')) : null;
         $report = $request->filled('report_id')
-            ? MaintenanceReport::with('materials.material')->find($request->input('report_id'))
+            ? MaintenanceReport::with('materials.material', 'requestedMaterials.material')->find($request->input('report_id'))
             : null;
 
         return $this->moduleView('tenders.price-quotes.create', [
@@ -131,7 +131,7 @@ class PriceQuoteController extends ModuleController
             'version_number' => ['required', 'string', 'max:255'],
             'selection' => ['required', 'in:send,accept,clear_accept'],
         ]);
-        DB::transaction(function () use ($priceQuote, $values) {
+        DB::transaction(function () use ($request, $priceQuote, $values) {
             // Lock the whole option family in a fixed order, including when switching choices.
             $family = PriceQuote::where('is_current', true)
                 ->where(fn ($q) => $priceQuote->option_group
@@ -157,6 +157,16 @@ class PriceQuoteController extends ModuleController
                 foreach ($family as $option) {
                     $option->update(['accepted_version_id' => $values['selection'] === 'accept' && $option->id === $live->id ? $version->id : null]);
                 }
+            }
+
+            if ($values['selection'] === 'accept') {
+                // This quote may be the one a maintenance report's requested-materials list was
+                // priced from — now that the customer has accepted it, the release gate may be
+                // ready to fire (see MaintenanceReport::releaseRequestedMaterialsIfReady()).
+                MaintenanceReport::where('price_quote_id', $live->id)
+                    ->where('requested_materials_approval_status', 'approved')
+                    ->get()
+                    ->each(fn ($report) => $report->releaseRequestedMaterialsIfReady($request->user()));
             }
         });
 

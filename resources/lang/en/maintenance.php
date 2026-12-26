@@ -57,6 +57,9 @@ return [
     'mark_read' => 'Mark read',
     'notification_visit_reminder' => 'Reminder: :customer has a visit on :date under contract :number.',
     'notification_emergency_limit' => 'Contract :number has exhausted its emergency allowance: :used visits recorded, :limit included. Review charges for additional visits.',
+    // Reuses this same generic bell/inbox for a Material Order Ticket notification (item 13, Dec
+    // 2026 batch) — not maintenance-domain, but this is the only generic notification bell the app has.
+    'notification_material_order_ticket_created' => 'Material Order Ticket :number (:requester) needs a supplier quote.',
     'emergency_visit_limit' => 'Included emergency visits',
     'emergency_visit_limit_hint' => 'Blank: no limit specified. Zero: no visits included. Each recorded emergency visit counts once, regardless of its number of equipment reports.',
     'emergency_used' => 'Used',
@@ -79,7 +82,7 @@ return [
 
     // ── Sidebar ──────────────────────────────────────────────────────────────
     'section_price_quotes'   => 'Price Quotes',
-    'section_reports'        => 'Maintenance Reports',
+    'section_reports_visits' => 'Visits & Reports',
     'section_contracts'      => 'Maintenance Contracts',
     'section_service_calls'  => 'Service Calls',
     'nav_service_calls'      => 'Service Calls',
@@ -87,6 +90,7 @@ return [
     'nav_reports_add'        => 'New Report',
     'nav_reports_search'     => 'Search Similar Problems',
     'nav_report_templates'   => 'Report Templates',
+    'nav_performance_report' => 'Technician Performance',
     'nav_contracts_list'     => 'Contracts List',
     'nav_contracts_add'      => 'New Contract',
     'nav_contract_payments'  => 'Contract Payments',
@@ -177,6 +181,24 @@ return [
     'issue_voucher_created'       => 'A stock-issue voucher was created for the used quantity.',
     'view_issue_voucher'          => 'View Issue Voucher',
     'pending_material_approvals'  => 'Maintenance Reports Awaiting Materials Approval',
+
+    // ── Materials requested in the report (separate from materials used) ───────
+    'report_materials_requested'       => 'Materials Requested',
+    'report_materials_requested_hint'  => 'Materials the technician needs for this report — once approved internally AND the customer has accepted the linked price quote (if any), they are transferred automatically into the technician\'s own warehouse.',
+    'report_add_requested_material'    => 'Add Requested Material',
+    'report_no_requested_materials'    => 'No materials requested on this report',
+    'report_requested_materials_locked_hint' => 'Requested materials can no longer be edited once sent for approval.',
+    'requested_materials_approval_status_none'     => '—',
+    'requested_materials_approval_status_pending'  => 'Pending Approval',
+    'requested_materials_approval_status_approved' => 'Approved',
+    'requested_materials_approval_status_rejected' => 'Rejected',
+    'requested_materials_approvers'      => 'Release Approvers',
+    'requested_materials_waiting_quote_acceptance' => 'Waiting for the customer to accept the linked price quote before these materials are transferred.',
+    'approve_requested_materials'        => 'Approve',
+    'reject_requested_materials'         => 'Reject',
+    'view_requested_materials_voucher'   => 'View Transfer Voucher',
+    'pending_requested_material_approvals' => 'Maintenance Reports Awaiting Requested-Materials Release',
+    'notification_materials_requested'   => 'Report :number (:customer) has new materials requested — review and release when ready.',
 
     // ── Convert report to price quote ──────────────────────────────────────────
     'convert_to_quote'            => 'Convert to Price Quote',
@@ -340,7 +362,6 @@ return [
     'all_customers'                      => 'All Customers',
 
     // ── Sidebar nav labels (config/modules.php) ─────────────────────────────────
-    'section_visits'              => 'Visits & Requests',
     'nav_requests_inbox'          => 'Maintenance Requests',
     'nav_calendar'                => 'Visit Calendar',
     'nav_visits_list'             => 'Visits Log',
@@ -374,6 +395,22 @@ return [
     'request_status_rejected'     => 'Rejected',
     'request_approved'            => 'Request approved successfully.',
     'request_rejected'            => 'Request rejected.',
+    'request_scheduled_date'      => 'Scheduled Visit Date',
+    'request_schedule_action'     => 'Schedule',
+    'request_not_scheduled_yet'   => 'Not scheduled yet',
+    'request_scheduled'           => 'Visit date scheduled — the customer can now see it.',
+
+    // ── Technician Performance Report ───────────────────────────────────────────
+    'performance_report_title'    => 'Technician Performance',
+    'performance_report_subtitle' => 'Customers visited and reports filled per technician in the selected period',
+    'performance_from'            => 'From',
+    'performance_to'              => 'To',
+    'performance_filter'          => 'Filter',
+    'performance_technician'      => 'Technician',
+    'performance_customers_visited' => 'Customers Visited',
+    'performance_visits_count'    => 'Visits',
+    'performance_reports_count'   => 'Reports Filled',
+    'performance_no_activity'     => 'No maintenance activity in this period',
 
     // ── Maintenance Visits (technician visit lifecycle) ─────────────────────────
     'visits_list'                 => 'Maintenance Visits',

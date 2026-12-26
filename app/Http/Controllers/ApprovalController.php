@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Approval;
 use App\Models\MaintenanceReportMaterialApproval;
+use App\Models\MaintenanceReportRequestedMaterialApproval;
 use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceVisit;
 use App\Models\PurchaseRequestApproval;
@@ -48,6 +49,14 @@ class ApprovalController extends Controller
             ->latest()
             ->get();
 
+        // Same unanimous-approval mechanism, for the separate requested-materials release gate
+        // (see MaintenanceReport::seedRequestedMaterialApprovals()).
+        $pendingRequestedMaterialApprovals = MaintenanceReportRequestedMaterialApproval::with(['report.customer'])
+            ->where('user_id', auth()->id())
+            ->where('decision', 'pending')
+            ->latest()
+            ->get();
+
         // Maintenance requests/visit classifications are gated by a plain boolean flag on the
         // user, not a role or a Settings-managed pool — see User::is_maintenance_manager.
         $isMaintenanceManager = (bool) auth()->user()->is_maintenance_manager;
@@ -83,7 +92,7 @@ class ApprovalController extends Controller
             'sections' => [],
         ];
 
-        return view('approvals.index', compact('tab', 'pendingForMe', 'pendingPurchaseRequestApprovals', 'pendingReminders', 'pendingMaterialApprovals', 'pendingMaintenanceRequests', 'pendingVisitClassifications', 'submittedByMe', 'currentModule', 'currentModuleConfig'));
+        return view('approvals.index', compact('tab', 'pendingForMe', 'pendingPurchaseRequestApprovals', 'pendingReminders', 'pendingMaterialApprovals', 'pendingRequestedMaterialApprovals', 'pendingMaintenanceRequests', 'pendingVisitClassifications', 'submittedByMe', 'currentModule', 'currentModuleConfig'));
     }
 
     public function approve(Request $request, Approval $approval, ApprovalService $approvals)

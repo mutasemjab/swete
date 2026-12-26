@@ -57,6 +57,8 @@ return [
     'mark_read' => 'تمت القراءة',
     'notification_visit_reminder' => 'تذكير بزيارة العميل :customer بتاريخ :date للعقد :number.',
     'notification_emergency_limit' => 'نفد رصيد الطوارئ للعقد :number. عدد الزيارات المسجلة :used، والعدد المشمول :limit. راجع رسوم أي زيارة إضافية.',
+    // إشعار بند 13 (تذكرة طلب مواد) يستخدم نفس جرس/صندوق الإشعارات العام — رغم أنه ليس من نطاق الصيانة.
+    'notification_material_order_ticket_created' => 'تذكرة طلب المواد :number (:requester) بحاجة لعرض سعر من مورّد.',
     'emergency_visit_limit' => 'عدد زيارات الطوارئ المشمولة',
     'emergency_visit_limit_hint' => 'فارغ: لم يحدد حد. صفر: لا توجد زيارات مشمولة. تُحسب كل زيارة طوارئ مسجلة مرة واحدة، وليس كل تقرير جهاز.',
     'emergency_used' => 'المستخدم',
@@ -79,7 +81,7 @@ return [
 
     // ── Sidebar ──────────────────────────────────────────────────────────────
     'section_price_quotes'   => 'عروض الأسعار',
-    'section_reports'        => 'تقارير الصيانة',
+    'section_reports_visits' => 'الزيارات والتقارير',
     'section_contracts'      => 'عقود الصيانة',
     'section_service_calls'  => 'طلبات الصيانة',
     'nav_service_calls'      => 'طلبات الصيانة',
@@ -87,6 +89,7 @@ return [
     'nav_reports_add'        => 'تقرير جديد',
     'nav_reports_search'     => 'البحث في مشاكل مشابهة',
     'nav_report_templates'   => 'قوالب التقارير',
+    'nav_performance_report' => 'أداء الفنيين',
     'nav_contracts_list'     => 'قائمة العقود',
     'nav_contracts_add'      => 'عقد جديد',
     'nav_contract_payments'  => 'دفعات العقود',
@@ -177,6 +180,24 @@ return [
     'issue_voucher_created'       => 'تم إنشاء سند إخراج بالكمية المستخدمة.',
     'view_issue_voucher'          => 'عرض سند الإخراج',
     'pending_material_approvals'  => 'تقارير صيانة بانتظار الموافقة على موادها المستخدمة',
+
+    // ── المواد المطلوبة في التقرير (منفصلة عن المواد المستخدمة) ───────────────
+    'report_materials_requested'       => 'المواد المطلوبة',
+    'report_materials_requested_hint'  => 'المواد التي يحتاجها الفني لهذا التقرير — بعد الموافقة الداخلية عليها وموافقة العميل على عرض السعر المرتبط (إن وجد)، يتم تحويلها تلقائياً إلى مستودع الفني الخاص.',
+    'report_add_requested_material'    => 'إضافة مادة مطلوبة',
+    'report_no_requested_materials'    => 'لا توجد مواد مطلوبة في هذا التقرير',
+    'report_requested_materials_locked_hint' => 'لا يمكن تعديل المواد المطلوبة بعد إرسالها للموافقة.',
+    'requested_materials_approval_status_none'     => '—',
+    'requested_materials_approval_status_pending'  => 'بانتظار الموافقة',
+    'requested_materials_approval_status_approved' => 'تمت الموافقة',
+    'requested_materials_approval_status_rejected' => 'مرفوضة',
+    'requested_materials_approvers'      => 'معتمدو الصرف',
+    'requested_materials_waiting_quote_acceptance' => 'بانتظار موافقة العميل على عرض السعر المرتبط قبل تحويل هذه المواد.',
+    'approve_requested_materials'        => 'موافقة',
+    'reject_requested_materials'         => 'رفض',
+    'view_requested_materials_voucher'   => 'عرض سند التحويل',
+    'pending_requested_material_approvals' => 'تقارير صيانة بانتظار الموافقة على صرف موادها المطلوبة',
+    'notification_materials_requested'   => 'تقرير :number (:customer) فيه مواد مطلوبة جديدة — راجعها واصرفها عند الجاهزية.',
 
     // ── تحويل التقرير لعرض سعر ───────────────────────────────────────────────
     'convert_to_quote'            => 'تحويل لعرض سعر',
@@ -340,7 +361,6 @@ return [
     'all_customers'                      => 'جميع العملاء',
 
     // ── Sidebar nav labels (config/modules.php) ─────────────────────────────────
-    'section_visits'              => 'الزيارات والطلبات',
     'nav_requests_inbox'          => 'طلبات الصيانة',
     'nav_calendar'                => 'تقويم الزيارات',
     'nav_visits_list'             => 'سجل الزيارات',
@@ -374,6 +394,22 @@ return [
     'request_status_rejected'     => 'مرفوض',
     'request_approved'            => 'تمت الموافقة على الطلب بنجاح.',
     'request_rejected'            => 'تم رفض الطلب.',
+    'request_scheduled_date'      => 'تاريخ الزيارة المحدد',
+    'request_schedule_action'     => 'تحديد موعد',
+    'request_not_scheduled_yet'   => 'لم يُحدد موعد بعد',
+    'request_scheduled'           => 'تم تحديد موعد الزيارة — بإمكان العميل رؤيته الآن.',
+
+    // ── تقرير أداء الفنيين ───────────────────────────────────────────
+    'performance_report_title'    => 'أداء الفنيين',
+    'performance_report_subtitle' => 'عدد العملاء الذين تمت زيارتهم والتقارير المُنجزة لكل فني خلال الفترة المحددة',
+    'performance_from'            => 'من',
+    'performance_to'              => 'إلى',
+    'performance_filter'          => 'تصفية',
+    'performance_technician'      => 'الفني',
+    'performance_customers_visited' => 'عدد العملاء الذين تمت زيارتهم',
+    'performance_visits_count'    => 'عدد الزيارات',
+    'performance_reports_count'   => 'عدد التقارير المُنجزة',
+    'performance_no_activity'     => 'لا يوجد نشاط صيانة في هذه الفترة',
 
     // ── Maintenance Visits (technician visit lifecycle) ─────────────────────────
     'visits_list'                 => 'زيارات الصيانة',

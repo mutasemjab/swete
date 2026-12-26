@@ -12,6 +12,8 @@
     <a class="text-indigo-600" href="{{ route('maintenance-reports.discussion', $notification->data['report_id']) }}">{{ __('maintenance.report_discussion') }}</a>
     @elseif(isset($notification->data['contract_id']) && auth()->user()->can('maintenance.view'))
     <a class="text-indigo-600" href="{{ route('maintenance-contracts.show', $notification->data['contract_id']) }}">{{ __('maintenance.contract') }}</a>
+    @elseif(isset($notification->data['ticket_id']) && auth()->user()->can('material_orders.view'))
+    <a class="text-indigo-600" href="{{ route('material-order-tickets.show', $notification->data['ticket_id']) }}">{{ __('material_orders.nav_tickets') }}</a>
     @endif</div>
     @unless($notification->read_at)<form method="POST" action="{{ route('maintenance-notifications.read', $notification) }}">@csrf<button class="btn-secondary">{{ __('maintenance.mark_read') }}</button></form>@endunless
 </div>

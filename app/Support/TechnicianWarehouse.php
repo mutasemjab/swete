@@ -41,6 +41,23 @@ class TechnicianWarehouse
             return null;
         }
 
+        return self::transferToTechnician($technician, $shortfalls, $referenceNo);
+    }
+
+    /**
+     * Draft transfer voucher moving exactly these material/quantity lines from the main warehouse
+     * into a technician's own warehouse — shared by topUp() (shortfall-based, ahead of consumption)
+     * and by releasing materials a technician explicitly requested (see
+     * MaintenanceReport::createRequestedMaterialsTransferVoucher()).
+     *
+     * @param  array<int, float|string>  $quantitiesByMaterialId
+     */
+    public static function transferToTechnician(User $technician, array $quantitiesByMaterialId, string $referenceNo): ?StockVoucher
+    {
+        if (! $technician->warehouse_id || empty($quantitiesByMaterialId)) {
+            return null;
+        }
+
         $source = Warehouse::where('is_main', true)->where('status', true)->where('id', '!=', $technician->warehouse_id)->first()
             ?? Warehouse::where('status', true)->where('id', '!=', $technician->warehouse_id)->first();
 
@@ -60,7 +77,7 @@ class TechnicianWarehouse
             'created_by'               => $technician->id,
         ]);
 
-        foreach ($shortfalls as $materialId => $quantity) {
+        foreach ($quantitiesByMaterialId as $materialId => $quantity) {
             $voucher->items()->create(['material_id' => $materialId, 'quantity' => $quantity]);
         }
 

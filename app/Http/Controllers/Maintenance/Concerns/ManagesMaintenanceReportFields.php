@@ -174,4 +174,23 @@ trait ManagesMaintenanceReportFields
             $report->update(['materials_approval_status' => 'none']);
         }
     }
+
+    /** Same shape as syncMaterials(), for the separate "materials requested" list — see item 9/10 of the Dec 2026 batch. */
+    protected function syncRequestedMaterials(MaintenanceReport $report, array $materials): void
+    {
+        $report->requestedMaterials()->delete();
+
+        foreach ($materials as $row) {
+            $report->requestedMaterials()->create($row);
+        }
+
+        $hasMaterials = $report->requestedMaterials()->exists();
+
+        if ($hasMaterials && $report->requested_materials_approval_status === 'none') {
+            $report->seedRequestedMaterialApprovals();
+            \App\Support\MaintenanceNotifications::notifyMaterialsRequested($report);
+        } elseif (! $hasMaterials) {
+            $report->update(['requested_materials_approval_status' => 'none']);
+        }
+    }
 }

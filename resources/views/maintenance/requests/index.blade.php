@@ -40,6 +40,7 @@
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_preferred_date') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.status') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('approvals.requested_at') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_scheduled_date') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -58,6 +59,19 @@
                             @endif
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-500">{{ $maintenanceRequest->created_at->diffForHumans() }}</td>
+                        <td class="px-5 py-4">
+                            @if($maintenanceRequest->status === 'approved')
+                                <form action="{{ route('maintenance-requests.schedule', $maintenanceRequest) }}" method="POST" class="flex items-center gap-2">
+                                    @csrf
+                                    <input type="date" name="scheduled_date" value="{{ $maintenanceRequest->scheduled_date?->format('Y-m-d') }}" class="form-input !py-1.5 !text-xs" dir="ltr" required>
+                                    <button type="submit" class="btn-primary btn-sm">{{ __('maintenance.request_schedule_action') }}</button>
+                                </form>
+                            @elseif($maintenanceRequest->scheduled_date)
+                                <span class="text-sm text-slate-500" dir="ltr">{{ $maintenanceRequest->scheduled_date->format('Y-m-d') }}</span>
+                            @else
+                                <span class="text-sm text-slate-400">—</span>
+                            @endif
+                        </td>
                     </tr>
                     @endforeach
                 </tbody>

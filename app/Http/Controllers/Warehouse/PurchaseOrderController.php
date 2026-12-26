@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Warehouse;
 use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\MaterialCategory;
+use App\Models\MaterialOrderTicket;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderController extends ModuleController
 {
@@ -26,29 +28,51 @@ class PurchaseOrderController extends ModuleController
         return $this->moduleView('warehouse.purchase-orders.index', compact('orders'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        // Reached from a Material Order Ticket's "Convert quote to Purchase Order" button
+        // (?ticket_id=X&quote_id=Y) — see MaterialOrderTicketController::convertQuoteToPurchaseOrder().
+        $ticket = $request->filled('ticket_id')
+            ? MaterialOrderTicket::with('items.material')->find($request->input('ticket_id'))
+            : null;
+        $ticketQuote = $ticket && $request->filled('quote_id')
+            ? $ticket->quotes()->find($request->input('quote_id'))
+            : null;
+
         return $this->moduleView('warehouse.purchase-orders.create', [
             'order' => null,
+            'ticket' => $ticket,
+            'ticketQuote' => $ticketQuote,
             ...$this->formOptions(),
         ]);
     }
 
     public function store(Request $request)
     {
+        $request->validate(['ticket_id' => ['nullable', 'exists:material_order_tickets,id']]);
+
         $validated = $this->validated($request);
 
-        $order = PurchaseOrder::create([
-            'number'       => PurchaseOrder::nextNumber(),
-            'supplier_id'  => $validated['supplier_id'],
-            'warehouse_id' => $validated['warehouse_id'],
-            'date'         => $validated['date'],
-            'notes'        => $validated['notes'] ?? null,
-            'status'       => 'draft',
-            'created_by'   => $request->user()->id,
-        ]);
+        $order = DB::transaction(function () use ($request, $validated) {
+            $order = PurchaseOrder::create([
+                'number'       => PurchaseOrder::nextNumber(),
+                'supplier_id'  => $validated['supplier_id'],
+                'warehouse_id' => $validated['warehouse_id'],
+                'date'         => $validated['date'],
+                'notes'        => $validated['notes'] ?? null,
+                'status'       => 'draft',
+                'created_by'   => $request->user()->id,
+            ]);
 
-        $this->syncItems($order, $validated['items']);
+            $this->syncItems($order, $validated['items']);
+
+            if ($request->filled('ticket_id')) {
+                MaterialOrderTicket::where('id', $request->input('ticket_id'))->where('status', 'open')
+                    ->update(['status' => 'converted', 'purchase_order_id' => $order->id]);
+            }
+
+            return $order;
+        });
 
         return redirect()->route('purchase-orders.show', [$order, 'back' => $request->input('back')])
             ->with('success', __('warehouse.purchase_order_added'));

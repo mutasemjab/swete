@@ -524,11 +524,17 @@
         (context ? $(context) : $(document)).find('.js-select2').each(function () {
             const $el = $(this);
             if ($el.hasClass('select2-hidden-accessible')) return;
+            // Large option lists (materials, customers, ...) render/filter every option on each
+            // keystroke client-side — with hundreds of options that can feel like a freeze. Require
+            // 2+ characters before showing results on those, but leave small selects (a handful of
+            // options) opening instantly as users expect.
+            const optionCount = $el.find('option').length;
             $el.select2({
                 dir: '{{ $isRtl ? "rtl" : "ltr" }}',
                 width: '100%',
                 placeholder: $el.data('placeholder') || $el.find('option[value=""]').first().text() || '',
                 allowClear: $el.find('option[value=""]').length > 0 && !$el.prop('required'),
+                minimumInputLength: optionCount > 50 ? 2 : 0,
             });
             // Belt-and-suspenders for pages that bind x-model to a .js-select2 element: select2
             // already fires a native 'change' on the underlying <select> when the selection changes,

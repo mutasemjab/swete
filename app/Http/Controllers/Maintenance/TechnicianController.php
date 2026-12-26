@@ -90,7 +90,9 @@ class TechnicianController extends Controller
                     'id' => $s->id, 'contract_id' => $s->contract_id, 'customer_id' => $s->contract->customer_id,
                     'unit_id' => $s->equipment_unit_id, 'date' => $s->scheduled_date->toDateString(), 'kind' => $s->type,
                 ]),
-            'requests' => MaintenanceRequest::where('status', 'approved')->whereNull('linked_visit_id')->get(['id', 'customer_id', 'description']),
+            'requests' => MaintenanceRequest::where('status', 'approved')->whereNull('linked_visit_id')
+                ->get(['id', 'customer_id', 'description', 'scheduled_date'])
+                ->map(fn ($r) => ['id' => $r->id, 'customer_id' => $r->customer_id, 'description' => $r->description, 'scheduled_date' => $r->scheduled_date?->toDateString()]),
             'materials' => Material::confirmed()->where('status', true)->with('unit')->orderBy('name')->get()->map(fn ($m) => [
                 'id' => $m->id, 'name' => $m->localized_name, 'unit' => $m->unit?->symbol,
                 'stock' => $warehouseId ? (float) ($stockByMaterial[$m->id] ?? 0) : null,
@@ -157,10 +159,13 @@ class TechnicianController extends Controller
             'reports.*.photos.*.caption' => ['nullable', 'string', 'max:500'],
             'reports.*.materials' => ['nullable', 'array', 'max:40'], 'reports.*.materials.*.material_id' => ['required', 'integer', 'exists:materials,id'],
             'reports.*.materials.*.quantity' => ['required', 'numeric', 'gt:0'],
-            'technician_signature' => ['required', 'array'], 'customer_signature' => ['required', 'array'],
-            'technician_signature.image' => ['required', 'string', 'max:1400000'], 'customer_signature.image' => ['required', 'string', 'max:1400000'],
-            'technician_signature.name' => ['required', 'string', 'max:150'], 'customer_signature.name' => ['required', 'string', 'max:150'],
-            'technician_signature.signed_at' => ['required', 'date'], 'customer_signature.signed_at' => ['required', 'date'],
+            // Customer signature is optional: if the customer isn't there to sign in person, the
+            // visit goes to the customer portal instead (status submitted_to_customer) for them
+            // to sign remotely — see TechnicianSubmission::submit().
+            'technician_signature' => ['required', 'array'], 'customer_signature' => ['nullable', 'array'],
+            'technician_signature.image' => ['required', 'string', 'max:1400000'], 'customer_signature.image' => ['required_with:customer_signature', 'string', 'max:1400000'],
+            'technician_signature.name' => ['required', 'string', 'max:150'], 'customer_signature.name' => ['required_with:customer_signature', 'string', 'max:150'],
+            'technician_signature.signed_at' => ['required', 'date'], 'customer_signature.signed_at' => ['required_with:customer_signature', 'date'],
         ]);
         $visit = $submissions->submit($request->user(), $data);
 

@@ -130,6 +130,17 @@ class TechnicianWorkflowTest extends TestCase
         $this->assertSame('warranty', $report->technician_snapshot['coverage_type']);
     }
 
+    public function test_submission_without_customer_signature_goes_to_customer_portal_for_remote_signing(): void
+    {
+        $data = $this->payload();
+        unset($data['customer_signature']);
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertOk();
+        $report = MaintenanceReport::firstOrFail();
+        $this->assertSame('submitted_to_customer', $report->visit->status);
+        $this->assertNull($report->visit->signed_at);
+        $this->assertSame('received', $report->content_status);
+    }
+
     public function test_invalid_signature_rolls_back_records_and_created_files(): void
     {
         $data = $this->payload();

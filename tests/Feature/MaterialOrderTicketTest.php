@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\MaterialOrderTicket;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Models\Branch;
+use App\Models\Material;
+use App\Models\MaterialCategory;
+use App\Models\Unit;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+/** Item 13 of the Dec 2026 batch: a simple, company-wide "I need this material/item" ticket. */
+class MaterialOrderTicketTest extends TestCase
+{
+    private User $requester;
+    private User $warehouseViewer;
+    private Material $material;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:',
+            'database.connections.sqlite.url' => null, 'activitylog.enabled' => false, 'app.url' => 'http://localhost',
+        ]);
+        DB::purge('sqlite');
+        app('url')->forceRootUrl('http://localhost');
+        $this->artisan('migrate', ['--database' => 'sqlite', '--force' => true])->assertExitCode(0);
+
+        foreach (['material_orders.view', 'warehouse.view', 'warehouse.purchase_orders.create'] as $name) {
+            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+        }
+
+        $this->requester = User::factory()->create(['status' => true]);
+        $this->requester->givePermissionTo('material_orders.view');
+
+        $this->warehouseViewer = User::factory()->create(['status' => true]);
+        $this->warehouseViewer->givePermissionTo(['material_orders.view', 'warehouse.view', 'warehouse.purchase_orders.create']);
+
+        $unit = Unit::create(['name' => 'قطعة', 'symbol' => 'pcs']);
+        $category = MaterialCategory::create(['name' => 'Test']);
+        $this->material = Material::create(['code' => 'MOT-MAT', 'name' => 'فلتر', 'name_en' => 'Filter', 'unit_id' => $unit->id, 'category_id' => $category->id]);
+    }
+
+    public function test_a_ticket_needs_a_description_photo_or_item(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [])
+            ->assertSessionHasErrors('description');
+
+        $this->assertDatabaseCount('material_order_tickets', 0);
+    }
+
+    public function test_creating_a_ticket_notifies_warehouse_view_holders_but_not_the_requester(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description' => 'بحاجة فلتر جديد',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $ticket = MaterialOrderTicket::sole();
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $this->warehouseViewer->id, 'kind' => 'material_order_ticket_created',
+        ]);
+        $this->assertDatabaseMissing('maintenance_notifications', ['user_id' => $this->requester->id]);
+        $this->assertSame('open', $ticket->status);
+    }
+
+    public function test_only_the_requester_shared_users_and_warehouse_view_holders_can_see_a_ticket(): void
+    {
+        $outsider = User::factory()->create(['status' => true]);
+        $outsider->givePermissionTo('material_orders.view');
+        $sharedWith = User::factory()->create(['status' => true]);
+        $sharedWith->givePermissionTo('material_orders.view');
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description' => 'طلب خاص', 'visible_user_ids' => [$sharedWith->id],
+        ])->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+
+        $this->actingAs($outsider)->get(route('material-order-tickets.show', $ticket))->assertForbidden();
+        $this->actingAs($sharedWith)->get(route('material-order-tickets.show', $ticket))->assertOk();
+        $this->actingAs($this->warehouseViewer)->get(route('material-order-tickets.show', $ticket))->assertOk();
+        $this->actingAs($this->requester)->get(route('material-order-tickets.show', $ticket))->assertOk();
+    }
+
+    public function test_only_warehouse_view_holders_can_add_a_quote(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'طلب'])
+            ->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.quotes.store', $ticket), [
+            'supplier_id' => Supplier::create(['code' => 'S1', 'name' => 'Supplier', 'status' => true])->id, 'amount' => 50,
+        ])->assertForbidden();
+    }
+
+    public function test_converting_a_quote_creates_a_purchase_order_prefilled_from_the_ticket_and_marks_it_converted(): void
+    {
+        $branch = Branch::create(['name' => 'فرع']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'name' => 'Main', 'is_main' => true, 'status' => true]);
+        $supplier = Supplier::create(['code' => 'S1', 'name' => 'Supplier One', 'status' => true]);
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description' => 'بحاجة فلاتر',
+            'items' => [['material_id' => $this->material->id, 'quantity' => 3, 'note' => 'عاجل']],
+        ])->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+
+        $this->actingAs($this->warehouseViewer)->post(route('material-order-tickets.quotes.store', $ticket), [
+            'supplier_id' => $supplier->id, 'amount' => 75,
+        ])->assertSessionHasNoErrors();
+        $quote = $ticket->quotes()->sole();
+
+        $this->actingAs($this->warehouseViewer)
+            ->post(route('material-order-tickets.quotes.convert', [$ticket, $quote]))
+            ->assertRedirect(route('purchase-orders.create', ['ticket_id' => $ticket->id, 'quote_id' => $quote->id, 'back' => route('material-order-tickets.show', $ticket)]));
+
+        $this->actingAs($this->warehouseViewer)->post(route('purchase-orders.store'), [
+            'ticket_id' => $ticket->id,
+            'supplier_id' => $supplier->id, 'warehouse_id' => $warehouse->id, 'date' => now()->toDateString(),
+            'items' => [['material_id' => $this->material->id, 'quantity' => 3, 'unit_price' => 20, 'notes' => 'عاجل']],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $ticket->refresh();
+        $this->assertSame('converted', $ticket->status);
+        $this->assertNotNull($ticket->purchase_order_id);
+        $order = PurchaseOrder::findOrFail($ticket->purchase_order_id);
+        $this->assertSame($supplier->id, $order->supplier_id);
+        $this->assertSame(1, $order->items()->count());
+    }
+}

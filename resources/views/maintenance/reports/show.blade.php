@@ -238,5 +238,93 @@
         @endif
     </div>
 </div>
+
+<div class="card overflow-hidden mt-5">
+    <div class="card-header">
+        <h3 class="font-bold text-slate-700 flex items-center gap-2">
+            <i class="fa-solid fa-truck-ramp-box text-indigo-500 text-sm"></i>
+            {{ __('maintenance.report_materials_requested') }}
+        </h3>
+        @if($report->requested_materials_approval_status !== 'none')
+            <span class="badge
+                @if($report->requested_materials_approval_status === 'approved') bg-emerald-100 text-emerald-700
+                @elseif($report->requested_materials_approval_status === 'rejected') bg-rose-100 text-rose-700
+                @else bg-amber-100 text-amber-700 @endif">
+                {{ __('maintenance.requested_materials_approval_status_' . $report->requested_materials_approval_status) }}
+            </span>
+        @endif
+    </div>
+    <div class="px-6 py-5">
+        @if($report->requestedMaterials->isEmpty())
+            <p class="text-sm text-slate-400">{{ __('maintenance.report_no_requested_materials') }}</p>
+        @else
+            <table class="w-full text-sm mb-4">
+                <thead>
+                    <tr class="text-start text-xs font-black text-slate-500 uppercase tracking-wider">
+                        <th class="text-start py-1.5">{{ __('maintenance.report_material') }}</th>
+                        <th class="text-start py-1.5">{{ __('maintenance.report_quantity') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach($report->requestedMaterials as $item)
+                    <tr>
+                        <td class="py-2 text-slate-700">{{ $item->material?->localized_name }} ({{ $item->material?->code }})</td>
+                        <td class="py-2 font-bold text-slate-800" dir="ltr">{{ number_format($item->quantity, 3) }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+
+            @if($report->requestedMaterialsTransferVoucher)
+                <a href="{{ route('warehouse.vouchers.show', ['type' => 'transfer', 'voucher' => $report->requested_materials_transfer_voucher_id]) }}" class="text-sm text-indigo-600 hover:underline">
+                    <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                    {{ __('maintenance.view_requested_materials_voucher') }}
+                </a>
+            @elseif($report->requested_materials_approval_status === 'approved' && ! $report->isRequestedMaterialsQuoteAccepted())
+                <p class="text-xs text-amber-600"><i class="fa-solid fa-clock"></i> {{ __('maintenance.requested_materials_waiting_quote_acceptance') }}</p>
+            @endif
+
+            @if($report->requestedMaterialApprovals->isNotEmpty())
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <p class="text-xs font-bold text-slate-500 mb-2">{{ __('maintenance.requested_materials_approvers') }}</p>
+                    <ul class="space-y-1.5">
+                        @foreach($report->requestedMaterialApprovals as $approval)
+                        <li class="flex items-center justify-between text-sm">
+                            <span class="text-slate-700">{{ $approval->user?->name }}</span>
+                            @if($approval->decision === 'pending')
+                                <span class="badge bg-amber-100 text-amber-700">{{ __('maintenance.requested_materials_approval_status_pending') }}</span>
+                            @elseif($approval->decision === 'approved')
+                                <span class="badge bg-emerald-100 text-emerald-700">{{ __('maintenance.requested_materials_approval_status_approved') }}</span>
+                            @else
+                                <span class="badge bg-rose-100 text-rose-700" title="{{ $approval->note }}">{{ __('maintenance.requested_materials_approval_status_rejected') }}</span>
+                            @endif
+                        </li>
+                        @endforeach
+                    </ul>
+
+                    @php($myRequestedApproval = $report->requestedMaterialApprovals->firstWhere('user_id', Auth::id()))
+                    @if($myRequestedApproval && $myRequestedApproval->decision === 'pending')
+                        <div class="flex items-center gap-2 mt-4" x-data="{ showReject: false, note: '' }">
+                            <form action="{{ route('maintenance-reports.approve-requested-materials', $report) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="btn-primary btn-sm">
+                                    <i class="fa-solid fa-check"></i> {{ __('maintenance.approve_requested_materials') }}
+                                </button>
+                            </form>
+                            <button type="button" @click="showReject = true" class="btn-danger btn-sm" x-show="!showReject">
+                                <i class="fa-solid fa-xmark"></i> {{ __('maintenance.reject_requested_materials') }}
+                            </button>
+                            <form action="{{ route('maintenance-reports.reject-requested-materials', $report) }}" method="POST" class="flex items-center gap-2" x-show="showReject" x-cloak>
+                                @csrf
+                                <input type="text" name="note" x-model="note" class="form-input !py-1.5 !text-sm" placeholder="{{ __('maintenance.reject_materials_note') }}">
+                                <button type="submit" class="btn-danger btn-sm">{{ __('maintenance.reject_requested_materials') }}</button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+            @endif
+        @endif
+    </div>
+</div>
 @include('maintenance.reports._comments')
 @endsection

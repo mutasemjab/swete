@@ -81,7 +81,7 @@ class TechnicianSubmission
                 }
 
                 $technicianSignature = $this->signature($data['technician_signature']);
-                $customerSignature = $this->signature($data['customer_signature']);
+                $customerSignature = empty($data['customer_signature']) ? null : $this->signature($data['customer_signature']);
                 foreach ($data['reports'] as $rowIndex => $row) {
                     $unit = empty($row['equipment_unit_id']) ? null : EquipmentUnit::with('model')->findOrFail($row['equipment_unit_id']);
                     if ($unit) {
@@ -165,9 +165,11 @@ class TechnicianSubmission
                     }
                     $report->update(['technician_pdf_path' => $pdfPath]);
                 }
-                $visit->update([
+                $visit->update($customerSignature ? [
                     'check_out_at' => $data['finished_at'], 'status' => 'customer_signed',
                     'signed_at' => $customerSignature['signed_at'], 'signature_path' => $customerSignature['path'],
+                ] : [
+                    'check_out_at' => $data['finished_at'], 'status' => 'submitted_to_customer',
                 ]);
                 if ($contract && $data['kind'] === 'emergency') {
                     MaintenanceNotifications::checkEmergencyLimit($contract);

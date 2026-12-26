@@ -99,6 +99,12 @@
             <div>
                 <p class="text-sm text-slate-700">{{ \Illuminate\Support\Str::limit($maintenanceRequest->description, 70) }}</p>
                 <p class="text-xs text-slate-400">{{ $maintenanceRequest->created_at->diffForHumans() }}</p>
+                @if($maintenanceRequest->scheduled_date)
+                    <p class="text-xs text-emerald-700 font-bold mt-1">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        {{ __('customer_portal.request_scheduled_for', ['date' => $maintenanceRequest->scheduled_date->format('Y-m-d')]) }}
+                    </p>
+                @endif
             </div>
             @if($maintenanceRequest->status === 'pending')
                 <span class="badge bg-amber-100 text-amber-700">{{ __('maintenance.request_status_pending') }}</span>

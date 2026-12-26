@@ -191,7 +191,7 @@ return [
     'superheat_calculator_subtitle' => 'Superheat = حرارة الشفط - حرارة التشبّع عند ضغط الشفط',
     'superheat_refrigerant'        => 'نوع الغاز المبرّد',
     'superheat_suction_temp'       => 'حرارة الشفط (°C)',
-    'superheat_suction_pressure'   => 'ضغط الشفط',
+    'superheat_suction_pressure'   => 'ضغط خط السحب',
     'superheat_calculate'          => 'احسب',
     'superheat_for_unit'           => 'للوحدة',
     'superheat_band_in_use'        => 'النطاق الطبيعي المستخدم',

@@ -29,6 +29,8 @@ class MaintenanceReport extends Model
         'notes',
         'materials_approval_status',
         'issue_voucher_id',
+        'requested_materials_approval_status',
+        'requested_materials_transfer_voucher_id',
         'price_quote_id',
         'created_by',
         'visit_id',
@@ -126,6 +128,21 @@ class MaintenanceReport extends Model
     public function issueVoucher(): BelongsTo
     {
         return $this->belongsTo(StockVoucher::class, 'issue_voucher_id');
+    }
+
+    public function requestedMaterials(): HasMany
+    {
+        return $this->hasMany(MaintenanceReportRequestedMaterial::class, 'report_id');
+    }
+
+    public function requestedMaterialApprovals(): HasMany
+    {
+        return $this->hasMany(MaintenanceReportRequestedMaterialApproval::class, 'report_id');
+    }
+
+    public function requestedMaterialsTransferVoucher(): BelongsTo
+    {
+        return $this->belongsTo(StockVoucher::class, 'requested_materials_transfer_voucher_id');
     }
 
     public function priceQuote(): BelongsTo
@@ -324,6 +341,97 @@ class MaintenanceReport extends Model
             // without a voucher; whoever manages the warehouse can post one manually once stock is in.
             return null;
         }
+    }
+
+    /**
+     * Same seeding as seedMaterialApprovals(), for the separate "requested materials" approver pool
+     * (see MaintenanceReportRequestedMaterialApprover) — releasing requested materials into the
+     * technician's own stock is a distinct decision from approving what was already consumed.
+     */
+    public function seedRequestedMaterialApprovals(): void
+    {
+        $approverIds = MaintenanceReportRequestedMaterialApprover::pluck('user_id');
+
+        if ($approverIds->isEmpty()) {
+            return;
+        }
+
+        foreach ($approverIds as $userId) {
+            $this->requestedMaterialApprovals()->create(['user_id' => $userId]);
+        }
+
+        $this->update(['requested_materials_approval_status' => 'pending']);
+    }
+
+    /** Record one requested-materials approver's decision, then re-evaluate once everyone has responded. */
+    public function recordRequestedMaterialDecision(User $user, string $decision, ?string $note = null): void
+    {
+        $approval = $this->requestedMaterialApprovals()->where('user_id', $user->id)->where('decision', 'pending')->first();
+
+        if (! $approval) {
+            return;
+        }
+
+        $approval->update(['decision' => $decision, 'decided_at' => now(), 'note' => $note]);
+
+        if ($this->requestedMaterialApprovals()->where('decision', 'pending')->exists()) {
+            return;
+        }
+
+        $rejected = $this->requestedMaterialApprovals()->where('decision', 'rejected')->exists();
+
+        $this->update(['requested_materials_approval_status' => $rejected ? 'rejected' : 'approved']);
+
+        if (! $rejected) {
+            $this->releaseRequestedMaterialsIfReady($user);
+        }
+    }
+
+    /**
+     * True once this report's own price quote (if it has one) has been accepted by the customer —
+     * reuses PriceQuote::accepted_version_id exactly as already set by PriceQuoteController::
+     * customerSelection(), no new customer-facing flow. A report never linked to a quote at all
+     * (e.g. materials covered under warranty) has nothing to wait on here.
+     */
+    public function isRequestedMaterialsQuoteAccepted(): bool
+    {
+        return ! $this->price_quote_id || (bool) $this->priceQuote?->accepted_version_id;
+    }
+
+    /**
+     * Both gates must be open before requested materials are actually released: the internal
+     * approver pool (requested_materials_approval_status === 'approved') AND the customer having
+     * accepted this report's price quote, if any. Called after either gate changes — whichever
+     * happens last performs the release. Safe to call repeatedly: no-ops once a voucher exists.
+     */
+    public function releaseRequestedMaterialsIfReady(User $user): void
+    {
+        if ($this->requested_materials_approval_status === 'approved' && $this->isRequestedMaterialsQuoteAccepted()) {
+            $this->createRequestedMaterialsTransferVoucher($user);
+        }
+    }
+
+    /**
+     * Turn this report's unanimously-approved requested-materials lines into a draft stock-transfer
+     * voucher into the reporting technician's own warehouse — reuses App\Support\TechnicianWarehouse's
+     * transfer-creation logic from Phase I rather than duplicating it. Left without a voucher if the
+     * technician has no warehouse of their own; nothing here is silently lost.
+     */
+    public function createRequestedMaterialsTransferVoucher(User $user): ?StockVoucher
+    {
+        if ($this->requested_materials_transfer_voucher_id || $this->requestedMaterials->isEmpty() || ! $this->creator) {
+            return $this->requestedMaterialsTransferVoucher;
+        }
+
+        $quantities = $this->requestedMaterials->groupBy('material_id')->map(fn ($rows) => $rows->sum('quantity'));
+
+        $voucher = \App\Support\TechnicianWarehouse::transferToTechnician($this->creator, $quantities->all(), $this->number);
+
+        if ($voucher) {
+            $this->update(['requested_materials_transfer_voucher_id' => $voucher->id]);
+        }
+
+        return $voucher;
     }
 
     public function getActivitylogOptions(): LogOptions

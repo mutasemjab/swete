@@ -16,6 +16,9 @@
 <form action="{{ route('purchase-orders.store') }}" method="POST">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
-    @include('warehouse.purchase-orders._form', ['order' => null, 'suppliers' => $suppliers, 'warehouses' => $warehouses, 'materials' => $materials, 'materialCategories' => $materialCategories, 'units' => $units, 'backUrl' => $backUrl])
+    @if($ticket)
+        <input type="hidden" name="ticket_id" value="{{ $ticket->id }}">
+    @endif
+    @include('warehouse.purchase-orders._form', ['order' => null, 'ticket' => $ticket, 'ticketQuote' => $ticketQuote, 'suppliers' => $suppliers, 'warehouses' => $warehouses, 'materials' => $materials, 'materialCategories' => $materialCategories, 'units' => $units, 'backUrl' => $backUrl])
 </form>
 @endsection

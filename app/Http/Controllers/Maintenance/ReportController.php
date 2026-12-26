@@ -64,6 +64,9 @@ class ReportController extends ModuleController
             'materials'                 => ['nullable', 'array'],
             'materials.*.material_id'   => ['required', 'exists:materials,id'],
             'materials.*.quantity'      => ['required', 'numeric', 'min:0.001'],
+            'requested_materials'               => ['nullable', 'array'],
+            'requested_materials.*.material_id' => ['required', 'exists:materials,id'],
+            'requested_materials.*.quantity'    => ['required', 'numeric', 'min:0.001'],
         ]);
 
         $template = MaintenanceReportTemplate::with('fields')->findOrFail($validated['template_id']);
@@ -92,6 +95,7 @@ class ReportController extends ModuleController
             else $this->snapshotFields($request, $report, $template->fields);
             $this->snapshotReadingUnits($request, $report);
             $this->syncMaterials($report, $validated['materials'] ?? []);
+            $this->syncRequestedMaterials($report, $validated['requested_materials'] ?? []);
             return $report;
         });
 
@@ -100,7 +104,7 @@ class ReportController extends ModuleController
 
     public function show(Request $request, MaintenanceReport $maintenanceReport)
     {
-        $maintenanceReport->load(['customer', 'material', 'equipmentUnit', 'template', 'creator', 'fields', 'materials.material', 'materialApprovals.user', 'issueVoucher', 'priceQuote', 'comments.user', 'visit']);
+        $maintenanceReport->load(['customer', 'material', 'equipmentUnit', 'template', 'creator', 'fields', 'materials.material', 'materialApprovals.user', 'issueVoucher', 'requestedMaterials.material', 'requestedMaterialApprovals.user', 'requestedMaterialsTransferVoucher', 'priceQuote', 'comments.user', 'visit']);
 
         $backUrl = BackNavigation::url();
         $superheatCircuits = \App\Support\Superheat::circuitsForReport($maintenanceReport);
@@ -112,7 +116,7 @@ class ReportController extends ModuleController
     {
         abort_unless($maintenanceReport->canEditContent($request->user()), 403);
 
-        $maintenanceReport->load('fields', 'materials.material');
+        $maintenanceReport->load('fields', 'materials.material', 'requestedMaterials.material');
 
         $backUrl = BackNavigation::url([$maintenanceReport], 'maintenance-reports.show');
 
@@ -139,6 +143,9 @@ class ReportController extends ModuleController
             'materials'                 => ['nullable', 'array'],
             'materials.*.material_id'   => ['required', 'exists:materials,id'],
             'materials.*.quantity'      => ['required', 'numeric', 'min:0.001'],
+            'requested_materials'               => ['nullable', 'array'],
+            'requested_materials.*.material_id' => ['required', 'exists:materials,id'],
+            'requested_materials.*.quantity'    => ['required', 'numeric', 'min:0.001'],
         ]);
 
         $this->validateImageAnswers($request, $maintenanceReport->fields, true);
@@ -170,6 +177,10 @@ class ReportController extends ModuleController
             // changing the lines here would silently invalidate a decision the approvers already made.
             if ($maintenanceReport->materials_approval_status === 'none') {
                 $this->syncMaterials($maintenanceReport, $validated['materials'] ?? []);
+            }
+
+            if ($maintenanceReport->requested_materials_approval_status === 'none') {
+                $this->syncRequestedMaterials($maintenanceReport, $validated['requested_materials'] ?? []);
             }
         });
 
@@ -208,6 +219,23 @@ class ReportController extends ModuleController
         $validated = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
 
         $maintenanceReport->recordMaterialDecision($request->user(), 'rejected', $validated['note'] ?? null);
+
+        return back()->with('success', __('maintenance.material_decision_recorded'));
+    }
+
+    /** Approve/reject this report's requested-materials list (the separate release gate — see item 9/10). */
+    public function approveRequestedMaterials(Request $request, MaintenanceReport $maintenanceReport)
+    {
+        $maintenanceReport->recordRequestedMaterialDecision($request->user(), 'approved');
+
+        return back()->with('success', __('maintenance.material_decision_recorded'));
+    }
+
+    public function rejectRequestedMaterials(Request $request, MaintenanceReport $maintenanceReport)
+    {
+        $validated = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        $maintenanceReport->recordRequestedMaterialDecision($request->user(), 'rejected', $validated['note'] ?? null);
 
         return back()->with('success', __('maintenance.material_decision_recorded'));
     }

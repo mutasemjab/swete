@@ -4,6 +4,7 @@ return [
     'maintenance.reports.review' => 'Review maintenance reports as foreman',
     'maintenance.reports.approve' => 'Approve maintenance reports as engineer',
     'equipment.view' => 'View equipment and technical references',
+    'material_orders.view' => 'Open the Material Order Tickets module and create tickets',
     'equipment.reading_limits.manage' => 'Manage reading limits and pressure-temperature tables',
     'equipment.documents.upload' => 'Upload technical documents',
     'equipment.categories.create' => 'Create equipment categories',
@@ -35,6 +36,7 @@ return [
 
     'groups' => [
         'equipment' => 'Equipment',
+        'material_orders' => 'Material Order Tickets',
         'settings' => 'System settings',
         'accounting' => 'Accounting',
         'clients' => 'Customers and suppliers',
@@ -99,6 +101,7 @@ return [
     'settings.purchase_request_approvers.edit' => 'Edit external purchase request approvers',
     'settings.purchase_request_reminder_recipients.edit' => 'Edit purchase request reminder recipients',
     'settings.maintenance_report_material_approvers.edit' => 'Edit maintenance report material approvers',
+    'settings.maintenance_report_requested_material_approvers.edit' => 'Edit maintenance report requested-material release approvers',
     'settings.maintenance_notifications.edit' => 'Edit maintenance notification recipients',
     'settings.quote_discount_limit.edit' => 'Edit quotation discount limit',
     'accounting.view' => 'Open accounting and view its records',
@@ -266,6 +269,7 @@ return [
     'maintenance.contract_payments.convert_to_invoice' => 'Convert maintenance contract payments to invoices',
     'maintenance.requests.manage' => 'Manage, approve and reject maintenance requests',
     'maintenance.visits.manage' => 'Manage and classify maintenance visits',
+    'maintenance.performance_report.view' => 'View technician performance report',
     'maintenance.contract_scheduled_visits.create' => 'Create scheduled maintenance contract visits',
     'maintenance.contract_scheduled_visits.delete' => 'Delete scheduled maintenance contract visits',
 ];

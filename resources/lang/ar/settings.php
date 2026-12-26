@@ -33,6 +33,7 @@ return [
     'nav_approval_rules'    => 'قواعد الموافقات',
     'nav_purchase_request_approvers' => 'معتمدو طلبات الشراء',
     'nav_maintenance_report_material_approvers' => 'معتمدو مواد تقارير الصيانة',
+    'nav_maintenance_report_requested_material_approvers' => 'معتمدو صرف المواد المطلوبة',
     'nav_purchase_request_reminder_recipients' => 'المسؤولون عن طلبات الشراء المطلوبة',
 
     // ── Users ─────────────────────────────────────────────────────────────────
@@ -254,6 +255,11 @@ return [
     'maintenance_report_material_approvers_subtitle' => 'حدد المستخدمين الذين يجب أن يوافقوا جميعًا على المواد المستخدمة في أي تقرير صيانة',
     'maintenance_report_material_approvers_hint'     => 'يجب أن يوافق كل من تحدده هنا على قائمة المواد المستخدمة في التقرير قبل أن يتم إنشاء سند إخراج تلقائي بالكمية المستخدمة. إذا رفض أحدهم يتحول الطلب إلى "مرفوض".',
     'maintenance_report_material_approvers_saved'    => 'تم حفظ قائمة المعتمدين بنجاح.',
+
+    'maintenance_report_requested_material_approvers'          => 'معتمدو صرف المواد المطلوبة في تقارير الصيانة',
+    'maintenance_report_requested_material_approvers_subtitle' => 'حدد المستخدمين الذين يجب أن يوافقوا جميعًا على صرف المواد التي طلبها الفني لمستودعه',
+    'maintenance_report_requested_material_approvers_hint'     => 'يجب أن يوافق كل من تحدده هنا، بالإضافة إلى موافقة العميل على عرض السعر المرتبط (إن وجد)، قبل أن يتم إنشاء سند تحويل تلقائي بالمواد المطلوبة من المستودع الرئيسي لمستودع الفني. إذا رفض أحدهم يتحول الطلب إلى "مرفوض".',
+    'maintenance_report_requested_material_approvers_saved'    => 'تم حفظ قائمة المعتمدين بنجاح.',
 
     // ── Sales Representatives ─────────────────────────────────────────────────
     'sales_rep'                 => 'مندوب مبيعات',

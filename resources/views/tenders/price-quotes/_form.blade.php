@@ -14,7 +14,10 @@
                 'unit_price'         => (float) $i->unit_price,
                 'notes'              => $i->notes ?: [''],
             ])->values()
-            ?? ($report?->materials->isNotEmpty() ? $report->materials->map(fn ($m) => [
+            // A report's requested materials (needing customer pricing before release) take
+            // priority over its already-consumed materials, which nothing here bills for.
+            ?? ($report && ($report->requestedMaterials->isNotEmpty() || $report->materials->isNotEmpty())
+                ? ($report->requestedMaterials->isNotEmpty() ? $report->requestedMaterials : $report->materials)->map(fn ($m) => [
                 'material_id'        => $m->material_id,
                 'unit_id'            => $m->material?->unit_id,
                 'item_currency_id'   => '',

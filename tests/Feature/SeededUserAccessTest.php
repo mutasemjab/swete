@@ -37,13 +37,13 @@ class SeededUserAccessTest extends TestCase
     public function test_each_employee_sees_and_can_open_only_the_requested_modules(): void
     {
         $access = [
-            'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects'],
-            'thaer@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment'],
-            'labban@gmail.com' => ['accounting', 'projects'],
-            'roshdy@gmail.com' => ['warehouse', 'projects'],
-            'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers'],
-            'homran@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment'],
-            'khalil@gmail.com' => ['projects', 'equipment'],
+            'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects', 'material_orders'],
+            'thaer@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment', 'material_orders'],
+            'labban@gmail.com' => ['accounting', 'projects', 'material_orders'],
+            'roshdy@gmail.com' => ['warehouse', 'projects', 'material_orders'],
+            'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers', 'material_orders'],
+            'homran@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment', 'material_orders'],
+            'khalil@gmail.com' => ['projects', 'equipment', 'material_orders'],
         ];
 
         foreach ($access as $email => $allowed) {
@@ -95,18 +95,16 @@ class SeededUserAccessTest extends TestCase
         $manager = User::where('email', 'homran@gmail.com')->sole();
         $this->assertFalse($staff->is_maintenance_manager);
         $this->assertTrue($manager->is_maintenance_manager);
+        // Staff (Thaer, the maintenance engineer) gets the same full equipment permission set as
+        // the manager (Ahmad) — only the manager-only request/visit/approval workflow differs.
         $this->assertEqualsCanonicalizing(
-            [
-                'maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.reports.approve',
-                'equipment.categories.create', 'equipment.categories.edit', 'equipment.manufacturers.create', 'equipment.manufacturers.edit',
-                'equipment.models.create', 'equipment.models.edit', 'equipment.units.create', 'equipment.units.edit',
-                'equipment.document_types.create', 'equipment.document_types.edit', 'equipment.documents.edit',
-                'equipment.reading_limits.manage', 'equipment.control_systems.create', 'equipment.control_systems.edit',
-                'equipment.alarm_codes.create', 'equipment.alarm_codes.edit',
-            ],
+            ['maintenance.requests.manage', 'maintenance.visits.manage', 'maintenance.reports.approve', 'maintenance.performance_report.view'],
             $manager->getAllPermissions()->pluck('name')->diff($staff->getAllPermissions()->pluck('name'))->values()->all()
         );
         $this->assertEmpty($staff->getAllPermissions()->pluck('name')->diff($manager->getAllPermissions()->pluck('name')));
+        foreach (['equipment.view', 'equipment.categories.create', 'equipment.alarm_codes.create'] as $permission) {
+            $this->assertTrue($staff->can($permission), $permission);
+        }
 
         $customer = Customer::create(['code' => 'TEST-CUSTOMER', 'name' => 'Test customer']);
         $request = MaintenanceRequest::create(['customer_id' => $customer->id, 'description' => 'Test request', 'status' => 'pending']);

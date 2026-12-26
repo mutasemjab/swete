@@ -32,6 +32,18 @@ class MaintenanceRequestController extends ModuleController
         return back()->with('success', __('maintenance.request_approved'));
     }
 
+    public function schedule(Request $request, MaintenanceRequest $maintenanceRequest)
+    {
+        abort_unless($request->user()->is_maintenance_manager, 403);
+        abort_unless($maintenanceRequest->status === 'approved', 422);
+
+        $validated = $request->validate(['scheduled_date' => ['required', 'date']]);
+
+        $maintenanceRequest->schedule($validated['scheduled_date']);
+
+        return back()->with('success', __('maintenance.request_scheduled'));
+    }
+
     public function reject(Request $request, MaintenanceRequest $maintenanceRequest)
     {
         abort_unless($request->user()->is_maintenance_manager, 403);
