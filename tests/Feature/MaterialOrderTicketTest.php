@@ -123,6 +123,24 @@ class MaterialOrderTicketTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_an_item_line_can_optionally_carry_a_price(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'items' => [['material_id' => $this->material->id, 'quantity' => 5, 'price' => 2.5]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('2.5000', MaterialOrderTicket::sole()->items()->sole()->price);
+    }
+
+    public function test_an_item_line_works_without_a_price(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'items' => [['material_id' => $this->material->id, 'quantity' => 5]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull(MaterialOrderTicket::sole()->items()->sole()->price);
+    }
+
     public function test_a_ticket_can_optionally_be_linked_to_a_project(): void
     {
         $project = Project::create([

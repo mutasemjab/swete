@@ -34,6 +34,7 @@ return [
     'ticket_item_material'  => 'Material',
     'ticket_item_stock'      => 'In stock',
     'ticket_item_quantity'  => 'Quantity',
+    'ticket_item_price'      => 'Price (optional)',
     'ticket_item_note'      => 'Note',
     'ticket_visible_to'   => 'Also Share With',
     'ticket_visible_to_hint' => 'Anyone with warehouse access can already see every ticket. Choose specific coworkers to let them see this one too.',

@@ -123,6 +123,7 @@
                     <tr class="text-start text-xs font-black text-slate-500 uppercase tracking-wider">
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_material') }}</th>
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_quantity') }}</th>
+                        <th class="text-start py-1.5">{{ __('material_orders.ticket_item_price') }}</th>
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_note') }}</th>
                     </tr>
                 </thead>
@@ -131,6 +132,7 @@
                     <tr>
                         <td class="py-2 text-slate-700">{{ $item->material?->localized_name }} ({{ $item->material?->code }})</td>
                         <td class="py-2 font-bold text-slate-800" dir="ltr">{{ number_format($item->quantity, 3) }}</td>
+                        <td class="py-2 text-slate-700" dir="ltr">{{ $item->price !== null ? number_format($item->price, 4) : '—' }}</td>
                         <td class="py-2 text-slate-500">{{ $item->note }}</td>
                     </tr>
                     @endforeach

@@ -34,6 +34,7 @@ return [
     'ticket_item_material'  => 'المادة',
     'ticket_item_stock'      => 'المتوفر حالياً',
     'ticket_item_quantity'  => 'الكمية',
+    'ticket_item_price'      => 'السعر (اختياري)',
     'ticket_item_note'      => 'ملاحظة',
     'ticket_visible_to'   => 'شارك أيضاً مع',
     'ticket_visible_to_hint' => 'أي حدا عنده صلاحية المستودعات أصلاً يقدر يشوف كل التذاكر. اختر زملاء محددين ليشوفوا هذي التذكرة كمان.',

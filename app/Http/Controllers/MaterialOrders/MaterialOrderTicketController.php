@@ -51,6 +51,7 @@ class MaterialOrderTicketController extends ModuleController
             'items'                    => ['nullable', 'array'],
             'items.*.material_id'      => ['required', 'exists:materials,id'],
             'items.*.quantity'         => ['required', 'numeric', 'min:0.001'],
+            'items.*.price'            => ['nullable', 'numeric', 'min:0'],
             'items.*.note'             => ['nullable', 'string', 'max:255'],
             'visible_user_ids'         => ['array'],
             'visible_user_ids.*'       => ['exists:users,id'],

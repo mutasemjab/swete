@@ -17,7 +17,7 @@
 <form action="{{ route('material-order-tickets.store') }}" method="POST" enctype="multipart/form-data"
       x-data="{
         items: {{ collect(old('items', []))->values()->toJson() }},
-        addItem() { this.items.push({ material_id: '', quantity: '', note: '' }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ material_id: '', quantity: '', price: '', note: '' }); this.$nextTick(() => window.initSelect2()); },
         removeItem(i) { this.items.splice(i, 1); },
       }"
       x-init="$nextTick(() => window.initSelect2())">
@@ -110,6 +110,10 @@
                         <div class="w-32">
                             <input type="number" :name="`items[${index}][quantity]`" x-model="row.quantity"
                                    step="0.001" min="0.001" dir="ltr" class="form-input" placeholder="{{ __('material_orders.ticket_item_quantity') }}" required>
+                        </div>
+                        <div class="w-36">
+                            <input type="number" :name="`items[${index}][price]`" x-model="row.price"
+                                   step="0.0001" min="0" dir="ltr" class="form-input" placeholder="{{ __('material_orders.ticket_item_price') }}">
                         </div>
                         <div class="flex-1">
                             <input type="text" :name="`items[${index}][note]`" x-model="row.note" class="form-input" placeholder="{{ __('material_orders.ticket_item_note') }}">

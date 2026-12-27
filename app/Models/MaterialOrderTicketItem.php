@@ -11,11 +11,13 @@ class MaterialOrderTicketItem extends Model
         'ticket_id',
         'material_id',
         'quantity',
+        'price',
         'note',
     ];
 
     protected $casts = [
         'quantity' => 'decimal:3',
+        'price'    => 'decimal:4',
     ];
 
     public function ticket(): BelongsTo
