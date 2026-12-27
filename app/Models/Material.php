@@ -23,6 +23,7 @@ class Material extends Model
         'description',
         'photo_path',
         'min_stock_level',
+        'price',
         'status',
         'is_draft',
         'is_ciat',
@@ -30,6 +31,7 @@ class Material extends Model
 
     protected $casts = [
         'min_stock_level' => 'decimal:3',
+        'price'           => 'decimal:4',
         'status'          => 'boolean',
         'is_draft'        => 'boolean',
         'is_ciat'         => 'boolean',

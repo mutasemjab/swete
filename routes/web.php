@@ -295,6 +295,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     // ── Material Order Tickets (item 13: simple company-wide "I need this material" ticket —
     //    distinct from Warehouse\MaterialRequest and ExternalPurchases\PurchaseRequest) ───────
     Route::resource('material-order-tickets', MaterialOrderTicketController::class)->only(['index', 'create', 'store', 'show'])->middleware('permission:material_orders.view');
+    Route::patch('material-order-tickets/{materialOrderTicket}/visibility', [MaterialOrderTicketController::class, 'updateVisibility'])->name('material-order-tickets.visibility.update')->middleware('permission:material_orders.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes', [MaterialOrderTicketController::class, 'storeQuote'])->name('material-order-tickets.quotes.store')->middleware('permission:warehouse.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes/{quote}/convert', [MaterialOrderTicketController::class, 'convertQuoteToPurchaseOrder'])->name('material-order-tickets.quotes.convert')->middleware('permission:warehouse.purchase_orders.create');
 

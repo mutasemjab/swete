@@ -217,6 +217,7 @@ class MaterialController extends ModuleController
             'description'      => ['nullable', 'string'],
             'photo'            => ['nullable', 'image', 'max:5120'],
             'min_stock_level'  => ['nullable', 'numeric', 'min:0'],
+            'price'            => ['nullable', 'numeric', 'min:0'],
             'status'           => ['boolean'],
             'is_ciat'          => ['boolean'],
         ]);

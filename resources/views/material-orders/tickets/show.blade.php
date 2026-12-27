@@ -54,12 +54,60 @@
         </div>
     @endif
 
-    @if($ticket->visibleUsers->isNotEmpty())
+    @if($ticket->requested_by === auth()->id() || auth()->user()->can('warehouse.view'))
+        <div x-data="{ editing: false, selected: {{ $ticket->visibleUsers->pluck('id')->toJson() }} }">
+            @if(! $ticket->visibleUsers->isEmpty())
+                <p class="text-xs text-slate-400 mb-1" x-show="!editing">
+                    <i class="fa-solid fa-users"></i>
+                    {{ __('material_orders.ticket_shared_with') }}: {{ $ticket->visibleUsers->pluck('name')->join(', ') }}
+                </p>
+            @endif
+            <button type="button" class="text-xs font-bold text-indigo-600 hover:underline" x-show="!editing" @click="editing = true">
+                {{ __('material_orders.ticket_edit_sharing') }}
+            </button>
+
+            <form x-show="editing" x-cloak action="{{ route('material-order-tickets.visibility.update', $ticket) }}" method="POST" class="mt-2">
+                @csrf
+                @method('PATCH')
+                <label class="form-label">{{ __('material_orders.ticket_visible_to') }}</label>
+                <select name="visible_user_ids[]" multiple class="js-select2 form-select">
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}" @selected($ticket->visibleUsers->contains('id', $user->id))>{{ $user->name }}</option>
+                    @endforeach
+                </select>
+                <div class="flex items-center gap-2 mt-2">
+                    <button type="submit" class="btn-primary btn-sm">{{ __('app.save') }}</button>
+                    <button type="button" class="btn-secondary btn-sm" @click="editing = false">{{ __('app.cancel') }}</button>
+                </div>
+            </form>
+        </div>
+    @elseif($ticket->visibleUsers->isNotEmpty())
         <p class="text-xs text-slate-400">
             <i class="fa-solid fa-users"></i>
             {{ __('material_orders.ticket_shared_with') }}: {{ $ticket->visibleUsers->pluck('name')->join(', ') }}
         </p>
     @endif
+</div>
+
+<div class="card px-6 py-5 mb-5" x-data="{
+        stocks: {{ $materials->mapWithKeys(fn ($m) => [$m->id => (float) ($m->stocks_sum_quantity ?? 0)])->toJson() }},
+        selectedId: '',
+        get selectedStock() { return this.stocks[this.selectedId] ?? null; },
+    }">
+    <h3 class="font-bold text-slate-700 mb-3">
+        <i class="fa-solid fa-magnifying-glass text-amber-500 text-sm"></i>
+        {{ __('material_orders.check_stock_title') }}
+    </h3>
+    <select class="js-select2 form-select" x-model="selectedId">
+        <option value="">{{ __('app.select') }}</option>
+        @foreach($materials as $material)
+            <option value="{{ $material->id }}">{{ $material->localized_name }} ({{ $material->code }})</option>
+        @endforeach
+    </select>
+    <p class="mt-3 text-sm text-slate-600" x-show="selectedId" x-cloak>
+        {{ __('material_orders.check_stock_result') }}:
+        <span class="font-bold text-slate-800" x-text="selectedStock !== null ? selectedStock.toFixed(2) : '—'"></span>
+    </p>
 </div>
 
 <div class="card overflow-hidden mb-5">

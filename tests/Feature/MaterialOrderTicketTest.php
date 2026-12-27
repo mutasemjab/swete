@@ -92,6 +92,37 @@ class MaterialOrderTicketTest extends TestCase
         $this->actingAs($this->requester)->get(route('material-order-tickets.show', $ticket))->assertOk();
     }
 
+    public function test_the_requester_can_edit_who_the_ticket_is_shared_with(): void
+    {
+        $umRasmi = User::factory()->create(['status' => true]);
+        $umRasmi->givePermissionTo('material_orders.view');
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'طلب'])
+            ->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+
+        $this->actingAs($this->requester)->patch(route('material-order-tickets.visibility.update', $ticket), [
+            'visible_user_ids' => [$umRasmi->id],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertTrue($ticket->visibleUsers()->whereKey($umRasmi->id)->exists());
+        $this->actingAs($umRasmi)->get(route('material-order-tickets.show', $ticket))->assertOk();
+    }
+
+    public function test_an_outsider_cannot_edit_ticket_sharing(): void
+    {
+        $outsider = User::factory()->create(['status' => true]);
+        $outsider->givePermissionTo('material_orders.view');
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'طلب'])
+            ->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+
+        $this->actingAs($outsider)->patch(route('material-order-tickets.visibility.update', $ticket), [
+            'visible_user_ids' => [$outsider->id],
+        ])->assertForbidden();
+    }
+
     public function test_a_ticket_can_optionally_be_linked_to_a_project(): void
     {
         $project = Project::create([

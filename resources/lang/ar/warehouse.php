@@ -101,6 +101,7 @@ return [
     'material_is_ciat'      => 'ضمن خصومات CIAT',
     'min_stock_level'       => 'الحد الأدنى للمخزون',
     'min_stock_level_hint'  => 'يُستخدم للتنبيه عند انخفاض الكمية عن هذا الحد',
+    'material_price'        => 'السعر',
     'stock_by_warehouse'    => 'الرصيد حسب المستودع',
     'no_materials'          => 'لا توجد مواد بعد',
     'no_materials_search'   => 'لا توجد نتائج تطابق بحثك.',

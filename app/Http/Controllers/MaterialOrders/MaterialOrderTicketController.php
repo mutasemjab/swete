@@ -34,7 +34,7 @@ class MaterialOrderTicketController extends ModuleController
     public function create()
     {
         return $this->moduleView('material-orders.tickets.create', [
-            'materials' => Material::confirmed()->where('status', true)->orderBy('name')->get(),
+            'materials' => Material::confirmed()->where('status', true)->withSum('stocks', 'quantity')->orderBy('name')->get(),
             'users'     => User::where('status', true)->orderBy('name')->get(),
             'projects'  => Project::where('status', 'active')->orderByDesc('created_at')->get(),
             'priceQuotes' => PriceQuote::with('customer')->latest()->get(),
@@ -142,7 +142,27 @@ class MaterialOrderTicketController extends ModuleController
         return $this->moduleView('material-orders.tickets.show', [
             'ticket'    => $materialOrderTicket,
             'suppliers' => Supplier::where('status', true)->orderBy('name')->get(),
+            'materials' => Material::confirmed()->where('status', true)->withSum('stocks', 'quantity')->orderBy('name')->get(),
+            'users'     => User::where('status', true)->orderBy('name')->get(),
         ]);
+    }
+
+    /** The requester (to loop someone else in) or any warehouse.view holder (handling fulfillment). */
+    public function updateVisibility(Request $request, MaterialOrderTicket $materialOrderTicket)
+    {
+        abort_unless(
+            $materialOrderTicket->requested_by === $request->user()->id || $request->user()->can('warehouse.view'),
+            403
+        );
+
+        $validated = $request->validate([
+            'visible_user_ids'   => ['array'],
+            'visible_user_ids.*' => ['exists:users,id'],
+        ]);
+
+        $materialOrderTicket->visibleUsers()->sync($validated['visible_user_ids'] ?? []);
+
+        return back()->with('success', __('material_orders.ticket_visibility_updated'));
     }
 
     /** Any warehouse.view holder can log a supplier's quote against an open ticket. */

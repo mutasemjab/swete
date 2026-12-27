@@ -59,6 +59,14 @@
             @error('min_stock_level')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
         </div>
 
+        <div>
+            <label class="form-label">{{ __('warehouse.material_price') }}</label>
+            <input type="number" name="price" value="{{ old('price', $material?->price) }}"
+                   step="0.0001" min="0" dir="ltr"
+                   class="form-input @error('price') is-invalid @enderror">
+            @error('price')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+        </div>
+
         <div class="sm:col-span-2">
             <label class="form-label">{{ __('warehouse.material_description') }}</label>
             <textarea name="description" rows="3"

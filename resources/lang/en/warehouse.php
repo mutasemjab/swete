@@ -101,6 +101,7 @@ return [
     'material_is_ciat'      => 'CIAT Discount Eligible',
     'min_stock_level'       => 'Minimum Stock Level',
     'min_stock_level_hint'  => 'Used to flag low stock once quantity falls below this level',
+    'material_price'        => 'Price',
     'stock_by_warehouse'    => 'Balance by Warehouse',
     'no_materials'          => 'No materials yet',
     'no_materials_search'   => 'No results match your search.',

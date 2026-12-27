@@ -38,6 +38,10 @@
                 <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.min_stock_level') }}</dt>
                 <dd class="font-bold text-slate-800">{{ $material->min_stock_level ?? '—' }}</dd>
             </div>
+            <div>
+                <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.material_price') }}</dt>
+                <dd class="font-bold text-slate-800" dir="ltr">{{ $material->price !== null ? number_format($material->price, 4) : '—' }}</dd>
+            </div>
             @if($material->description)
             <div class="sm:col-span-2">
                 <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.material_description') }}</dt>
