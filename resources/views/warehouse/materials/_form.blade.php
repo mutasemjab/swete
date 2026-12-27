@@ -8,7 +8,7 @@
     </div>
     <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-            <label class="form-label">{{ __('warehouse.material_code') }} <span class="text-rose-500">*</span></label>
+            <label class="form-label">{{ __('warehouse.material_code') }}</label>
             <input type="text" name="code" value="{{ old('code', $material?->code) }}" dir="ltr"
                    class="form-input @error('code') is-invalid @enderror">
             @error('code')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror

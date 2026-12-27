@@ -7,6 +7,7 @@ use App\Models\MaintenanceNotification;
 use App\Models\MaintenanceReport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class MaintenanceNotifications
 {
@@ -28,12 +29,20 @@ class MaintenanceNotifications
      * Item 10 (Dec 2026 batch): everyone holding warehouse.view is notified when a report gets
      * requested materials — a fixed, permission-derived audience, unlike the other KINDS above
      * which go through the Settings-managed maintenance_notification_recipients pool.
+     * external_purchases_officer is included too — these materials often need to be bought in,
+     * which is that role's job even without warehouse.view itself.
      */
     public static function notifyMaterialsRequested(MaintenanceReport $report): void
     {
         $key = 'materials_requested:'.$report->id;
 
-        foreach (User::permission('warehouse.view')->where('status', true)->pluck('id') as $userId) {
+        $userIds = User::permission('warehouse.view')->where('status', true)->pluck('id');
+        if (Role::where(['name' => 'external_purchases_officer', 'guard_name' => 'web'])->exists()) {
+            $userIds = $userIds->merge(User::role('external_purchases_officer')->where('status', true)->pluck('id'));
+        }
+        $userIds = $userIds->unique();
+
+        foreach ($userIds as $userId) {
             DB::table('maintenance_notifications')->insertOrIgnore([
                 'user_id' => $userId, 'dedupe_key' => $key, 'kind' => 'materials_requested',
                 'data' => json_encode([

@@ -14,10 +14,11 @@
     @include('components.back-link', ['url' => $backUrl])
 </div>
 
+@php($prefill ??= null)
 <form action="{{ route('warehouse.vouchers.store', ['type' => $type]) }}" method="POST"
       x-data="{
-        warehouseId: '{{ old('warehouse_id') }}',
-        items: [{ material_id: '', quantity: '', unit_cost: '', notes: '' }],
+        warehouseId: '{{ old('warehouse_id', $prefill['warehouse_id'] ?? '') }}',
+        items: {!! $prefill ? $prefill['items']->map(fn ($i) => array_merge($i, ['unit_cost' => '', 'notes' => '']))->toJson() : "[{ material_id: '', quantity: '', unit_cost: '', notes: '' }]" !!},
         addItem() { this.items.push({ material_id: '', quantity: '', unit_cost: '', notes: '' }); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         materialStocks: {{ $materialStocks->toJson() }},
@@ -85,7 +86,7 @@
 
             <div>
                 <label class="form-label">{{ __('warehouse.voucher_reference_no') }}</label>
-                <input type="text" name="reference_no" value="{{ old('reference_no') }}" dir="ltr"
+                <input type="text" name="reference_no" value="{{ old('reference_no', $prefill['reference_no'] ?? '') }}" dir="ltr"
                        class="form-input @error('reference_no') is-invalid @enderror">
                 @error('reference_no')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>

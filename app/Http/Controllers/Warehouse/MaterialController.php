@@ -211,7 +211,7 @@ class MaterialController extends ModuleController
         return $request->validate([
             'category_id'      => ['required', 'exists:material_categories,id'],
             'unit_id'          => ['required', 'exists:units,id'],
-            'code'             => ['required', 'string', 'max:50', 'unique:materials,code' . ($ignoreId ? ",{$ignoreId}" : '')],
+            'code'             => ['nullable', 'string', 'max:50', 'unique:materials,code' . ($ignoreId ? ",{$ignoreId}" : '')],
             'name'             => ['required', 'string', 'max:150'],
             'name_en'          => ['nullable', 'string', 'max:150'],
             'description'      => ['nullable', 'string'],

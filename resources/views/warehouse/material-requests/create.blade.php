@@ -63,10 +63,18 @@
                 <i class="fa-solid fa-list text-emerald-500 text-sm"></i>
                 {{ __('warehouse.voucher_items') }}
             </h3>
-            <button type="button" @click="addItem()" class="btn-secondary btn-sm">
-                <i class="fa-solid fa-plus"></i>
-                {{ __('warehouse.voucher_add_item') }}
-            </button>
+            <div class="flex items-center gap-2">
+                @include('components.material-quick-add-modal', [
+                    'targetSelector' => 'select[name$="[material_id]"]',
+                    'categories'     => $materialCategories,
+                    'units'          => $units,
+                    'label'          => __('warehouse.add_material_quick'),
+                ])
+                <button type="button" @click="addItem()" class="btn-secondary btn-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    {{ __('warehouse.voucher_add_item') }}
+                </button>
+            </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full">

@@ -252,6 +252,7 @@ return [
     'purchase_invoice_notes'        => 'Notes',
     'purchase_invoice_from_order'   => 'Converted from Purchase Order',
     'purchase_invoice_voucher_link' => 'Auto-generated Receipt Voucher',
+    'purchase_invoice_transfer_to_warehouse' => 'Transfer to warehouse',
     'purchase_invoice_voucher_notes' => 'Auto-generated from Purchase Invoice :number',
     'purchase_invoice_delete_hint'  => "If a line wasn't received, remove it from the list before saving — it won't be part of this invoice.",
     'no_purchase_invoices'          => 'No purchase invoices yet.',

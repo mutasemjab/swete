@@ -6,6 +6,7 @@ use App\Http\Controllers\ModuleController;
 use App\Models\Customer;
 use App\Models\Material;
 use App\Models\MaterialStock;
+use App\Models\PurchaseInvoice;
 use App\Models\StockVoucher;
 use App\Models\Warehouse;
 use App\Support\BackNavigation;
@@ -30,7 +31,7 @@ class StockVoucherController extends ModuleController
         return $this->moduleView('warehouse.vouchers.index', compact('vouchers', 'type'));
     }
 
-    public function create(string $type)
+    public function create(Request $request, string $type)
     {
         $this->assertType($type);
 
@@ -45,7 +46,23 @@ class StockVoucherController extends ModuleController
                 ->mapWithKeys(fn ($s) => [$s->material_id . '-' . $s->warehouse_id => (float) $s->quantity])
             : collect();
 
-        return $this->moduleView('warehouse.vouchers.create', compact('type', 'warehouses', 'materials', 'customers', 'materialStocks'));
+        // Reached from a Purchase Invoice's own "Transfer to warehouse" button (?purchase_invoice_id=X)
+        // — defaults the source warehouse and every line to the just-received stock, ready to send
+        // on to a technician's warehouse; quantities/lines are still fully editable before saving.
+        $prefill = null;
+        if ($type === 'transfer' && $request->filled('purchase_invoice_id')) {
+            $invoice = PurchaseInvoice::with('items.material')->findOrFail($request->input('purchase_invoice_id'));
+            $prefill = [
+                'warehouse_id'  => $invoice->warehouse_id,
+                'reference_no'  => $invoice->number,
+                'items'         => $invoice->items->map(fn ($item) => [
+                    'material_id' => $item->material_id,
+                    'quantity'    => (string) $item->quantity,
+                ])->values(),
+            ];
+        }
+
+        return $this->moduleView('warehouse.vouchers.create', compact('type', 'warehouses', 'materials', 'customers', 'materialStocks', 'prefill'));
     }
 
     public function store(Request $request, string $type)

@@ -252,6 +252,7 @@ return [
     'purchase_invoice_notes'        => 'ملاحظات',
     'purchase_invoice_from_order'   => 'محوّلة من أمر الشراء',
     'purchase_invoice_voucher_link' => 'سند الإدخال التلقائي',
+    'purchase_invoice_transfer_to_warehouse' => 'نقل لمستودع',
     'purchase_invoice_voucher_notes' => 'تم إنشاؤه تلقائياً من فاتورة المشتريات :number',
     'purchase_invoice_delete_hint'  => 'إذا كان أي بند لم يتم استلامه، احذفه من القائمة قبل الحفظ — لن يظل جزءاً من هذه الفاتورة.',
     'no_purchase_invoices'          => 'لا توجد فواتير مشتريات بعد.',

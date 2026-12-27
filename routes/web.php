@@ -247,9 +247,10 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
         // show route ({material} wildcard, same segment count as any of these).
         Route::get('materials/drafts', [MaterialController::class, 'drafts'])->name('materials.drafts')->middleware('permission:warehouse.view');
         Route::post('materials/bulk-destroy', [MaterialController::class, 'bulkDestroy'])->name('materials.bulk-destroy')->middleware('permission:warehouse.materials.delete');
-        // Gated by quotations.view|tenders.view|split_units.view — only ever called from
-        // Price Quote / CIAT Discount / Split Unit screens, already behind their own create permissions.
-        Route::post('materials/quick-store', [MaterialController::class, 'quickStore'])->name('materials.quick-store')->middleware('permission:tenders.view|quotations.view|split_units.view');
+        // Gated by whichever screen embeds the quick-add modal — Price Quote / CIAT Discount /
+        // Split Unit, and now Purchase Order / Material Request — already behind their own
+        // create permissions, so this just needs to match that same list.
+        Route::post('materials/quick-store', [MaterialController::class, 'quickStore'])->name('materials.quick-store')->middleware('permission:tenders.view|quotations.view|split_units.view|warehouse.purchase_orders.create|warehouse.material_requests.create');
         Route::get('materials/export', [MaterialController::class, 'export'])->name('materials.export')->middleware('permission:warehouse.view');
         Route::middleware('permission:warehouse.materials.create')->group(function () {
             Route::get('materials/import-template', [MaterialController::class, 'importTemplate'])->name('materials.import-template');

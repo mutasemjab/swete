@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Warehouse;
 
 use App\Http\Controllers\ModuleController;
 use App\Models\Material;
+use App\Models\MaterialCategory;
 use App\Models\MaterialRequest;
+use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\BackNavigation;
@@ -28,8 +30,10 @@ class MaterialRequestController extends ModuleController
     {
         $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
         $materials  = Material::confirmed()->where('status', true)->orderBy('name')->get();
+        $materialCategories = MaterialCategory::orderBy('name')->get();
+        $units = Unit::where('status', true)->orderBy('name')->get();
 
-        return $this->moduleView('warehouse.material-requests.create', compact('warehouses', 'materials'));
+        return $this->moduleView('warehouse.material-requests.create', compact('warehouses', 'materials', 'materialCategories', 'units'));
     }
 
     public function store(Request $request)

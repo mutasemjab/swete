@@ -9,7 +9,15 @@
         <h1 class="page-title">{{ $invoice->number }}</h1>
         <p class="page-subtitle" dir="ltr">{{ $invoice->supplier_invoice_number }}</p>
     </div>
-    @include('components.back-link', ['url' => $backUrl])
+    <div class="flex items-center gap-2">
+        @can('warehouse.vouchers.create')
+            <a href="{{ route('warehouse.vouchers.create', ['type' => 'transfer', 'purchase_invoice_id' => $invoice->id]) }}" class="btn-secondary">
+                <i class="fa-solid fa-truck-ramp-box"></i>
+                {{ __('warehouse.purchase_invoice_transfer_to_warehouse') }}
+            </a>
+        @endcan
+        @include('components.back-link', ['url' => $backUrl])
+    </div>
 </div>
 
 <div class="card px-6 py-5 mb-5">

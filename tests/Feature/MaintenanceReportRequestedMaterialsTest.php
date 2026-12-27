@@ -100,6 +100,20 @@ class MaintenanceReportRequestedMaterialsTest extends TestCase
         ]);
     }
 
+    public function test_external_purchases_officers_are_notified_too_even_without_warehouse_view(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web']);
+        $purchasesOfficer = User::factory()->create(['status' => true]);
+        $purchasesOfficer->assignRole('external_purchases_officer');
+
+        $report = $this->createReport();
+        $this->addRequestedMaterials($report);
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $purchasesOfficer->id, 'kind' => 'materials_requested',
+        ]);
+    }
+
     public function test_unanimous_approval_without_a_linked_quote_releases_immediately(): void
     {
         $report = $this->createReport();
