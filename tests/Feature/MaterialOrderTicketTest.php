@@ -74,6 +74,20 @@ class MaterialOrderTicketTest extends TestCase
         $this->assertSame('open', $ticket->status);
     }
 
+    public function test_external_purchases_officers_are_notified_of_a_new_ticket_too(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web']);
+        $purchasesOfficer = User::factory()->create(['status' => true]);
+        $purchasesOfficer->assignRole('external_purchases_officer');
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'بحاجة فلتر جديد'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $purchasesOfficer->id, 'kind' => 'material_order_ticket_created',
+        ]);
+    }
+
     public function test_only_the_requester_shared_users_and_warehouse_view_holders_can_see_a_ticket(): void
     {
         $outsider = User::factory()->create(['status' => true]);

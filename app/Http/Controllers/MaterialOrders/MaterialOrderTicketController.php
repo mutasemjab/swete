@@ -212,12 +212,16 @@ class MaterialOrderTicketController extends ModuleController
      * generic notification bell/inbox this app has (see App\Support\MaintenanceNotifications::
      * notifyMaterialsRequested() for the sibling case) — excludes the requester, who already knows.
      */
+    /** warehouse.view holders (for fulfillment) plus external_purchases_officer (sources the supplier quote). */
     private function notifyWarehouseViewers(MaterialOrderTicket $ticket): void
     {
         $key = 'material_order_ticket:'.$ticket->id;
 
-        $userIds = User::permission('warehouse.view')->where('status', true)
-            ->where('id', '!=', $ticket->requested_by)->pluck('id');
+        $userIds = User::permission('warehouse.view')->where('status', true)->pluck('id');
+        if (\Spatie\Permission\Models\Role::where(['name' => 'external_purchases_officer', 'guard_name' => 'web'])->exists()) {
+            $userIds = $userIds->merge(User::role('external_purchases_officer')->where('status', true)->pluck('id'));
+        }
+        $userIds = $userIds->unique()->reject(fn ($id) => $id === $ticket->requested_by);
 
         foreach ($userIds as $userId) {
             DB::table('maintenance_notifications')->insertOrIgnore([
