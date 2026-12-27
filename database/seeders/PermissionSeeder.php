@@ -250,9 +250,10 @@ class PermissionSeeder extends Seeder
                 'material_orders.view',
             ]);
 
-        // Equipment is readable by all employee roles, including custom roles.
+        // Equipment and Material Order Tickets are readable by all employee roles,
+        // including custom roles (e.g. sales_crm) and any role created after this point.
         foreach (Role::where('guard_name', 'web')->get() as $role) {
-            $role->givePermissionTo('equipment.view');
+            $role->givePermissionTo(['equipment.view', 'material_orders.view']);
         }
 
         // ── Default Super Admin User ──────────────────────────────────────────────
