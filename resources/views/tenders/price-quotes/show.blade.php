@@ -183,44 +183,60 @@
     </dl>
 </div>
 
-<div class="card overflow-hidden mb-5">
-    <div class="card-header">
+<div class="card overflow-hidden mb-5" x-data="{ requesting: false, selected: [] }">
+    <div class="card-header flex items-center justify-between flex-wrap gap-2">
         <h3 class="font-bold text-slate-700">{{ __('tenders.quote_items') }}</h3>
+        <div class="flex items-center gap-2">
+            <p class="text-xs text-slate-400" x-show="requesting">{{ __('material_orders.request_from_quote_select_hint') }}</p>
+            <button type="button" class="btn-secondary btn-sm" x-show="!requesting" @click="requesting = true">
+                <i class="fa-solid fa-cart-shopping"></i>
+                {{ __('material_orders.request_from_quote') }}
+            </button>
+            <button type="button" class="btn-secondary btn-sm" x-show="requesting" @click="requesting = false; selected = []">{{ __('app.cancel') }}</button>
+            <button type="submit" form="request-materials-form" class="btn-primary btn-sm" x-show="requesting" :disabled="selected.length === 0">{{ __('app.done') }}</button>
+        </div>
     </div>
-    <div class="overflow-x-auto">
-        <table class="w-full">
-            <thead class="bg-slate-50 border-b border-slate-100">
-                <tr>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.material') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_quantity') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.quote_item_unit') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.invoice_item_unit_price') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.invoice_item_total') }}</th>
-                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.quote_item_notes') }}</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach($priceQuote->items as $item)
-                <tr>
-                    <td class="px-5 py-3">
-                        <span class="font-bold text-slate-800">{{ $item->material?->localized_name }}</span>
-                    </td>
-                    <td class="px-5 py-3 text-slate-700">{{ number_format($item->quantity, 3) }}</td>
-                    <td class="px-5 py-3 text-slate-700">{{ $item->unit?->localized_name ?? '—' }}</td>
-                    <td class="px-5 py-3 text-slate-700"><bdi>{{ number_format($priceQuote->convertedUnitPrice($item), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
-                    <td class="px-5 py-3 font-bold text-slate-800"><bdi>{{ number_format(round($priceQuote->convertedUnitPrice($item) * $item->quantity, 3), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
-                    <td class="px-5 py-3 text-xs text-slate-600">
-                        @forelse($item->notes ?? [] as $note)
-                            <p>• {{ $note }}</p>
-                        @empty
-                            —
-                        @endforelse
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    <form id="request-materials-form" action="{{ route('price-quotes.request-materials', $priceQuote) }}" method="POST">
+        @csrf
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-100">
+                    <tr>
+                        <th class="px-5 py-3 w-10" x-show="requesting"></th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.material') }}</th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_quantity') }}</th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.quote_item_unit') }}</th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.invoice_item_unit_price') }}</th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.invoice_item_total') }}</th>
+                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.quote_item_notes') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach($priceQuote->items as $item)
+                    <tr>
+                        <td class="px-5 py-3" x-show="requesting">
+                            <input type="checkbox" name="item_ids[]" value="{{ $item->id }}" x-model="selected">
+                        </td>
+                        <td class="px-5 py-3">
+                            <span class="font-bold text-slate-800">{{ $item->material?->localized_name }}</span>
+                        </td>
+                        <td class="px-5 py-3 text-slate-700">{{ number_format($item->quantity, 3) }}</td>
+                        <td class="px-5 py-3 text-slate-700">{{ $item->unit?->localized_name ?? '—' }}</td>
+                        <td class="px-5 py-3 text-slate-700"><bdi>{{ number_format($priceQuote->convertedUnitPrice($item), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
+                        <td class="px-5 py-3 font-bold text-slate-800"><bdi>{{ number_format(round($priceQuote->convertedUnitPrice($item) * $item->quantity, 3), 3) }} {{ $priceQuote->currency?->code }}</bdi></td>
+                        <td class="px-5 py-3 text-xs text-slate-600">
+                            @forelse($item->notes ?? [] as $note)
+                                <p>• {{ $note }}</p>
+                            @empty
+                                —
+                            @endforelse
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </form>
 </div>
 
 <div class="flex justify-end">

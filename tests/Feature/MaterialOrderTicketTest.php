@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
+use App\Models\Currency;
+use App\Models\Customer;
 use App\Models\MaterialOrderTicket;
+use App\Models\PriceQuote;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
-use App\Models\Branch;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\Unit;
@@ -101,6 +104,48 @@ class MaterialOrderTicketTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertSame($project->id, MaterialOrderTicket::sole()->project_id);
+    }
+
+    public function test_a_ticket_can_optionally_be_linked_to_a_customer_price_quote(): void
+    {
+        $customer = Customer::create(['code' => 'C-1', 'name' => 'عميل تجريبي']);
+        $branch = Branch::create(['name' => 'فرع', 'name_en' => 'Branch']);
+        $currency = Currency::create(['name' => 'دينار', 'name_en' => 'Dinar', 'code' => 'JOD', 'symbol' => 'JD']);
+        $priceQuote = PriceQuote::create([
+            'number' => 'PQ-1', 'customer_id' => $customer->id, 'date' => now(),
+            'branch_id' => $branch->id, 'currency_id' => $currency->id, 'created_by' => $this->requester->id,
+        ]);
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description' => 'بحاجة مواد لعرض السعر', 'price_quote_id' => $priceQuote->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($priceQuote->id, MaterialOrderTicket::sole()->price_quote_id);
+    }
+
+    public function test_requesting_materials_from_a_price_quote_creates_a_ticket_with_only_the_chosen_items(): void
+    {
+        $customer = Customer::create(['code' => 'C-2', 'name' => 'عميل تجريبي 2']);
+        $branch = Branch::create(['name' => 'فرع', 'name_en' => 'Branch']);
+        $currency = Currency::create(['name' => 'دينار', 'name_en' => 'Dinar', 'code' => 'JOD', 'symbol' => 'JD']);
+        $priceQuote = PriceQuote::create([
+            'number' => 'PQ-2', 'customer_id' => $customer->id, 'date' => now(),
+            'branch_id' => $branch->id, 'currency_id' => $currency->id, 'created_by' => $this->requester->id,
+        ]);
+        $wantedItem = $priceQuote->items()->create(['material_id' => $this->material->id, 'quantity' => 4]);
+        $otherMaterial = Material::create(['code' => 'MOT-MAT-2', 'name' => 'زيت', 'name_en' => 'Oil', 'unit_id' => $this->material->unit_id, 'category_id' => $this->material->category_id]);
+        $priceQuote->items()->create(['material_id' => $otherMaterial->id, 'quantity' => 1]);
+
+        $this->actingAs($this->requester)->post(route('price-quotes.request-materials', $priceQuote), [
+            'item_ids' => [$wantedItem->id],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $ticket = MaterialOrderTicket::sole();
+        $this->assertSame($priceQuote->id, $ticket->price_quote_id);
+        $this->assertStringContainsString('فلتر', $ticket->description);
+        $this->assertStringNotContainsString('زيت', $ticket->description);
+        $this->assertSame(1, $ticket->items()->count());
+        $this->assertSame($this->material->id, $ticket->items()->first()->material_id);
     }
 
     public function test_only_warehouse_view_holders_can_add_a_quote(): void

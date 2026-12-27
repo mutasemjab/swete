@@ -34,6 +34,13 @@
         </p>
     @endif
 
+    @if($ticket->priceQuote)
+        <p class="text-xs text-slate-400 mb-3">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            {{ __('material_orders.ticket_price_quote') }}: <span class="font-bold text-slate-600">{{ $ticket->priceQuote->number }} — {{ $ticket->priceQuote->customer?->name }}</span>
+        </p>
+    @endif
+
     @if($ticket->description)
         <p class="text-slate-700 mb-4">{{ $ticket->description }}</p>
     @endif

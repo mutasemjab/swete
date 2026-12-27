@@ -24,6 +24,7 @@ return [
     'print'              => 'طباعة',
     'save'               => 'حفظ التغييرات',
     'cancel'             => 'إلغاء',
+    'done'               => 'تم',
     'search'             => 'بحث',
     'clear_filters'      => 'مسح الفلاتر',
     'selected'            => 'محدد',

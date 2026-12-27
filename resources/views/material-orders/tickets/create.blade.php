@@ -52,6 +52,18 @@
             </div>
 
             <div>
+                <label class="form-label">{{ __('material_orders.ticket_price_quote') }}</label>
+                <select name="price_quote_id" class="js-select2 form-select @error('price_quote_id') is-invalid @enderror">
+                    <option value="">{{ __('app.select') }}</option>
+                    @foreach($priceQuotes as $priceQuote)
+                        <option value="{{ $priceQuote->id }}" @selected(old('price_quote_id') == $priceQuote->id)>{{ $priceQuote->number }} — {{ $priceQuote->customer?->name }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-slate-400 mt-1">{{ __('material_orders.ticket_price_quote_hint') }}</p>
+                @error('price_quote_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="form-label">{{ __('material_orders.ticket_photo') }}</label>
                 <input type="file" name="photo" accept="image/*" class="form-input @error('photo') is-invalid @enderror">
                 @error('photo')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror

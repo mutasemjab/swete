@@ -24,6 +24,7 @@ return [
     'print'              => 'Print',
     'save'               => 'Save Changes',
     'cancel'             => 'Cancel',
+    'done'               => 'Done',
     'search'             => 'Search',
     'clear_filters'      => 'Clear Filters',
     'selected'            => 'selected',

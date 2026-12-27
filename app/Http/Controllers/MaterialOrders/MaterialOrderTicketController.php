@@ -6,6 +6,7 @@ use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\MaterialOrderTicket;
 use App\Models\MaterialOrderTicketQuote;
+use App\Models\PriceQuote;
 use App\Models\Project;
 use App\Models\Supplier;
 use App\Models\User;
@@ -19,7 +20,7 @@ class MaterialOrderTicketController extends ModuleController
 
     public function index(Request $request)
     {
-        $query = MaterialOrderTicket::with(['requester', 'project'])->visibleTo($request->user());
+        $query = MaterialOrderTicket::with(['requester', 'project', 'priceQuote'])->visibleTo($request->user());
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -36,6 +37,7 @@ class MaterialOrderTicketController extends ModuleController
             'materials' => Material::confirmed()->where('status', true)->orderBy('name')->get(),
             'users'     => User::where('status', true)->orderBy('name')->get(),
             'projects'  => Project::where('status', 'active')->orderByDesc('created_at')->get(),
+            'priceQuotes' => PriceQuote::with('customer')->latest()->get(),
         ]);
     }
 
@@ -44,6 +46,7 @@ class MaterialOrderTicketController extends ModuleController
         $validated = $request->validate([
             'description'              => ['nullable', 'string'],
             'project_id'               => ['nullable', 'exists:projects,id'],
+            'price_quote_id'           => ['nullable', 'exists:price_quotes,id'],
             'photo'                    => ['nullable', 'image', 'max:5120'],
             'items'                    => ['nullable', 'array'],
             'items.*.material_id'      => ['required', 'exists:materials,id'],
@@ -63,6 +66,7 @@ class MaterialOrderTicketController extends ModuleController
                 'requested_by' => $request->user()->id,
                 'description'  => $validated['description'] ?? null,
                 'project_id'   => $validated['project_id'] ?? null,
+                'price_quote_id' => $validated['price_quote_id'] ?? null,
                 'photo_path'   => $request->hasFile('photo') ? FileStorage::store($request->file('photo'), 'material-order-tickets') : null,
                 'status'       => 'open',
             ]);
@@ -82,6 +86,50 @@ class MaterialOrderTicketController extends ModuleController
             ->with('success', __('material_orders.ticket_added'));
     }
 
+    /**
+     * "طلب المواد" on a price quote's own page — pick a subset of its line items and spin up a
+     * ticket from them, linked back to this quote. Also fills the structured item rows (not just
+     * the description) so MaterialOrderTicketController::convertQuoteToPurchaseOrder()'s prefill
+     * still works for tickets created this way.
+     */
+    public function storeFromPriceQuote(Request $request, PriceQuote $priceQuote)
+    {
+        $validated = $request->validate([
+            'item_ids'   => ['required', 'array', 'min:1'],
+            'item_ids.*' => ['integer', 'exists:price_quote_items,id'],
+        ]);
+
+        $items = $priceQuote->items()->with(['material', 'unit'])->whereIn('id', $validated['item_ids'])->get();
+        abort_if($items->isEmpty(), 422);
+
+        $description = $items->map(fn ($item) => trim(sprintf(
+            '%s — %s %s',
+            $item->material?->localized_name,
+            rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.'),
+            $item->unit?->localized_name
+        )))->join("\n");
+
+        $ticket = DB::transaction(function () use ($request, $priceQuote, $items, $description) {
+            $ticket = MaterialOrderTicket::create([
+                'number'         => MaterialOrderTicket::nextNumber(),
+                'requested_by'   => $request->user()->id,
+                'description'    => $description,
+                'price_quote_id' => $priceQuote->id,
+                'status'         => 'open',
+            ]);
+
+            foreach ($items as $item) {
+                $ticket->items()->create(['material_id' => $item->material_id, 'quantity' => $item->quantity]);
+            }
+
+            return $ticket;
+        });
+
+        $this->notifyWarehouseViewers($ticket);
+
+        return redirect()->route('material-order-tickets.show', $ticket)->with('success', __('material_orders.ticket_added'));
+    }
+
     public function show(Request $request, MaterialOrderTicket $materialOrderTicket)
     {
         abort_unless(
@@ -89,7 +137,7 @@ class MaterialOrderTicketController extends ModuleController
             403
         );
 
-        $materialOrderTicket->load(['requester', 'project', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
+        $materialOrderTicket->load(['requester', 'project', 'priceQuote.customer', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
 
         return $this->moduleView('material-orders.tickets.show', [
             'ticket'    => $materialOrderTicket,

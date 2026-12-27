@@ -406,6 +406,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::post('price-quotes/{priceQuote}/add-option', [PriceQuoteController::class, 'addOption'])->name('price-quotes.add-option')->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
     Route::post('price-quotes/{priceQuote}/customer-selection', [PriceQuoteController::class, 'customerSelection'])->name('price-quotes.customer-selection')->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');
     Route::post('price-quotes/{priceQuote}/convert-to-project', [TenderController::class, 'convertToProject'])->name('price-quotes.convert-to-project')->middleware('permission:tenders.projects.convert');
+    Route::post('price-quotes/{priceQuote}/request-materials', [MaterialOrderTicketController::class, 'storeFromPriceQuote'])->name('price-quotes.request-materials')->middleware('permission:material_orders.view');
     Route::resource('price-quotes', PriceQuoteController::class)->only(['create', 'store'])->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
     Route::resource('price-quotes', PriceQuoteController::class)->only(['index', 'show'])->middleware('permission:quotations.view|tenders.view|maintenance.view');
     Route::resource('price-quotes', PriceQuoteController::class)->only(['edit', 'update'])->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');

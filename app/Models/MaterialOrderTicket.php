@@ -25,6 +25,7 @@ class MaterialOrderTicket extends Model
         'requested_by',
         'description',
         'project_id',
+        'price_quote_id',
         'photo_path',
         'status',
         'purchase_order_id',
@@ -38,6 +39,11 @@ class MaterialOrderTicket extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function priceQuote(): BelongsTo
+    {
+        return $this->belongsTo(PriceQuote::class);
     }
 
     public function items(): HasMany
