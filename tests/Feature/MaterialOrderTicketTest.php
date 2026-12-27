@@ -74,17 +74,52 @@ class MaterialOrderTicketTest extends TestCase
         $this->assertSame('open', $ticket->status);
     }
 
-    public function test_external_purchases_officers_are_notified_of_a_new_ticket_too(): void
+    public function test_a_user_explicitly_shared_on_a_new_ticket_is_notified_even_without_warehouse_view(): void
     {
-        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web']);
-        $purchasesOfficer = User::factory()->create(['status' => true]);
-        $purchasesOfficer->assignRole('external_purchases_officer');
+        $sharedWith = User::factory()->create(['status' => true]);
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description'      => 'بحاجة فلتر جديد',
+            'visible_user_ids' => [$sharedWith->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $sharedWith->id, 'kind' => 'material_order_ticket_created',
+        ]);
+    }
+
+    public function test_a_user_not_shared_and_without_warehouse_view_is_not_notified_of_a_new_ticket(): void
+    {
+        $uninvolved = User::factory()->create(['status' => true]);
 
         $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'بحاجة فلتر جديد'])
             ->assertSessionHasNoErrors();
 
+        $this->assertDatabaseMissing('maintenance_notifications', [
+            'user_id' => $uninvolved->id, 'kind' => 'material_order_ticket_created',
+        ]);
+    }
+
+    public function test_editing_visibility_notifies_newly_shared_users_but_not_existing_ones_again(): void
+    {
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0001', 'requested_by' => $this->requester->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+        $existing = User::factory()->create(['status' => true]);
+        $ticket->visibleUsers()->sync([$existing->id]);
+        \DB::table('maintenance_notifications')->truncate();
+
+        $newlyShared = User::factory()->create(['status' => true]);
+        $this->actingAs($this->requester)->patch(route('material-order-tickets.visibility.update', $ticket), [
+            'visible_user_ids' => [$existing->id, $newlyShared->id],
+        ])->assertSessionHasNoErrors();
+
         $this->assertDatabaseHas('maintenance_notifications', [
-            'user_id' => $purchasesOfficer->id, 'kind' => 'material_order_ticket_created',
+            'user_id' => $newlyShared->id, 'kind' => 'material_order_ticket_created',
+        ]);
+        $this->assertDatabaseMissing('maintenance_notifications', [
+            'user_id' => $existing->id, 'kind' => 'material_order_ticket_created',
         ]);
     }
 

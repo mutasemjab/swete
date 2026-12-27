@@ -81,7 +81,7 @@ class MaterialOrderTicketController extends ModuleController
             return $ticket;
         });
 
-        $this->notifyWarehouseViewers($ticket);
+        $this->notifyWarehouseViewers($ticket, $validated['visible_user_ids'] ?? []);
 
         return redirect()->route('material-order-tickets.show', [$ticket, 'back' => $request->input('back')])
             ->with('success', __('material_orders.ticket_added'));
@@ -161,7 +161,14 @@ class MaterialOrderTicketController extends ModuleController
             'visible_user_ids.*' => ['exists:users,id'],
         ]);
 
-        $materialOrderTicket->visibleUsers()->sync($validated['visible_user_ids'] ?? []);
+        $before = $materialOrderTicket->visibleUsers()->pluck('users.id')->all();
+        $after  = $validated['visible_user_ids'] ?? [];
+        $materialOrderTicket->visibleUsers()->sync($after);
+
+        $newlyShared = array_diff($after, $before);
+        if (! empty($newlyShared)) {
+            $this->notifyWarehouseViewers($materialOrderTicket, $newlyShared);
+        }
 
         return back()->with('success', __('material_orders.ticket_visibility_updated'));
     }
@@ -213,15 +220,15 @@ class MaterialOrderTicketController extends ModuleController
      * notifyMaterialsRequested() for the sibling case) — excludes the requester, who already knows.
      */
     /** warehouse.view holders (for fulfillment) plus external_purchases_officer (sources the supplier quote). */
-    private function notifyWarehouseViewers(MaterialOrderTicket $ticket): void
+    /** warehouse.view holders (fulfillment) plus anyone explicitly shared on the ticket, e.g. via visible_user_ids. */
+    private function notifyWarehouseViewers(MaterialOrderTicket $ticket, array $extraUserIds = []): void
     {
         $key = 'material_order_ticket:'.$ticket->id;
 
-        $userIds = User::permission('warehouse.view')->where('status', true)->pluck('id');
-        if (\Spatie\Permission\Models\Role::where(['name' => 'external_purchases_officer', 'guard_name' => 'web'])->exists()) {
-            $userIds = $userIds->merge(User::role('external_purchases_officer')->where('status', true)->pluck('id'));
-        }
-        $userIds = $userIds->unique()->reject(fn ($id) => $id === $ticket->requested_by);
+        $userIds = User::permission('warehouse.view')->where('status', true)->pluck('id')
+            ->merge($extraUserIds)
+            ->unique()
+            ->reject(fn ($id) => $id === $ticket->requested_by);
 
         foreach ($userIds as $userId) {
             DB::table('maintenance_notifications')->insertOrIgnore([
