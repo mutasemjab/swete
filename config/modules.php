@@ -613,6 +613,12 @@ return [
                     ['label' => 'material_orders.nav_new_ticket', 'route' => 'material-order-tickets.create', 'icon' => 'plus', 'permission' => 'material_orders.view'],
                 ],
             ],
+            [
+                'label' => 'material_orders.section_external_tickets',
+                'items' => [
+                    ['label' => 'material_orders.nav_external_tickets', 'route' => 'external-material-order-tickets.index', 'icon' => 'truck-fast', 'permission' => 'material_orders.external.view'],
+                ],
+            ],
         ],
     ],
 

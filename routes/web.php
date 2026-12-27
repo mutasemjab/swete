@@ -85,6 +85,7 @@ use App\Http\Controllers\Settings\PurchaseRequestApproverController;
 use App\Http\Controllers\Settings\PurchaseRequestReminderRecipientController;
 use App\Http\Controllers\Settings\MaintenanceReportMaterialApproverController;
 use App\Http\Controllers\Settings\MaintenanceReportRequestedMaterialApproverController;
+use App\Http\Controllers\MaterialOrders\ExternalMaterialOrderTicketController;
 use App\Http\Controllers\MaterialOrders\MaterialOrderTicketController;
 use App\Http\Controllers\Settings\SalesRepresentativeController;
 use App\Http\Controllers\Settings\QuoteDiscountLimitController;
@@ -298,6 +299,10 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::patch('material-order-tickets/{materialOrderTicket}/visibility', [MaterialOrderTicketController::class, 'updateVisibility'])->name('material-order-tickets.visibility.update')->middleware('permission:material_orders.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes', [MaterialOrderTicketController::class, 'storeQuote'])->name('material-order-tickets.quotes.store')->middleware('permission:warehouse.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes/{quote}/convert', [MaterialOrderTicketController::class, 'convertQuoteToPurchaseOrder'])->name('material-order-tickets.quotes.convert')->middleware('permission:warehouse.purchase_orders.create');
+    Route::patch('material-order-tickets/{materialOrderTicket}/fulfillment-status', [MaterialOrderTicketController::class, 'updateFulfillmentStatus'])->name('material-order-tickets.fulfillment-status.update')->middleware('permission:warehouse.view');
+
+    Route::get('external-material-order-tickets', [ExternalMaterialOrderTicketController::class, 'index'])->name('external-material-order-tickets.index')->middleware('permission:material_orders.external.view|warehouse.view');
+    Route::patch('external-material-order-tickets/{externalMaterialOrderTicket}', [ExternalMaterialOrderTicketController::class, 'update'])->name('external-material-order-tickets.update')->middleware('permission:material_orders.external.view|warehouse.view');
 
     // ── Accounting (invoices and invoice types only) ───────────────────────────
     Route::prefix('accounting')->name('accounting.')->group(function () {
@@ -404,7 +409,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     // ── Price Quotes (now standalone quotations module — still accessible from tenders/maintenance flows) ──
     Route::get('price-quotes/{priceQuote}/print', [PriceQuoteController::class, 'printDocument'])->name('price-quotes.print')->middleware('permission:quotations.view|tenders.view|maintenance.view');
     Route::post('price-quotes/assign', [PriceQuoteController::class, 'assign'])->name('price-quotes.assign')->middleware('permission:quotations.price_quotes.assign|tenders.price_quotes.assign');
-    Route::post('price-quotes/{priceQuote}/convert-to-invoice', [PriceQuoteController::class, 'convertToInvoice'])->name('price-quotes.convert-to-invoice')->middleware('permission:quotations.price_quotes.convert_to_invoice|tenders.price_quotes.convert_to_invoice');
+    Route::post('price-quotes/{priceQuote}/convert-to-invoice', [PriceQuoteController::class, 'convertToInvoice'])->name('price-quotes.convert-to-invoice')->middleware('permission:quotations.price_quotes.convert_to_invoice|tenders.price_quotes.convert_to_invoice|accounting.invoices.create');
     Route::post('price-quotes/{priceQuote}/add-option', [PriceQuoteController::class, 'addOption'])->name('price-quotes.add-option')->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
     Route::post('price-quotes/{priceQuote}/customer-selection', [PriceQuoteController::class, 'customerSelection'])->name('price-quotes.customer-selection')->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');
     Route::post('price-quotes/{priceQuote}/convert-to-project', [TenderController::class, 'convertToProject'])->name('price-quotes.convert-to-project')->middleware('permission:tenders.projects.convert');

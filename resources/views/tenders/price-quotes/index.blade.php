@@ -132,7 +132,7 @@
                                        class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all" title="{{ __('tenders.quote_view_invoice') }}">
                                         <i class="fa-solid fa-file-invoice-dollar text-sm"></i>
                                     </a>
-                                @elseif($quote->assigned_to === Auth::id())
+                                @elseif($quote->assigned_to === Auth::id() || Auth::user()->can('accounting.invoices.create'))
                                     <form action="{{ route('price-quotes.convert-to-invoice', $quote) }}" method="POST">
                                         @csrf
                                         <button type="submit" class="btn-secondary btn-sm" title="{{ __('tenders.quote_convert_to_invoice') }}">

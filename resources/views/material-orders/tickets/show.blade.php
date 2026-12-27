@@ -26,6 +26,26 @@
 </div>
 @endif
 
+@can('warehouse.view')
+<div class="card px-6 py-4 mb-5">
+    <form action="{{ route('material-order-tickets.fulfillment-status.update', $ticket) }}" method="POST" class="flex flex-wrap items-center gap-3">
+        @csrf
+        @method('PATCH')
+        <label class="text-sm font-bold text-slate-600">{{ __('material_orders.ticket_fulfillment_status') }}</label>
+        <select name="fulfillment_status" class="js-select2 form-select !w-auto" onchange="this.form.submit()">
+            <option value="">—</option>
+            @foreach(['available', 'not_available', 'done', 'external_purchase'] as $status)
+                <option value="{{ $status }}" @selected($ticket->fulfillment_status === $status)>{{ __('material_orders.ticket_fulfillment_status_' . $status) }}</option>
+            @endforeach
+        </select>
+    </form>
+</div>
+@elseif($ticket->fulfillment_status)
+<p class="text-xs text-slate-400 mb-3">
+    {{ __('material_orders.ticket_fulfillment_status') }}: <span class="font-bold text-slate-600">{{ __('material_orders.ticket_fulfillment_status_' . $ticket->fulfillment_status) }}</span>
+</p>
+@endcan
+
 <div class="card px-6 py-5 mb-5">
     @if($ticket->project)
         <p class="text-xs text-slate-400 mb-3">

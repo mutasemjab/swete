@@ -59,6 +59,7 @@ return [
     'notification_emergency_limit' => 'نفد رصيد الطوارئ للعقد :number. عدد الزيارات المسجلة :used، والعدد المشمول :limit. راجع رسوم أي زيارة إضافية.',
     // إشعار بند 13 (تذكرة طلب مواد) يستخدم نفس جرس/صندوق الإشعارات العام — رغم أنه ليس من نطاق الصيانة.
     'notification_material_order_ticket_created' => 'تذكرة طلب المواد :number (:requester) بحاجة لعرض سعر من مورّد.',
+    'notification_external_purchase_ticket' => 'تذكرة طلب مواد خارجية جديدة من التذكرة :number.',
     'emergency_visit_limit' => 'عدد زيارات الطوارئ المشمولة',
     'emergency_visit_limit_hint' => 'فارغ: لم يحدد حد. صفر: لا توجد زيارات مشمولة. تُحسب كل زيارة طوارئ مسجلة مرة واحدة، وليس كل تقرير جهاز.',
     'emergency_used' => 'المستخدم',

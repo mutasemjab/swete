@@ -153,6 +153,37 @@ class QuoteCustomerSelectionTest extends TestCase
         $this->select($quote, $quote->id, 'accept')->assertSessionHasErrors('version_number');
     }
 
+    public function test_an_accountant_can_convert_a_quote_to_invoice_even_when_not_the_assignee(): void
+    {
+        InvoiceType::create(['code' => 'SALE', 'name' => 'Sale', 'party_type' => 'customer']);
+        $quote = $this->quote();
+        $otherEmployee = User::factory()->create(['status' => true]);
+        $quote->update(['assigned_to' => $otherEmployee->id]);
+
+        $accountant = User::factory()->create(['status' => true]);
+        Permission::firstOrCreate(['name' => 'accounting.invoices.create', 'guard_name' => 'web']);
+        $accountant->givePermissionTo('accounting.invoices.create');
+
+        $this->actingAs($accountant)->post(route('price-quotes.convert-to-invoice', $quote))
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(1, Invoice::count());
+    }
+
+    public function test_an_unrelated_employee_still_cannot_convert_a_quote_to_invoice(): void
+    {
+        InvoiceType::create(['code' => 'SALE', 'name' => 'Sale', 'party_type' => 'customer']);
+        $quote = $this->quote();
+        $otherEmployee = User::factory()->create(['status' => true]);
+        $quote->update(['assigned_to' => $otherEmployee->id]);
+
+        $stranger = User::factory()->create(['status' => true]);
+        Permission::firstOrCreate(['name' => 'quotations.price_quotes.convert_to_invoice', 'guard_name' => 'web']);
+        $stranger->givePermissionTo('quotations.price_quotes.convert_to_invoice');
+
+        $this->actingAs($stranger)->post(route('price-quotes.convert-to-invoice', $quote))->assertForbidden();
+        $this->assertSame(0, Invoice::count());
+    }
+
     public function test_invalid_exchange_rate_does_not_create_partial_quotes(): void
     {
         $items = $this->payload['items'];

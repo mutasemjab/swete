@@ -275,11 +275,15 @@ class PriceQuoteController extends ModuleController
         return back()->with('success', __('tenders.quote_sent_to_employee', ['count' => $updated]));
     }
 
-    /** One-click: turn this quote into a draft sales invoice. Only the employee it was sent to may do this. */
+    /** One-click: turn this quote into a draft sales invoice. The employee it was sent to, or any accountant, may do this. */
     public function convertToInvoice(Request $request, PriceQuote $priceQuote)
     {
         abort_unless($priceQuote->is_current, 404);
-        abort_unless($priceQuote->assigned_to === $request->user()->id, 403, __('tenders.quote_convert_unauthorized'));
+        abort_unless(
+            $priceQuote->assigned_to === $request->user()->id || $request->user()->can('accounting.invoices.create'),
+            403,
+            __('tenders.quote_convert_unauthorized')
+        );
 
         return DB::transaction(function () use ($request, $priceQuote) {
             $priceQuote = PriceQuote::whereKey($priceQuote->id)->lockForUpdate()->firstOrFail();

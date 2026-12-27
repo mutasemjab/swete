@@ -28,6 +28,7 @@ class MaterialOrderTicket extends Model
         'price_quote_id',
         'photo_path',
         'status',
+        'fulfillment_status',
         'purchase_order_id',
     ];
 
@@ -54,6 +55,11 @@ class MaterialOrderTicket extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(MaterialOrderTicketQuote::class, 'ticket_id');
+    }
+
+    public function externalOrders(): HasMany
+    {
+        return $this->hasMany(ExternalMaterialOrderTicket::class, 'ticket_id');
     }
 
     public function visibleUsers(): BelongsToMany

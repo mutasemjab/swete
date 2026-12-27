@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\MaterialOrders;
 
 use App\Http\Controllers\ModuleController;
+use App\Models\ExternalMaterialOrderTicket;
 use App\Models\Material;
 use App\Models\MaterialOrderTicket;
 use App\Models\MaterialOrderTicketQuote;
@@ -173,6 +174,31 @@ class MaterialOrderTicketController extends ModuleController
         return back()->with('success', __('material_orders.ticket_visibility_updated'));
     }
 
+    /**
+     * Any warehouse.view holder triages a ticket: available / not available / done, or hand it
+     * off to external purchases — which spins up a blank line on the dedicated external-purchase
+     * list (see ExternalMaterialOrderTicketController) for whoever handles that to fill in.
+     */
+    public function updateFulfillmentStatus(Request $request, MaterialOrderTicket $materialOrderTicket)
+    {
+        $validated = $request->validate([
+            'fulfillment_status' => ['required', 'in:available,not_available,done,external_purchase'],
+        ]);
+
+        $wasExternal = $materialOrderTicket->fulfillment_status === 'external_purchase';
+        $materialOrderTicket->update(['fulfillment_status' => $validated['fulfillment_status']]);
+
+        if ($validated['fulfillment_status'] === 'external_purchase' && ! $wasExternal) {
+            $externalOrder = ExternalMaterialOrderTicket::create([
+                'ticket_id'  => $materialOrderTicket->id,
+                'created_by' => $request->user()->id,
+            ]);
+            $this->notifyExternalPurchasesOfficers($externalOrder);
+        }
+
+        return back()->with('success', __('material_orders.ticket_fulfillment_status_updated'));
+    }
+
     /** Any warehouse.view holder can log a supplier's quote against an open ticket. */
     public function storeQuote(Request $request, MaterialOrderTicket $materialOrderTicket)
     {
@@ -214,12 +240,6 @@ class MaterialOrderTicketController extends ModuleController
         ]);
     }
 
-    /**
-     * Item 10's "everyone with warehouse.view" notification pattern, reused here for the only
-     * generic notification bell/inbox this app has (see App\Support\MaintenanceNotifications::
-     * notifyMaterialsRequested() for the sibling case) — excludes the requester, who already knows.
-     */
-    /** warehouse.view holders (for fulfillment) plus external_purchases_officer (sources the supplier quote). */
     /** warehouse.view holders (fulfillment) plus anyone explicitly shared on the ticket, e.g. via visible_user_ids. */
     private function notifyWarehouseViewers(MaterialOrderTicket $ticket, array $extraUserIds = []): void
     {
@@ -236,6 +256,27 @@ class MaterialOrderTicketController extends ModuleController
                 'data' => json_encode([
                     'ticket_id' => $ticket->id, 'number' => $ticket->number,
                     'requester' => $ticket->requester?->name,
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
+    /** Only external_purchases_officer holders — this is the one thing they need to know about. */
+    private function notifyExternalPurchasesOfficers(ExternalMaterialOrderTicket $externalOrder): void
+    {
+        if (! \Spatie\Permission\Models\Role::where(['name' => 'external_purchases_officer', 'guard_name' => 'web'])->exists()) {
+            return;
+        }
+
+        $key = 'external_material_order_ticket:'.$externalOrder->id;
+
+        foreach (User::role('external_purchases_officer')->where('status', true)->pluck('id') as $userId) {
+            DB::table('maintenance_notifications')->insertOrIgnore([
+                'user_id' => $userId, 'dedupe_key' => $key, 'kind' => 'external_purchase_ticket',
+                'data' => json_encode([
+                    'external_order_id' => $externalOrder->id,
+                    'number'            => $externalOrder->ticket?->number,
                 ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'created_at' => now(), 'updated_at' => now(),
             ]);

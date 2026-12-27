@@ -30,7 +30,7 @@
                 <i class="fa-solid fa-file-invoice-dollar"></i>
                 {{ __('tenders.quote_view_invoice') }}
             </a>
-        @elseif($priceQuote->is_current && $priceQuote->assigned_to === Auth::id())
+        @elseif($priceQuote->is_current && ($priceQuote->assigned_to === Auth::id() || Auth::user()->can('accounting.invoices.create')))
             <form action="{{ route('price-quotes.convert-to-invoice', $priceQuote) }}" method="POST">
                 @csrf
                 <button type="submit" class="btn-primary">

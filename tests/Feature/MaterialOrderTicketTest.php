@@ -108,7 +108,7 @@ class MaterialOrderTicketTest extends TestCase
         ]);
         $existing = User::factory()->create(['status' => true]);
         $ticket->visibleUsers()->sync([$existing->id]);
-        \DB::table('maintenance_notifications')->truncate();
+        DB::table('maintenance_notifications')->truncate();
 
         $newlyShared = User::factory()->create(['status' => true]);
         $this->actingAs($this->requester)->patch(route('material-order-tickets.visibility.update', $ticket), [
@@ -290,5 +290,79 @@ class MaterialOrderTicketTest extends TestCase
         $order = PurchaseOrder::findOrFail($ticket->purchase_order_id);
         $this->assertSame($supplier->id, $order->supplier_id);
         $this->assertSame(1, $order->items()->count());
+    }
+
+    public function test_only_a_warehouse_view_holder_can_set_the_fulfillment_status(): void
+    {
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0002', 'requested_by' => $this->requester->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+
+        $this->actingAs($this->requester)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'available'])
+            ->assertForbidden();
+
+        $this->actingAs($this->warehouseViewer)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'available'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('available', $ticket->fresh()->fulfillment_status);
+    }
+
+    public function test_marking_a_ticket_as_external_purchase_creates_a_blank_entry_and_notifies_purchases_officers(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web']);
+        $purchasesOfficer = User::factory()->create(['status' => true]);
+        $purchasesOfficer->assignRole('external_purchases_officer');
+
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0003', 'requested_by' => $this->requester->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+
+        $this->actingAs($this->warehouseViewer)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'external_purchase'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('external_purchase', $ticket->fresh()->fulfillment_status);
+        $externalOrder = \App\Models\ExternalMaterialOrderTicket::where('ticket_id', $ticket->id)->sole();
+        $this->assertNull($externalOrder->item);
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $purchasesOfficer->id, 'kind' => 'external_purchase_ticket',
+        ]);
+
+        // Flipping it again doesn't spin up a second blank entry.
+        $this->actingAs($this->warehouseViewer)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'external_purchase']);
+        $this->assertSame(1, \App\Models\ExternalMaterialOrderTicket::where('ticket_id', $ticket->id)->count());
+    }
+
+    public function test_the_external_tickets_page_requires_its_own_permission_and_lets_the_officer_fill_in_a_row(): void
+    {
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0004', 'requested_by' => $this->requester->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+        $externalOrder = \App\Models\ExternalMaterialOrderTicket::create(['ticket_id' => $ticket->id]);
+
+        $this->actingAs($this->requester)->get(route('external-material-order-tickets.index'))->assertForbidden();
+
+        Permission::firstOrCreate(['name' => 'material_orders.external.view', 'guard_name' => 'web']);
+        $officer = User::factory()->create(['status' => true]);
+        $officer->givePermissionTo('material_orders.external.view');
+
+        $this->actingAs($officer)->get(route('external-material-order-tickets.index'))
+            ->assertOk()->assertSee($ticket->number);
+
+        $this->actingAs($officer)->patch(route('external-material-order-tickets.update', $externalOrder), [
+            'item' => 'THERMOSTAT', 'location' => 'qais amro', 'spare_part_name' => 'THERMOSTAT V6C',
+            'part_number' => '7625603-CS', 'list_price' => 34.67, 'qty' => 10, 'total' => 346.7,
+            'lead_time' => 'Available', 'sc' => 'S.C 082-2026', 'state' => 'Available',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('THERMOSTAT', $externalOrder->fresh()->item);
+        $this->assertSame('qais amro', $externalOrder->fresh()->location);
     }
 }

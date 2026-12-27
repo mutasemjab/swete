@@ -12,6 +12,8 @@
     <a class="text-indigo-600" href="{{ route('maintenance-reports.discussion', $notification->data['report_id']) }}">{{ __('maintenance.report_discussion') }}</a>
     @elseif(isset($notification->data['contract_id']) && auth()->user()->can('maintenance.view'))
     <a class="text-indigo-600" href="{{ route('maintenance-contracts.show', $notification->data['contract_id']) }}">{{ __('maintenance.contract') }}</a>
+    @elseif(isset($notification->data['external_order_id']) && (auth()->user()->can('material_orders.external.view') || auth()->user()->can('warehouse.view')))
+    <a class="text-indigo-600" href="{{ route('external-material-order-tickets.index') }}">{{ __('material_orders.nav_external_tickets') }}</a>
     @elseif(isset($notification->data['ticket_id']) && auth()->user()->can('material_orders.view'))
     <a class="text-indigo-600" href="{{ route('material-order-tickets.show', $notification->data['ticket_id']) }}">{{ __('material_orders.nav_tickets') }}</a>
     @endif</div>
