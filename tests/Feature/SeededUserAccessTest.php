@@ -37,11 +37,11 @@ class SeededUserAccessTest extends TestCase
     public function test_each_employee_sees_and_can_open_only_the_requested_modules(): void
     {
         $access = [
-            'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects', 'material_orders'],
+            'm@gmail.com' => ['tenders', 'x8', 'quotations', 'customers', 'suppliers', 'projects', 'equipment', 'material_orders'],
             'thaer@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment', 'material_orders'],
-            'labban@gmail.com' => ['accounting', 'projects', 'material_orders'],
-            'roshdy@gmail.com' => ['warehouse', 'projects', 'material_orders'],
-            'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers', 'material_orders'],
+            'labban@gmail.com' => ['accounting', 'projects', 'equipment', 'material_orders'],
+            'roshdy@gmail.com' => ['warehouse', 'projects', 'equipment', 'material_orders'],
+            'r@gmail.com' => ['external_purchases', 'projects', 'customers', 'suppliers', 'equipment', 'material_orders'],
             'homran@gmail.com' => ['maintenance', 'quotations', 'projects', 'equipment', 'material_orders'],
             'khalil@gmail.com' => ['projects', 'equipment', 'material_orders'],
         ];

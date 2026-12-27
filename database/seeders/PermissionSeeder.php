@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Support\EquipmentPermissions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
@@ -135,17 +136,7 @@ class PermissionSeeder extends Seeder
             'maintenance.contract_scheduled_visits.create', 'maintenance.contract_scheduled_visits.delete',
             'maintenance.contract_schedules.create', 'maintenance.contract_schedules.edit', 'maintenance.contract_schedules.delete',
 
-            // Equipment (new standalone module — equipment catalog: categories/subtypes, manufacturers, models, units)
-            'equipment.view',
-            'equipment.categories.create', 'equipment.categories.edit', 'equipment.categories.delete',
-            'equipment.manufacturers.create', 'equipment.manufacturers.edit', 'equipment.manufacturers.delete',
-            'equipment.models.create', 'equipment.models.edit', 'equipment.models.delete',
-            'equipment.units.create', 'equipment.units.edit', 'equipment.units.delete',
-            'equipment.document_types.create', 'equipment.document_types.edit', 'equipment.document_types.delete',
-            'equipment.documents.upload', 'equipment.documents.edit', 'equipment.documents.delete',
-            'equipment.reading_limits.manage',
-            'equipment.control_systems.create', 'equipment.control_systems.edit', 'equipment.control_systems.delete',
-            'equipment.alarm_codes.create', 'equipment.alarm_codes.edit', 'equipment.alarm_codes.delete',
+            ...EquipmentPermissions::ALL,
 
             // Material Order Tickets (new standalone module — item 13: a simple, company-wide
             // "I need this material/item" ticket, open to every employee)
@@ -193,7 +184,7 @@ class PermissionSeeder extends Seeder
         $maintenanceTechnician = Role::firstOrCreate(['name' => 'maintenance_technician', 'guard_name' => 'web']);
         $maintenanceTechnician->syncPermissions([
             'maintenance.reports.create',
-            'equipment.view', 'equipment.documents.upload',
+            'equipment.view',
             'material_orders.view',
         ]);
 
@@ -222,22 +213,11 @@ class PermissionSeeder extends Seeder
             'maintenance.visit_types.create', 'maintenance.visit_types.edit',
             'maintenance.device_passwords.create', 'maintenance.device_passwords.edit',
         ];
-        $equipment = [
-            'equipment.view',
-            'equipment.categories.create', 'equipment.categories.edit',
-            'equipment.manufacturers.create', 'equipment.manufacturers.edit',
-            'equipment.models.create', 'equipment.models.edit',
-            'equipment.units.create', 'equipment.units.edit',
-            'equipment.document_types.create', 'equipment.document_types.edit',
-            'equipment.documents.upload', 'equipment.documents.edit',
-            'equipment.reading_limits.manage',
-            'equipment.control_systems.create', 'equipment.control_systems.edit',
-            'equipment.alarm_codes.create', 'equipment.alarm_codes.edit',
-        ];
+        $equipment = EquipmentPermissions::ALL;
 
         $projectManager = Role::firstOrCreate(['name' => 'project_manager', 'guard_name' => 'web']);
         $projectManager->syncPermissions([
-            ...$clients, ...$quotations,
+            ...$clients, ...$quotations, ...$equipment,
             'tenders.view', 'tenders.create', 'tenders.edit',
             'tenders.tender_statuses.create', 'tenders.tender_statuses.edit',
             'tenders.quote_supply_scopes.create', 'tenders.quote_supply_scopes.edit',
@@ -269,6 +249,11 @@ class PermissionSeeder extends Seeder
                 'external_purchases.vendor_email_template.edit',
                 'material_orders.view',
             ]);
+
+        // Equipment is readable by all employee roles, including custom roles.
+        foreach (Role::where('guard_name', 'web')->get() as $role) {
+            $role->givePermissionTo('equipment.view');
+        }
 
         // ── Default Super Admin User ──────────────────────────────────────────────
 

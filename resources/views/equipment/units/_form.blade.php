@@ -127,6 +127,7 @@
             @error('report_template_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
         </div>
 
+        @can('equipment.reading_limits.manage')
         <div class="sm:col-span-2">
             <label class="form-label">{{ __('equipment.superheat_band_override') }}</label>
             <div class="flex items-center gap-3">
@@ -138,6 +139,8 @@
             @error('superheat_low')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             @error('superheat_high')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
         </div>
+
+        @endcan
 
         <div class="sm:col-span-2">
             <label class="form-label">{{ __('equipment.unit_notes') }}</label>

@@ -9,7 +9,7 @@
         <h1 class="page-title">{{ __('equipment.subtypes_list') }}</h1>
         <p class="page-subtitle">{{ __('equipment.subtypes_subtitle') }}</p>
     </div>
-    @can('equipment.categories.create')
+    @can('equipment.subtypes.create')
     <a href="{{ route('equipment-subtypes.create') }}" class="btn-primary">
         <i class="fa-solid fa-plus"></i>
         {{ __('equipment.add_subtype') }}
@@ -50,13 +50,13 @@
                         </td>
                         <td class="px-5 py-4">
                             <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                @can('equipment.categories.edit')
+                                @can('equipment.subtypes.edit')
                                 <a href="{{ route('equipment-subtypes.edit', $subtype) }}"
                                    class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title="{{ __('app.edit') }}">
                                     <i class="fa-solid fa-pen text-sm"></i>
                                 </a>
                                 @endcan
-                                @can('equipment.categories.delete')
+                                @can('equipment.subtypes.delete')
                                 <button type="button" title="{{ __('app.delete') }}"
                                         @click="$dispatch('delete-confirm', { action: '{{ route('equipment-subtypes.destroy', $subtype) }}', message: '{{ __('app.delete_confirm_msg') }}' })"
                                         class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">

@@ -121,7 +121,7 @@ class EquipmentUnitController extends ModuleController
     {
         $validated = $this->validated($request);
 
-        $equipmentUnit->update([...$validated, 'reading_limits' => $this->readingLimits($request)]);
+        $equipmentUnit->update([...$validated, 'reading_limits' => $this->readingLimits($request, $equipmentUnit->reading_limits)]);
 
         return redirect()->route('equipment-units.index')
             ->with('success', __('equipment.unit_updated'));
@@ -176,8 +176,14 @@ class EquipmentUnitController extends ModuleController
     }
 
     /** Packs the optional superheat-band override inputs into the reading_limits JSON column. */
-    private function readingLimits(Request $request): ?array
+    private function readingLimits(Request $request, ?array $current = null): ?array
     {
+        if (! $request->user()->can('equipment.reading_limits.manage')) {
+            abort_if($request->hasAny(['superheat_low', 'superheat_high']), 403);
+
+            return $current;
+        }
+
         if (! $request->filled('superheat_low') || ! $request->filled('superheat_high')) {
             return null;
         }

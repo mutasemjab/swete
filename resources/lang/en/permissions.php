@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'equipment.subtypes.create' => 'Create equipment subtypes',
+    'equipment.subtypes.edit' => 'Edit equipment subtypes',
+    'equipment.subtypes.delete' => 'Delete equipment subtypes',
     'maintenance.reports.review' => 'Review maintenance reports as foreman',
     'maintenance.reports.approve' => 'Approve maintenance reports as engineer',
     'equipment.view' => 'View equipment and technical references',

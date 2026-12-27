@@ -618,9 +618,9 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('equipment-categories', EquipmentCategoryController::class)->only(['destroy'])->middleware('permission:equipment.categories.delete');
 
     Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['index'])->middleware('permission:equipment.view');
-    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['create', 'store'])->middleware('permission:equipment.categories.create');
-    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['edit', 'update'])->middleware('permission:equipment.categories.edit');
-    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['destroy'])->middleware('permission:equipment.categories.delete');
+    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['create', 'store'])->middleware('permission:equipment.subtypes.create');
+    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['edit', 'update'])->middleware('permission:equipment.subtypes.edit');
+    Route::resource('equipment-subtypes', EquipmentSubtypeController::class)->only(['destroy'])->middleware('permission:equipment.subtypes.delete');
 
     Route::resource('equipment-manufacturers', EquipmentManufacturerController::class)->only(['index'])->middleware('permission:equipment.view');
     Route::resource('equipment-manufacturers', EquipmentManufacturerController::class)->only(['create', 'store'])->middleware('permission:equipment.manufacturers.create');
