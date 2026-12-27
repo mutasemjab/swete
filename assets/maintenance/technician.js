@@ -138,15 +138,19 @@ function nav() {
 }
 
 function render() {
+    // main.innerHTML is fully replaced on every click/change; every input loses focus and the
+    // browser can jump the page to the top as a side effect. Restore where the user was looking.
+    const scrollY = window.scrollY;
     nav(); connection();
     if (!data) { main.innerHTML = `<div class="card empty">${t('اتصل بالإنترنت أول مرة لتحميل العملاء والأجهزة والنماذج.', 'Connect once to download customers, equipment and forms.')}<p>${button('sync',t('إعادة المحاولة','Retry'),true)}</p></div>`; return; }
-    if (current) return renderVisit();
-    if (tab === 'visits') return renderHome();
-    if (tab === 'reports') return renderReports();
-    if (tab === 'equipment') return renderEquipment();
-    if (tab === 'documents') return renderDocuments();
-    if (tab === 'alarms') return renderAlarms();
-    renderSettings();
+    if (current) renderVisit();
+    else if (tab === 'visits') renderHome();
+    else if (tab === 'reports') renderReports();
+    else if (tab === 'equipment') renderEquipment();
+    else if (tab === 'documents') renderDocuments();
+    else if (tab === 'alarms') renderAlarms();
+    else renderSettings();
+    window.scrollTo(0, scrollY);
 }
 
 function renderHome() {

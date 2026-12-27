@@ -10,7 +10,9 @@ self.addEventListener('install', event => {
         if (!shell.ok || !shell.headers.get('X-Maintenance-User')) throw new Error('Offline shell was not available');
         await saveShell(shell);
     })());
-    // An existing form keeps its current worker until it is closed/reloaded.
+    // Take over as soon as installed instead of staying "waiting" until every open tab/PWA
+    // instance is fully closed — on mobile that tab can sit backgrounded for days, otherwise.
+    self.skipWaiting();
 });
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
