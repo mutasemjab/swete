@@ -10,8 +10,7 @@
                 'unit_price'  => (float) $i->unit_price,
                 'notes'       => $i->notes,
             ])->values())
-        {{-- A ticket's own requested items, priced at 0 — staff fill in the real unit price here;
-             the quote's total amount is shown as context only, not split per line. --}}
+       
         ?? ($ticket?->items->isNotEmpty() ? $ticket->items->map(fn ($i) => [
                 'material_id' => $i->material_id,
                 'quantity'    => (float) $i->quantity,
