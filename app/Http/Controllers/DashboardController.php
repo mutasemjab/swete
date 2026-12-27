@@ -43,7 +43,10 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
-        return view('dashboard.index', compact('modules', 'myAppointments', 'myAssignedItems', 'myManagedProjects'));
+        // Personalized by the user's own permissions — never let a mobile browser serve a stale
+        // cached copy after a permission grant or new module ships. See AuthController::showLogin().
+        return response()->view('dashboard.index', compact('modules', 'myAppointments', 'myAssignedItems', 'myManagedProjects'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     /**

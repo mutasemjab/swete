@@ -536,7 +536,6 @@ document.addEventListener('click',async event=>{
         if(action==='alarm-page'){alarmState[target.dataset.kind][target.dataset.which]=Number(id);renderAlarmResults(target.dataset.kind);}
         if(action==='export-backup'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(await all(db,'visits'))],{type:'application/json'}));link.download=`asee-reports-${today()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
         if(action==='logout'){if(current)await localSave();navigator.serviceWorker?.controller?.postMessage({type:'LOGOUT'});const form=document.createElement('form');form.method='POST';form.action=config.logout;const token=document.createElement('input');token.type='hidden';token.name='_token';token.value=config.csrf;form.append(token);document.body.append(form);form.submit();}
-        if(action==='step')window.scrollTo(0,0);
     } catch(error){notice(error.message,true);}
 });
 
