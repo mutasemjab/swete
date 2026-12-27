@@ -104,7 +104,8 @@ class TechnicianSubmission
                             'number' => 'MR-'.now()->format('Y').'-'.strtoupper(str_replace('-', '', substr($row['uuid'], 0, 13))),
                             'template_id' => $template?->id, 'template_name' => $template?->name ?? $row['title'],
                             'material_id' => $template?->material_id, 'created_by' => $user->id,
-                            'visit_id' => $visit->id, 'materials_approval_status' => 'none', 'content_status' => 'received',
+                            'visit_id' => $visit->id, 'materials_approval_status' => 'none',
+                            'requested_materials_approval_status' => 'none', 'content_status' => 'received',
                         ]);
                     }
                     $report->fill([
@@ -146,6 +147,7 @@ class TechnicianSubmission
                     $report->fields()->createMany($fields);
                     $this->syncMaterials($report, $row['materials'] ?? []);
                     \App\Support\TechnicianWarehouse::topUp($user, $row['materials'] ?? [], $report->number);
+                    $this->syncRequestedMaterials($report, $row['requested_materials'] ?? []);
                     $snapshot = [
                         'coverage_type' => $report->coverage_type,
                         'customer_name' => $customer->localized_name, 'unit_name' => $unit?->localized_name ?? ($row['unit_name'] ?? ''),

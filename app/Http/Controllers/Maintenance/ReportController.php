@@ -88,6 +88,7 @@ class ReportController extends ModuleController
                 'solution'      => $validated['solution'] ?? null,
                 'notes'         => $validated['notes'] ?? null,
                 'materials_approval_status' => 'none',
+                'requested_materials_approval_status' => 'none',
                 'created_by'    => $request->user()->id,
             ]);
 

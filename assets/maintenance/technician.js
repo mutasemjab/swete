@@ -187,7 +187,7 @@ function renderVisit() {
     ${current.state==='queued'?button('sync',t('إرسال الآن','Send now'),true):''}
     ${!locked()&&!current.existing_visit_id?button('delete-visit',t('حذف المسودة','Delete draft')):''}
     </div></div>`;
-    if (step===9 && !locked()) setupSignatures();
+    if (step===10 && !locked()) setupSignatures();
 }
 
 function allowanceHint() {
@@ -219,9 +219,12 @@ function renderReport(r) {
     if (step===6) content = `<p class="muted">${t('اختر المادة من مخزوننا وأدخل الكمية المستخدمة.','Pick the material from our stock and enter the quantity used.')}</p>`
         +`<datalist id="material-list">${materialListHtml()}</datalist>`
         +(r.materials||[]).map((m,i)=>materialRow(m,i)).join('')+`<p>${button('material',t('+ مادة','+ Material'))}</p>`;
-    if (step===7) content = textarea(t('ملاحظات عامة','General notes'),'notes',r.notes);
-    if (step===8) content = `<label>${t('التقاط أو إضافة صور','Take or add photos')}<input type="file" id="photos" accept="image/jpeg,image/png" multiple></label><div class="photo-grid">${r.photos.map((p,i)=>`<div><img src="${escape(p.image)}" alt="${escape(p.caption)}"><input data-caption="${i}" value="${escape(p.caption)}" placeholder="${t('وصف الصورة','Photo caption')}">${!locked()?button('remove-photo',t('إزالة','Remove'),false,`data-id="${i}"`):''}</div>`).join('')}</div>`;
-    if (step===9) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p>
+    if (step===7) content = `<p class="muted">${t('مواد غير متوفرة حالياً وتحتاج طلبها — تُرسل لتسعير العميل واعتماد المستودع قبل تسليمها لك.','Materials not on hand that need to be requested — sent for customer pricing and warehouse approval before they\'re handed to you.')}</p>`
+        +`<datalist id="material-list">${materialListHtml()}</datalist>`
+        +(r.requested_materials||[]).map((m,i)=>materialRow(m,i,'requested_materials')).join('')+`<p>${button('requested-material',t('+ مادة مطلوبة','+ Requested material'))}</p>`;
+    if (step===8) content = textarea(t('ملاحظات عامة','General notes'),'notes',r.notes);
+    if (step===9) content = `<label>${t('التقاط أو إضافة صور','Take or add photos')}<input type="file" id="photos" accept="image/jpeg,image/png" multiple></label><div class="photo-grid">${r.photos.map((p,i)=>`<div><img src="${escape(p.image)}" alt="${escape(p.caption)}"><input data-caption="${i}" value="${escape(p.caption)}" placeholder="${t('وصف الصورة','Photo caption')}">${!locked()?button('remove-photo',t('إزالة','Remove'),false,`data-id="${i}"`):''}</div>`).join('')}</div>`;
+    if (step===10) content = `<p>${t('التوقيع يشمل جميع تقارير الأجهزة في هذه الزيارة. بعد الإنهاء تُقفل النسخة الموقعة وتُرسل للمراجعة عند توفر الإنترنت.','Signatures cover all equipment reports in this visit. Finishing locks the signed copy and sends it for review when online.')}</p>
     ${!locked()?`<label><input type="checkbox" data-toggle="customer_not_present" ${current.customer_not_present?'checked':''} style="width:auto;display:inline-block;margin-inline-end:6px"> ${t('العميل غير موجود الآن — إرسال التقرير له للمراجعة والتوقيع لاحقاً عبر بوابته','Customer not available right now — send for their remote review & signature later')}</label>`:''}
     <div class="grid">${['technician','customer'].map(key=>{
         if (key==='customer' && current.customer_not_present) return `<div><label>${t('توقيع العميل','Customer signature')}</label><p class="muted">${t('سيُطلب من العميل التوقيع لاحقاً عبر بوابته الخاصة','The customer will be asked to sign later through their own portal')}</p></div>`;
@@ -229,7 +232,7 @@ function renderReport(r) {
     }).join('')}</div>`;
     const receipt = current.receipt?.reports?.find(x=>x.uuid===r.uuid);
     const coverage = receipt ? receipt.coverage_type : (r.coverage_type ?? data.units.find(u=>String(u.id)===String(r.equipment_unit_id))?.coverage_type);
-    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<9?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
+    return `<div class="steps">${steps}</div><section class="card"><div class="row"><h2>${escape(r.title)}</h2><span class="badge">${coverageLabel(coverage)}</span>${receipt?`<a class="button" href="${escape(receipt.pdf_url)}" target="_blank">PDF</a>${receipt.discussion_url?`<a class="button" href="${escape(receipt.discussion_url)}">${t('ملاحظات التقرير','Report comments')}</a>`:''}`:''}</div><fieldset ${locked()?'disabled':''}>${content}</fieldset></section><div class="actions">${step>1?button('step',t('السابق','Previous'),false,`data-id="${step-1}"`):''}${step<10?button('step',t('التالي','Next'),true,`data-id="${step+1}"`):''}</div>`;
 }
 
 function renderField(f, index) {
@@ -240,12 +243,13 @@ function renderField(f, index) {
     return `<div class="field-row"><label>${escape(t(f.question,f.question_en||f.question))}${unit?` (${escape(unit)})`:''}<small>${escape(t(f.question_en,f.question))}</small></label>${control}${!locked()&&f.type!=='images'&&f.section!=='config'?`<button type="button" class="icon-button" data-action="remove-field" data-id="${index}" title="${t('إزالة البند','Remove field')}">×</button>`:''}</div>`;
 }
 
-function materialRow(m, index) {
+function materialRow(m, index, field='materials') {
     const material = (data.materials||[]).find(x=>x.id===m.material_id);
+    const attr = field==='materials' ? 'material' : 'requested-material';
     return `<div class="grid" style="grid-template-columns:2fr 1fr 32px;align-items:end">
-    <div><label>${t('المادة','Material')}</label><input list="material-list" data-material-name="${index}" value="${escape(material?.name||'')}" placeholder="${t('ابحث عن مادة من مخزوننا','Search our materials')}" ${locked()?'disabled':''}></div>
-    <div><label>${t('الكمية','Quantity')}${material?.unit?` (${escape(material.unit)})`:''}${material&&material.stock!==null&&material.stock!==undefined?` — ${t('متوفر','available')}: ${material.stock}`:''}</label><input data-material-qty="${index}" type="number" inputmode="decimal" value="${escape(m.quantity??'')}" ${locked()?'disabled':''}></div>
-    ${!locked()?`<button type="button" class="icon-button" data-action="remove-material" data-id="${index}" title="${t('إزالة','Remove')}">×</button>`:'<span></span>'}
+    <div><label>${t('المادة','Material')}</label><input list="material-list" data-${attr}-name="${index}" value="${escape(material?.name||'')}" placeholder="${t('ابحث عن مادة من مخزوننا','Search our materials')}" ${locked()?'disabled':''}></div>
+    <div><label>${t('الكمية','Quantity')}${material?.unit?` (${escape(material.unit)})`:''}${material&&material.stock!==null&&material.stock!==undefined?` — ${t('متوفر','available')}: ${material.stock}`:''}</label><input data-${attr}-qty="${index}" type="number" inputmode="decimal" value="${escape(m.quantity??'')}" ${locked()?'disabled':''}></div>
+    ${!locked()?`<button type="button" class="icon-button" data-action="remove-${attr}" data-id="${index}" title="${t('إزالة','Remove')}">×</button>`:'<span></span>'}
     </div>`;
 }
 
@@ -281,7 +285,7 @@ async function addReport() {
     const unit = availableUnits()[0];
     const r = {uuid:uuid(),title:t('تقرير جهاز','Equipment report'),machine_type:'custom',maintenance_type:current.kind==='emergency'?'Emergency':'Preventive',
         date:today(),equipment_unit_id:unit?.id||null,coverage_type:unit?.coverage_type||null,unit_name:unit?.name||'',model:unit?.model||'',serial:unit?.serial||'',site:unit?.site||'',brand:unit?.manufacturer||'',
-        fields:[],photos:[],materials:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
+        fields:[],photos:[],materials:[],requested_materials:[],problem:'',solution:'',notes:'',temp_unit:'C',pressure_unit:'bar'};
     const setup=unit?(data.unit_setups||[]).find(s=>s.equipment_unit_id===unit.id):null;
     const inherited=resolveUnitTemplate(data.templates,unit);
     if(inherited)applyTemplate(r,inherited,setup?.config_answers||{});
@@ -464,8 +468,9 @@ function payloadFor(visit) {
             const fields=r.fields.filter(f=>!(['brand','capacity','installation_year','temp_unit','pressure_unit','pressure_reference','atmosphere_bar'].includes(f.field_key)&&r[f.field_key])).map(f=>({id:f.id||null,field_key:f.field_key||null,question:f.question,question_en:f.question_en||null,type:f.type,options:f.options||[],answer:f.answer===''?null:String(f.answer??''),section:f.section||null}));
             for(const [key,ar,en] of [['brand','الشركة المصنّعة','Manufacturer'],['capacity','السعة','Capacity'],['installation_year','سنة التركيب','Installation year'],['temp_unit','وحدة الحرارة','Temperature unit'],['pressure_unit','وحدة الضغط','Pressure unit'],['pressure_reference','مرجع الضغط','Pressure reference'],['atmosphere_bar','الضغط الجوي (bar مطلق)','Atmospheric pressure (bar absolute)']]) if(r[key]) fields.push({field_key:key,question:ar,question_en:en,type:'text',answer:String(r[key]),section:'machine'});
             const materials=(r.materials||[]).filter(m=>m.material_id&&m.quantity!=='').map(m=>({material_id:Number(m.material_id),quantity:String(m.quantity)}));
+            const requestedMaterials=(r.requested_materials||[]).filter(m=>m.material_id&&m.quantity!=='').map(m=>({material_id:Number(m.material_id),quantity:String(m.quantity)}));
             return {uuid:r.uuid,existing_report_id:r.existing_report_id||null,base_updated_at:r.base_updated_at||null,template_id:r.template_id||null,equipment_unit_id:r.equipment_unit_id||null,
-                title:r.title,date:r.date,coverage_type:r.coverage_type||null,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials};
+                title:r.title,date:r.date,coverage_type:r.coverage_type||null,maintenance_type:r.maintenance_type,problem:r.problem||'',solution:r.solution||'',notes:r.notes||'',unit_name:r.unit_name||'',model:r.model||'',serial:r.serial||'',site:r.site||'',fields,photos:r.photos,materials,requested_materials:requestedMaterials};
         })};
     return payload;
 }
@@ -474,10 +479,8 @@ async function finish() {
     if (locked()) return;
     if (!current.customer_id||!current.reports.length) throw new Error(t('اختر العميل وأضف تقرير جهاز.','Choose a customer and add an equipment report.'));
     if (current.reports.some(r=>r.content_status&&r.content_status!=='received')) throw new Error(t('أحد التقارير دخل المراجعة. حدّث الزيارة قبل الإرسال.','A report is already under review. Refresh the visit before submitting.'));
-    const needsCustomerSignature = !current.customer_not_present;
-    if (!current.technician_signature?.image||!current.technician_signature?.name?.trim()
-        ||(needsCustomerSignature&&(!current.customer_signature?.image||!current.customer_signature?.name?.trim()))) {
-        step=9;render();return notice(t('يلزم اسم وتوقيع الفني، وكذلك العميل ما لم يُحدَّد أنه غير موجود.','Technician name and signature are required, and so is the customer\'s unless marked not present.'),true);
+    if (!current.technician_signature?.image||!current.technician_signature?.name?.trim()) {
+        step=10;render();return notice(t('يلزم اسم وتوقيع الفني.','Technician name and signature are required.'),true);
     }
     await localSave();if(saveError)throw saveError;
     const payload=payloadFor(current);
@@ -518,9 +521,11 @@ document.addEventListener('click',async event=>{
         if(action==='attention'){report().fields.push({field_key:'attention_'+uuid(),question:'الجهاز / ملاحظة بحاجة انتباه',question_en:'Unit / attention note',type:'text',answer:'',section:'attention'});await localSave();render();}
         if(action==='material'){(report().materials=report().materials||[]).push({material_id:null,quantity:''});await localSave();render();}
         if(action==='remove-material'){report().materials.splice(Number(id),1);await localSave();render();}
+        if(action==='requested-material'){(report().requested_materials=report().requested_materials||[]).push({material_id:null,quantity:''});await localSave();render();}
+        if(action==='remove-requested-material'){report().requested_materials.splice(Number(id),1);await localSave();render();}
         if(action==='remove-photo'){report().photos.splice(Number(id),1);await localSave();render();}
         if(action==='clear-signature'){delete current[id+'_signature'];await localSave();render();}
-        if(action==='sign'){if(step!==9){step=9;render();}else await finish();}
+        if(action==='sign'){if(step!==10){step=10;render();}else await finish();}
         if(action==='print')printVisit();
         if(action==='delete-visit'&&!locked()&&!current.existing_visit_id&&confirm(t('حذف هذه المسودة من الجهاز؟','Delete this draft from the device?'))){await remove(db,'visits',current.uuid);current=null;visits=await all(db,'visits');render();}
         if(action==='equipment-docs'||action==='unit-documents'){documentUnit=action==='unit-documents'?Number(report().equipment_unit_id):Number(id);if(current)await localSave();current=null;tab='documents';render();}
@@ -548,6 +553,8 @@ main.addEventListener('input',event=>{
     if(el.dataset.caption!==undefined)report().photos[Number(el.dataset.caption)].caption=el.value;
     if(el.dataset.materialName!==undefined){const match=(data.materials||[]).find(m=>m.name===el.value);report().materials[Number(el.dataset.materialName)].material_id=match?match.id:null;}
     if(el.dataset.materialQty!==undefined)report().materials[Number(el.dataset.materialQty)].quantity=el.value;
+    if(el.dataset.requestedMaterialName!==undefined){const match=(data.materials||[]).find(m=>m.name===el.value);report().requested_materials[Number(el.dataset.requestedMaterialName)].material_id=match?match.id:null;}
+    if(el.dataset.requestedMaterialQty!==undefined)report().requested_materials[Number(el.dataset.requestedMaterialQty)].quantity=el.value;
     if(el.dataset.signatureName&&current[el.dataset.signatureName+'_signature'])current[el.dataset.signatureName+'_signature'].name=el.value;
     localSave();
 });

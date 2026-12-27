@@ -53,7 +53,7 @@ class TechnicianController extends Controller
     {
         $userId = $request->user()->id;
         $visits = MaintenanceVisit::where('created_by', $userId)->where('status', 'open')
-            ->with(['reports.fields', 'reports.equipmentUnit', 'reports.materials'])->get();
+            ->with(['reports.fields', 'reports.equipmentUnit', 'reports.materials', 'reports.requestedMaterials'])->get();
 
         // Only set for technicians with their own tracked van/stock warehouse — see
         // App\Support\TechnicianWarehouse. Shown as a non-blocking hint only, never used to hide
@@ -123,6 +123,7 @@ class TechnicianController extends Controller
                     'base_updated_at' => $r->updated_at->toISOString(), 'content_status' => $r->content_status,
                     'fields' => $r->fields->map(fn ($f) => $f->only(['id', 'field_key', 'section', 'question', 'question_en', 'type', 'options', 'answer'])),
                     'materials' => $r->materials->map(fn ($m) => ['material_id' => $m->material_id, 'quantity' => (string) $m->quantity]),
+                    'requested_materials' => $r->requestedMaterials->map(fn ($m) => ['material_id' => $m->material_id, 'quantity' => (string) $m->quantity]),
                 ]),
             ]),
         ])->header('Cache-Control', 'private, no-store');
@@ -159,6 +160,8 @@ class TechnicianController extends Controller
             'reports.*.photos.*.caption' => ['nullable', 'string', 'max:500'],
             'reports.*.materials' => ['nullable', 'array', 'max:40'], 'reports.*.materials.*.material_id' => ['required', 'integer', 'exists:materials,id'],
             'reports.*.materials.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'reports.*.requested_materials' => ['nullable', 'array', 'max:40'], 'reports.*.requested_materials.*.material_id' => ['required', 'integer', 'exists:materials,id'],
+            'reports.*.requested_materials.*.quantity' => ['required', 'numeric', 'gt:0'],
             // Customer signature is optional: if the customer isn't there to sign in person, the
             // visit goes to the customer portal instead (status submitted_to_customer) for them
             // to sign remotely — see TechnicianSubmission::submit().

@@ -106,6 +106,25 @@ class TechnicianWorkflowTest extends TestCase
         $this->get(route('maintenance-visits.mobile.signed-pdf', $report))->assertOk();
     }
 
+    public function test_requested_materials_are_saved_separately_from_materials_used_and_seed_approvals(): void
+    {
+        $unit = \App\Models\Unit::create(['name' => 'قطعة', 'symbol' => 'pcs']);
+        $category = \App\Models\MaterialCategory::create(['name' => 'Test']);
+        $material = \App\Models\Material::create(['code' => 'TECH-MAT', 'name' => 'فلتر', 'name_en' => 'Filter', 'unit_id' => $unit->id, 'category_id' => $category->id]);
+        \App\Models\MaintenanceReportRequestedMaterialApprover::create(['user_id' => $this->technician->id]);
+        Permission::firstOrCreate(['name' => 'warehouse.view', 'guard_name' => 'web']);
+
+        $data = $this->payload();
+        $data['reports'][0]['materials'] = [['material_id' => $material->id, 'quantity' => 2]];
+        $data['reports'][0]['requested_materials'] = [['material_id' => $material->id, 'quantity' => 5]];
+        $this->postJson(route('maintenance-visits.mobile.sync'), $data)->assertOk();
+
+        $report = MaintenanceReport::firstOrFail();
+        $this->assertSame(2.0, (float) $report->materials()->sole()->quantity);
+        $this->assertSame(5.0, (float) $report->requestedMaterials()->sole()->quantity);
+        $this->assertSame('pending', $report->fresh()->requested_materials_approval_status);
+    }
+
     public function test_changed_retry_and_wrong_account_never_replace_a_signed_submission(): void
     {
         $data = $this->payload();

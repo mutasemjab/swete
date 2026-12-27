@@ -1123,18 +1123,23 @@ export const FORM_STEPS = [
     },
     {
         step: 7,
+        title: 'Materials Requested',
+        titleAr: 'المواد المطلوبة'
+    },
+    {
+        step: 8,
         title: 'Notes',
         titleAr: 'الملاحظات'
     },
     {
-        step: 8,
+        step: 9,
         title: 'Photos',
         titleAr: 'صور الموقع'
     },
     {
-        step: 9,
+        step: 10,
         title: 'Signatures',
         titleAr: 'التوقيعات'
     }
 ];
-export const TOTAL_STEPS = 9;
+export const TOTAL_STEPS = 10;
