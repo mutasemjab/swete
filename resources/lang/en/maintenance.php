@@ -390,6 +390,8 @@ return [
     'no_requests'                 => 'No maintenance requests',
     'request_description'        => 'Request Description',
     'request_preferred_date'      => 'Preferred Visit Date',
+    'request_photo'               => 'Photo (optional)',
+    'request_view_photo'          => 'View Photo',
     'request_status_pending'      => 'Awaiting Approval',
     'request_status_approved'     => 'Approved',
     'request_status_rejected'     => 'Rejected',

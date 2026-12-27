@@ -16,7 +16,9 @@ class CustomerAuthController extends Controller
 {
     public function showLogin()
     {
-        return view('customer-portal.auth.login');
+        // See AuthController::showLogin() — no-store stops mobile browsers from restoring this
+        // page from back-forward cache with a stale CSRF token, which causes 419 Page Expired.
+        return response()->view('customer-portal.auth.login')->header('Cache-Control', 'no-store, must-revalidate');
     }
 
     public function login(Request $request)

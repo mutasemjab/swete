@@ -27,6 +27,13 @@
 @endif
 
 <div class="card px-6 py-5 mb-5">
+    @if($ticket->project)
+        <p class="text-xs text-slate-400 mb-3">
+            <i class="fa-solid fa-diagram-project"></i>
+            {{ __('material_orders.ticket_project') }}: <span class="font-bold text-slate-600">{{ $ticket->project->number }} — {{ $ticket->project->localized_title }}</span>
+        </p>
+    @endif
+
     @if($ticket->description)
         <p class="text-slate-700 mb-4">{{ $ticket->description }}</p>
     @endif

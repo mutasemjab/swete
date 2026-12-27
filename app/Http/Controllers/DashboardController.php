@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Appointment;
 use App\Models\Project;
 use App\Models\ProjectItemAssignment;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
@@ -17,7 +18,7 @@ class DashboardController extends Controller
         }
 
         $modules = collect(config('modules'))
-            ->filter(fn ($mod) => ! isset($mod['permission']) || auth()->user()->can($mod['permission']))
+            ->filter(fn ($mod) => $this->canSeeModule($mod))
             ->all();
 
         // The signed-in employee's open appointments: overdue, today, and the coming week.
@@ -43,5 +44,32 @@ class DashboardController extends Controller
             ->get();
 
         return view('dashboard.index', compact('modules', 'myAppointments', 'myAssignedItems', 'myManagedProjects'));
+    }
+
+    /**
+     * A module's tile shows if the user holds its base permission, OR any permission on one of
+     * its own nested nav items that shares the module's permission namespace (e.g. "settings.*")
+     * — otherwise granting someone a single narrow module permission (without also granting the
+     * base one) would leave the module undiscoverable. Namespace-matching excludes nav items that
+     * reuse a generic, cross-module permission (e.g. "clients.extra_fields.view", which also gates
+     * an item nested inside the unrelated Tenders module) from counting as access to that module.
+     */
+    private function canSeeModule(array $mod): bool
+    {
+        if (! isset($mod['permission'])) {
+            return true;
+        }
+
+        if (auth()->user()->can($mod['permission'])) {
+            return true;
+        }
+
+        $namespace = Str::before($mod['permission'], '.');
+
+        return collect($mod['sections'] ?? [])
+            ->flatMap(fn ($section) => $section['items'] ?? [])
+            ->pluck('permission')
+            ->filter(fn ($permission) => $permission && Str::before($permission, '.') === $namespace)
+            ->contains(fn ($permission) => auth()->user()->can($permission));
     }
 }

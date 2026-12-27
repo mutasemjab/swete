@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MaterialOrderTicket;
+use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
@@ -86,6 +87,20 @@ class MaterialOrderTicketTest extends TestCase
         $this->actingAs($sharedWith)->get(route('material-order-tickets.show', $ticket))->assertOk();
         $this->actingAs($this->warehouseViewer)->get(route('material-order-tickets.show', $ticket))->assertOk();
         $this->actingAs($this->requester)->get(route('material-order-tickets.show', $ticket))->assertOk();
+    }
+
+    public function test_a_ticket_can_optionally_be_linked_to_a_project(): void
+    {
+        $project = Project::create([
+            'number' => 'P-1', 'title' => 'مشروع تجريبي',
+            'created_by' => $this->requester->id, 'status' => 'active', 'is_current' => true,
+        ]);
+
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), [
+            'description' => 'بحاجة مواد للمشروع', 'project_id' => $project->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($project->id, MaterialOrderTicket::sole()->project_id);
     }
 
     public function test_only_warehouse_view_holders_can_add_a_quote(): void

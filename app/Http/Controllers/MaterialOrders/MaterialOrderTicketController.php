@@ -6,6 +6,7 @@ use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\MaterialOrderTicket;
 use App\Models\MaterialOrderTicketQuote;
+use App\Models\Project;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\FileStorage;
@@ -18,7 +19,7 @@ class MaterialOrderTicketController extends ModuleController
 
     public function index(Request $request)
     {
-        $query = MaterialOrderTicket::with(['requester'])->visibleTo($request->user());
+        $query = MaterialOrderTicket::with(['requester', 'project'])->visibleTo($request->user());
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -34,6 +35,7 @@ class MaterialOrderTicketController extends ModuleController
         return $this->moduleView('material-orders.tickets.create', [
             'materials' => Material::confirmed()->where('status', true)->orderBy('name')->get(),
             'users'     => User::where('status', true)->orderBy('name')->get(),
+            'projects'  => Project::where('status', 'active')->orderByDesc('created_at')->get(),
         ]);
     }
 
@@ -41,6 +43,7 @@ class MaterialOrderTicketController extends ModuleController
     {
         $validated = $request->validate([
             'description'              => ['nullable', 'string'],
+            'project_id'               => ['nullable', 'exists:projects,id'],
             'photo'                    => ['nullable', 'image', 'max:5120'],
             'items'                    => ['nullable', 'array'],
             'items.*.material_id'      => ['required', 'exists:materials,id'],
@@ -59,6 +62,7 @@ class MaterialOrderTicketController extends ModuleController
                 'number'       => MaterialOrderTicket::nextNumber(),
                 'requested_by' => $request->user()->id,
                 'description'  => $validated['description'] ?? null,
+                'project_id'   => $validated['project_id'] ?? null,
                 'photo_path'   => $request->hasFile('photo') ? FileStorage::store($request->file('photo'), 'material-order-tickets') : null,
                 'status'       => 'open',
             ]);
@@ -85,7 +89,7 @@ class MaterialOrderTicketController extends ModuleController
             403
         );
 
-        $materialOrderTicket->load(['requester', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
+        $materialOrderTicket->load(['requester', 'project', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
 
         return $this->moduleView('material-orders.tickets.show', [
             'ticket'    => $materialOrderTicket,

@@ -389,6 +389,8 @@ return [
     'no_requests'                 => 'لا توجد طلبات صيانة',
     'request_description'        => 'وصف الطلب',
     'request_preferred_date'      => 'التاريخ المفضل للزيارة',
+    'request_photo'               => 'صورة (اختياري)',
+    'request_view_photo'          => 'عرض الصورة',
     'request_status_pending'      => 'بانتظار الموافقة',
     'request_status_approved'     => 'تمت الموافقة',
     'request_status_rejected'     => 'مرفوض',

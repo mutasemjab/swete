@@ -15,7 +15,7 @@
 
 @section('content')
 <div class="cp-card">
-    <form method="POST" action="{{ route('customer-portal.maintenance-requests.store') }}" class="space-y-4">
+    <form method="POST" action="{{ route('customer-portal.maintenance-requests.store') }}" enctype="multipart/form-data" class="space-y-4">
         @csrf
         <div>
             <label class="cp-label">{{ __('maintenance.request_description') }} <span class="text-rose-500">*</span></label>
@@ -25,6 +25,11 @@
         <div>
             <label class="cp-label">{{ __('maintenance.request_preferred_date') }}</label>
             <input type="date" name="preferred_date" value="{{ old('preferred_date') }}" dir="ltr" class="cp-input">
+        </div>
+        <div>
+            <label class="cp-label">{{ __('maintenance.request_photo') }}</label>
+            <input type="file" name="photo" accept="image/*" class="cp-input @error('photo') border-rose-400 @enderror">
+            @error('photo')<p class="text-rose-600 text-sm font-bold mt-1">{{ $message }}</p>@enderror
         </div>
         <button type="submit" class="cp-btn-primary w-full justify-center">
             <i class="fa-solid fa-paper-plane"></i>

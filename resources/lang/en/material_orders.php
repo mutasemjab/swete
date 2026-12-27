@@ -22,6 +22,8 @@ return [
     'add_ticket_subtitle' => 'Describe what you need, attach a photo, or add specific items — any one of these is enough.',
     'ticket_description'  => 'Description',
     'ticket_description_hint' => 'E.g. "Need a replacement fan motor for the rooftop unit at Customer X" — can be left blank if a photo or items below say it instead.',
+    'ticket_project' => 'Project',
+    'ticket_project_hint' => 'Optional — link this request to a project so its materials are attributed to it.',
     'ticket_photo'        => 'Photo (optional)',
     'ticket_items'        => 'Specific Items (optional)',
     'ticket_add_item'     => 'Add Item',

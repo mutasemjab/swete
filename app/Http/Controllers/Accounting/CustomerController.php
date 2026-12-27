@@ -39,7 +39,7 @@ class CustomerController extends ModuleController
     {
         $groups       = CustomerGroup::orderBy('name')->get();
         $extraFields  = ClientExtraField::forCustomers()->active()->orderBy('sort_order')->get();
-        $seedContacts = [['name' => '', 'phone' => '', 'job_title' => '']];
+        $seedContacts = [['name' => '', 'phone' => '', 'email' => '', 'job_title' => '']];
 
         return $this->moduleView('accounting.customers.create', compact('groups', 'extraFields', 'seedContacts'));
     }
@@ -83,8 +83,9 @@ class CustomerController extends ModuleController
         $seedContacts = $customer->contacts->map(fn ($c) => [
             'name'      => $c->name,
             'phone'     => $c->phone ?? '',
+            'email'     => $c->email ?? '',
             'job_title' => $c->job_title ?? '',
-        ])->all() ?: [['name' => '', 'phone' => '', 'job_title' => '']];
+        ])->all() ?: [['name' => '', 'phone' => '', 'email' => '', 'job_title' => '']];
         $extraFieldValues = ClientExtraFieldValue::where('entity_type', 'customer')
             ->where('entity_id', $customer->id)
             ->get()
@@ -189,6 +190,7 @@ class CustomerController extends ModuleController
             $customer->contacts()->create([
                 'name'       => $name,
                 'phone'      => $row['phone'] ?: null,
+                'email'      => $row['email'] ?: null,
                 'job_title'  => $row['job_title'] ?: null,
                 'sort_order' => $i++,
             ]);
@@ -222,6 +224,7 @@ class CustomerController extends ModuleController
             'contacts'                 => ['nullable', 'array'],
             'contacts.*.name'          => ['nullable', 'string', 'max:150'],
             'contacts.*.phone'         => ['nullable', 'string', 'max:30'],
+            'contacts.*.email'         => ['nullable', 'email', 'max:150'],
             'contacts.*.job_title'     => ['nullable', 'string', 'max:100'],
             'extra_fields'             => ['nullable', 'array'],
             'extra_fields.*'           => ['nullable', 'string'],

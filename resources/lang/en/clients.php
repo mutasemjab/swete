@@ -34,6 +34,7 @@ return [
     'add_contact'       => 'Add Contact',
     'contact_name'      => 'Name',
     'contact_phone'     => 'Phone',
+    'contact_email'     => 'Email',
     'contact_job_title' => 'Job Title',
     'no_contacts'       => 'No contacts added yet',
 

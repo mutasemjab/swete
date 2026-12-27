@@ -34,6 +34,7 @@ return [
     'add_contact'       => 'إضافة جهة اتصال',
     'contact_name'      => 'الاسم',
     'contact_phone'     => 'رقم الهاتف',
+    'contact_email'     => 'البريد الإلكتروني',
     'contact_job_title' => 'المسمى الوظيفي',
     'no_contacts'       => 'لا توجد جهات اتصال مضافة',
 

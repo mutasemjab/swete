@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SupplierContact extends Model
 {
-    protected $fillable = ['supplier_id', 'name', 'phone', 'job_title', 'sort_order'];
+    protected $fillable = ['supplier_id', 'name', 'phone', 'email', 'job_title', 'sort_order'];
 
     public function supplier(): BelongsTo
     {

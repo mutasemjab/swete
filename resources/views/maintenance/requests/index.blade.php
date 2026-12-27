@@ -38,6 +38,7 @@
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.report_customer') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_description') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_preferred_date') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_photo') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.status') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('approvals.requested_at') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.request_scheduled_date') }}</th>
@@ -49,6 +50,15 @@
                         <td class="px-5 py-4 font-bold text-slate-800">{{ $maintenanceRequest->customer?->localized_name }}</td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ \Illuminate\Support\Str::limit($maintenanceRequest->description, 80) }}</td>
                         <td class="px-5 py-4 text-sm text-slate-500" dir="ltr">{{ $maintenanceRequest->preferred_date?->format('Y-m-d') ?? '—' }}</td>
+                        <td class="px-5 py-4">
+                            @if($maintenanceRequest->photo_url)
+                                <a href="{{ $maintenanceRequest->photo_url }}" target="_blank" class="text-teal-600 font-bold text-sm hover:underline">
+                                    <i class="fa-solid fa-image"></i> {{ __('maintenance.request_view_photo') }}
+                                </a>
+                            @else
+                                <span class="text-slate-400 text-sm">—</span>
+                            @endif
+                        </td>
                         <td class="px-5 py-4">
                             @if($maintenanceRequest->status === 'pending')
                                 <span class="badge bg-amber-100 text-amber-700">{{ __('maintenance.request_status_pending') }}</span>

@@ -32,6 +32,7 @@
                 <tr>
                     <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('material_orders.ticket_number') }}</th>
                     <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('material_orders.ticket_requester') }}</th>
+                    <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('material_orders.ticket_project') }}</th>
                     <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('material_orders.ticket_date') }}</th>
                     <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.status') }}</th>
                 </tr>
@@ -41,6 +42,7 @@
                 <tr class="hover:bg-slate-50/50 transition-colors cursor-pointer" onclick="window.location='{{ route('material-order-tickets.show', $ticket) }}'">
                     <td class="px-5 py-4 font-bold text-slate-800">{{ $ticket->number }}</td>
                     <td class="px-5 py-4 text-sm text-slate-600">{{ $ticket->requester?->name }}</td>
+                    <td class="px-5 py-4 text-sm text-slate-500">{{ $ticket->project?->number ?? '—' }}</td>
                     <td class="px-5 py-4 text-sm text-slate-500">{{ $ticket->created_at->format('Y-m-d') }}</td>
                     <td class="px-5 py-4">
                         <span class="badge
@@ -52,7 +54,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="4" class="px-5 py-8 text-center text-slate-400">{{ __('material_orders.no_tickets') }}</td></tr>
+                <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">{{ __('material_orders.no_tickets') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

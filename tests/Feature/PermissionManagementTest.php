@@ -82,7 +82,10 @@ class PermissionManagementTest extends TestCase
         // Warm the permission cache before editing the role.
         $this->assertTrue($staff->can('maintenance.view'));
         $this->assertFalse($colleague->can('crm.view'));
-        $changed = array_values(array_diff($original, ['maintenance.view']));
+        // Strip every maintenance.* permission, not just the base one — otherwise the role would
+        // still hold other maintenance-namespace permissions (e.g. maintenance.reports.create),
+        // which correctly keeps the Maintenance module tile visible (see DashboardController::canSeeModule()).
+        $changed = array_values(array_filter($original, fn ($p) => ! str_starts_with($p, 'maintenance.')));
         $changed[] = 'crm.view';
         $changed[] = 'crm.appointments.create';
 

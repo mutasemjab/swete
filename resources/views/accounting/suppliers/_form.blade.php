@@ -125,7 +125,7 @@
             <i class="fa-solid fa-user-group text-teal-500 text-sm"></i>
             {{ __('clients.contacts_section') }}
         </h3>
-        <button type="button" @click="contacts.push({ name: '', phone: '', job_title: '' })"
+        <button type="button" @click="contacts.push({ name: '', phone: '', email: '', job_title: '' })"
                 class="btn-secondary btn-sm">
             <i class="fa-solid fa-plus"></i>
             {{ __('clients.add_contact') }}
@@ -133,7 +133,7 @@
     </div>
     <div class="px-6 py-5 space-y-4">
         <template x-for="(contact, index) in contacts" :key="index">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl">
                 <div>
                     <label class="form-label">{{ __('clients.contact_name') }}</label>
                     <input type="text" :name="`contacts[${index}][name]`" x-model="contact.name"
@@ -142,6 +142,11 @@
                 <div>
                     <label class="form-label">{{ __('clients.contact_phone') }}</label>
                     <input type="text" :name="`contacts[${index}][phone]`" x-model="contact.phone"
+                           class="form-input" dir="ltr">
+                </div>
+                <div>
+                    <label class="form-label">{{ __('clients.contact_email') }}</label>
+                    <input type="email" :name="`contacts[${index}][email]`" x-model="contact.email"
                            class="form-input" dir="ltr">
                 </div>
                 <div>

@@ -48,12 +48,15 @@ class CustomerPortalController extends Controller
         $validated = $request->validate([
             'description'    => ['required', 'string'],
             'preferred_date' => ['nullable', 'date'],
+            'photo'          => ['nullable', 'image', 'max:4096'],
         ]);
 
         MaintenanceRequest::create([
-            ...$validated,
-            'customer_id' => auth('customer')->id(),
-            'status'      => 'pending',
+            'description'    => $validated['description'],
+            'preferred_date' => $validated['preferred_date'] ?? null,
+            'photo_path'     => $request->hasFile('photo') ? FileStorage::store($request->file('photo'), 'maintenance-requests') : null,
+            'customer_id'    => auth('customer')->id(),
+            'status'         => 'pending',
         ]);
 
         return redirect()->route('customer-portal.dashboard')

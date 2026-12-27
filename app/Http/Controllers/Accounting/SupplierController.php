@@ -43,7 +43,7 @@ class SupplierController extends ModuleController
         $countries    = Country::where('status', true)->orderBy('name')->get();
         $governorates = Governorate::selectable();
         $extraFields  = ClientExtraField::forSuppliers()->active()->orderBy('sort_order')->get();
-        $seedContacts = [['name' => '', 'phone' => '', 'job_title' => '']];
+        $seedContacts = [['name' => '', 'phone' => '', 'email' => '', 'job_title' => '']];
 
         return $this->moduleView('accounting.suppliers.create', compact('groups', 'countries', 'governorates', 'extraFields', 'seedContacts'));
     }
@@ -82,8 +82,9 @@ class SupplierController extends ModuleController
         $seedContacts = $supplier->contacts->map(fn ($c) => [
             'name'      => $c->name,
             'phone'     => $c->phone ?? '',
+            'email'     => $c->email ?? '',
             'job_title' => $c->job_title ?? '',
-        ])->all() ?: [['name' => '', 'phone' => '', 'job_title' => '']];
+        ])->all() ?: [['name' => '', 'phone' => '', 'email' => '', 'job_title' => '']];
         $extraFieldValues = ClientExtraFieldValue::where('entity_type', 'supplier')
             ->where('entity_id', $supplier->id)
             ->get()
@@ -191,6 +192,7 @@ class SupplierController extends ModuleController
             $supplier->contacts()->create([
                 'name'       => $name,
                 'phone'      => $row['phone'] ?: null,
+                'email'      => $row['email'] ?: null,
                 'job_title'  => $row['job_title'] ?: null,
                 'sort_order' => $i++,
             ]);
@@ -219,6 +221,7 @@ class SupplierController extends ModuleController
             'contacts'                => ['nullable', 'array'],
             'contacts.*.name'         => ['nullable', 'string', 'max:150'],
             'contacts.*.phone'        => ['nullable', 'string', 'max:30'],
+            'contacts.*.email'        => ['nullable', 'email', 'max:150'],
             'contacts.*.job_title'    => ['nullable', 'string', 'max:100'],
             'extra_fields'            => ['nullable', 'array'],
             'extra_fields.*'          => ['nullable', 'string'],

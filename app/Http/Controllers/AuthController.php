@@ -9,7 +9,10 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        return view('auth.login');
+        // Mobile browsers aggressively restore this page from back-forward cache after the user
+        // backgrounds the app and returns, resubmitting a stale CSRF token and the session's
+        // already expired/rotated by then — 419 Page Expired. no-store disables that bfcache entry.
+        return response()->view('auth.login')->header('Cache-Control', 'no-store, must-revalidate');
     }
 
     public function login(Request $request)

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class MaintenanceRequest extends Model
         'customer_id',
         'description',
         'preferred_date',
+        'photo_path',
         'status',
         'decided_by',
         'decided_at',
@@ -44,6 +46,11 @@ class MaintenanceRequest extends Model
     public function linkedVisit(): BelongsTo
     {
         return $this->belongsTo(MaintenanceVisit::class, 'linked_visit_id');
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path ? FileStorage::url($this->photo_path) : null;
     }
 
     public function scopePending(Builder $query): Builder

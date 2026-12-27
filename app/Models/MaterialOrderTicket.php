@@ -24,6 +24,7 @@ class MaterialOrderTicket extends Model
         'number',
         'requested_by',
         'description',
+        'project_id',
         'photo_path',
         'status',
         'purchase_order_id',
@@ -32,6 +33,11 @@ class MaterialOrderTicket extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function items(): HasMany

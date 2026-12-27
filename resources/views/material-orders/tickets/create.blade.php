@@ -40,6 +40,18 @@
             </div>
 
             <div>
+                <label class="form-label">{{ __('material_orders.ticket_project') }}</label>
+                <select name="project_id" class="js-select2 form-select @error('project_id') is-invalid @enderror">
+                    <option value="">{{ __('app.select') }}</option>
+                    @foreach($projects as $project)
+                        <option value="{{ $project->id }}" @selected(old('project_id') == $project->id)>{{ $project->number }} — {{ $project->localized_title }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-slate-400 mt-1">{{ __('material_orders.ticket_project_hint') }}</p>
+                @error('project_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="form-label">{{ __('material_orders.ticket_photo') }}</label>
                 <input type="file" name="photo" accept="image/*" class="form-input @error('photo') is-invalid @enderror">
                 @error('photo')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
