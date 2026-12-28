@@ -4,12 +4,12 @@
 @section('breadcrumb', __('accounting.customers'))
 
 @section('content')
-<div class="page-header" x-data="{ showImport: false }">
+<div class="page-header flex-wrap gap-3" x-data="{ showImport: false }">
     <div>
         <h1 class="page-title">{{ __('accounting.customers_list') }}</h1>
         <p class="page-subtitle">{{ __('accounting.customers_subtitle') }}</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
         <a href="{{ route('accounting.customers.export') }}" class="btn-secondary">
             <i class="fa-solid fa-file-export"></i>
             {{ __('accounting.export_excel') }}
@@ -63,29 +63,12 @@
     </div>
 </div>
 
-<form method="GET" action="{{ route('accounting.customers.index') }}" class="card px-5 py-4 mb-4 flex flex-wrap gap-3">
-    <div class="flex-1 min-w-48">
-        <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-            <input type="text" name="search" value="{{ request('search') }}"
-                   placeholder="{{ __('app.search') }}..."
-                   class="form-input ps-10">
-        </div>
-    </div>
-    <button type="submit" class="btn-primary">
-        <i class="fa-solid fa-filter"></i>
-        {{ __('app.search') }}
-    </button>
-    @if(request()->hasAny(['search']))
-        <a href="{{ route('accounting.customers.index') }}" class="btn-secondary">
-            <i class="fa-solid fa-xmark"></i>
-            {{ __('app.clear_filters') }}
-        </a>
-    @endif
-</form>
+@include('accounting.parties._filters', ['indexUrl' => route('accounting.customers.index')])
 
 <div class="card overflow-hidden">
-    @if($customers->isEmpty())
+    @if($customers->isEmpty() && request()->anyFilled(['search', 'group_id']))
+        <p class="py-16 text-center text-slate-500">{{ __('app.no_results') }}</p>
+    @elseif($customers->isEmpty())
         <div class="flex flex-col items-center justify-center py-20 text-center">
             <div class="w-20 h-20 bg-slate-100 rounded-3xl flex items-center justify-center mb-5">
                 <i class="fa-solid fa-address-book text-slate-400 text-3xl"></i>
@@ -101,48 +84,42 @@
             <table class="w-full">
                 <thead class="bg-slate-50 border-b border-slate-100">
                     <tr>
-                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.party_code') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden sm:table-cell">{{ __('accounting.party_code') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.party_name') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden md:table-cell">{{ __('accounting.party_group') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden lg:table-cell">{{ __('accounting.party_phone') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden lg:table-cell">{{ __('accounting.party_created_by') }}</th>
-                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.status') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden sm:table-cell">{{ __('app.status') }}</th>
                         <th class="px-5 py-3.5 text-end text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach($customers as $customer)
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="px-5 py-4">
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="hidden sm:table-cell px-5 py-4">
                             <span class="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg text-sm">{{ $customer->code }}</span>
                         </td>
-                        <td class="px-5 py-4"><p class="font-bold text-slate-800">{{ $customer->localized_name }}</p></td>
-                        <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">{{ $customer->group?->localized_name ?? '—' }}</td>
-                        <td class="px-5 py-4 hidden lg:table-cell text-sm text-slate-600" dir="ltr">{{ $customer->phone ?? '—' }}</td>
-                        <td class="px-5 py-4 hidden lg:table-cell text-sm text-slate-600">{{ $customer->creator?->name ?? '—' }}</td>
-                        <td class="px-5 py-4">
-                            @if($customer->status)
-                                <span class="badge bg-emerald-100 text-emerald-700">
-                                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{{ __('app.active') }}
-                                </span>
+                        <td class="px-3 sm:px-5 py-4">
+                            <p class="font-bold text-slate-800 break-words">{{ $customer->localized_name }}</p>
+                            <div class="sm:hidden mt-1 text-xs text-slate-500">
+                                <bdi>{{ $customer->code }}</bdi>
+                                @include('accounting.parties._status', ['active' => $customer->status])
+                            </div>
+                        </td>
+                        <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">
+                            @if($customer->group)
+                                <a class="text-indigo-600 hover:underline" href="{{ route('accounting.customer-groups.show', $customer->group) }}">{{ $customer->group->localized_name }}</a>
                             @else
-                                <span class="badge bg-slate-100 text-slate-500">
-                                    <span class="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>{{ __('app.inactive') }}
-                                </span>
+                                —
                             @endif
                         </td>
-                        <td class="px-5 py-4">
-                            <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <a href="{{ route('accounting.customers.edit', $customer) }}"
-                                   class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title="{{ __('app.edit') }}">
-                                    <i class="fa-solid fa-pen text-sm"></i>
-                                </a>
-                                <button type="button" title="{{ __('app.delete') }}"
-                                        @click="$dispatch('delete-confirm', { action: '{{ route('accounting.customers.destroy', $customer) }}', message: '{{ __('app.delete_confirm_msg') }}' })"
-                                        class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">
-                                    <i class="fa-solid fa-trash text-sm"></i>
-                                </button>
-                            </div>
+                        <td class="px-5 py-4 hidden lg:table-cell text-sm text-slate-600" dir="ltr">{{ $customer->phone ?? '—' }}</td>
+                        <td class="px-5 py-4 hidden lg:table-cell text-sm text-slate-600">{{ $customer->creator?->name ?? '—' }}</td>
+                        <td class="hidden sm:table-cell px-5 py-4">
+                            @include('accounting.parties._status', ['active' => $customer->status])
+                        </td>
+                        <td class="px-3 sm:px-5 py-4">
+                            @include('accounting.parties._actions', ['resource' => 'customers', 'record' => $customer])
                         </td>
                     </tr>
                     @endforeach

@@ -327,6 +327,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
         // is its own domain, not a shared "party" concept.
         Route::resource('customers', CustomerController::class)->only(['index'])->middleware('permission:clients.view|accounting.view');
         Route::resource('customers', CustomerController::class)->only(['create', 'store'])->middleware('permission:clients.customers.create|accounting.customers.create');
+        Route::resource('customers', CustomerController::class)->only(['show'])->middleware('permission:clients.view|accounting.view');
         Route::resource('customers', CustomerController::class)->only(['edit', 'update'])->middleware('permission:clients.customers.edit|accounting.customers.edit');
         Route::resource('customers', CustomerController::class)->only(['destroy'])->middleware('permission:clients.customers.delete|accounting.customers.delete');
 
@@ -338,6 +339,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
 
         Route::resource('customer-groups', CustomerGroupController::class)->only(['index'])->middleware('permission:clients.view|accounting.view');
         Route::resource('customer-groups', CustomerGroupController::class)->only(['create', 'store'])->middleware('permission:clients.customer_groups.create|accounting.customer_groups.create');
+        Route::resource('customer-groups', CustomerGroupController::class)->only(['show'])->middleware('permission:clients.view|accounting.view');
         Route::resource('customer-groups', CustomerGroupController::class)->only(['edit', 'update'])->middleware('permission:clients.customer_groups.edit|accounting.customer_groups.edit');
         Route::resource('customer-groups', CustomerGroupController::class)->only(['destroy'])->middleware('permission:clients.customer_groups.delete|accounting.customer_groups.delete');
 
@@ -345,6 +347,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
             ->name('suppliers.shipping-instruction-image')->middleware('permission:clients.suppliers.edit|accounting.suppliers.edit');
         Route::resource('suppliers', SupplierController::class)->only(['index'])->middleware('permission:clients.view|accounting.view');
         Route::resource('suppliers', SupplierController::class)->only(['create', 'store'])->middleware('permission:clients.suppliers.create|accounting.suppliers.create');
+        Route::resource('suppliers', SupplierController::class)->only(['show'])->middleware('permission:clients.view|accounting.view');
         Route::resource('suppliers', SupplierController::class)->only(['edit', 'update'])->middleware('permission:clients.suppliers.edit|accounting.suppliers.edit');
         Route::resource('suppliers', SupplierController::class)->only(['destroy'])->middleware('permission:clients.suppliers.delete|accounting.suppliers.delete');
 
@@ -356,6 +359,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
 
         Route::resource('supplier-groups', SupplierGroupController::class)->only(['index'])->middleware('permission:clients.view|accounting.view');
         Route::resource('supplier-groups', SupplierGroupController::class)->only(['create', 'store'])->middleware('permission:clients.supplier_groups.create|accounting.supplier_groups.create');
+        Route::resource('supplier-groups', SupplierGroupController::class)->only(['show'])->middleware('permission:clients.view|accounting.view');
         Route::resource('supplier-groups', SupplierGroupController::class)->only(['edit', 'update'])->middleware('permission:clients.supplier_groups.edit|accounting.supplier_groups.edit');
         Route::resource('supplier-groups', SupplierGroupController::class)->only(['destroy'])->middleware('permission:clients.supplier_groups.delete|accounting.supplier_groups.delete');
 

@@ -17,22 +17,23 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class CustomerController extends ModuleController
 {
+    use FiltersClientLists;
+
     protected string $module = 'customers';
 
     public function index(Request $request)
     {
-        $query = Customer::with(['group', 'creator']);
+        $customers = $this->clientList($request, Customer::with(['group', 'creator']), 'customer_group_id');
+        $groups = CustomerGroup::with('parent:id,name,name_en')->orderBy('name')->get(['id', 'name', 'name_en', 'parent_id']);
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('name_en', 'like', "%{$search}%")
-                ->orWhere('code', 'like', "%{$search}%"));
-        }
+        return $this->moduleView('accounting.customers.index', compact('customers', 'groups'));
+    }
 
-        $customers = $query->orderBy('name')->paginate(20)->withQueryString();
+    public function show(Customer $customer)
+    {
+        $customer->load(['group', 'creator', 'contacts', 'extraFieldValues.field']);
 
-        return $this->moduleView('accounting.customers.index', compact('customers'));
+        return $this->moduleView('accounting.parties.show', ['party' => $customer]);
     }
 
     public function create()

@@ -20,17 +20,38 @@ use Illuminate\Validation\Rule;
 
 class TechnicianController extends Controller
 {
-    public function worker()
+    /** The page, its module imports and the offline cache must use the same URLs. */
+    private function technicianAssets(): array
     {
-        $files = array_merge(glob(base_path('assets/maintenance/*.js')), glob(base_path('assets/maintenance/*.css')), glob(base_path('assets/maintenance/reference/*.js')));
+        $root = base_path('assets/maintenance/');
+        $files = array_merge(glob($root.'*.js'), glob($root.'*.css'), glob($root.'reference/*.js'));
         sort($files);
         $hash = hash_init('sha256');
+        hash_update_file($hash, resource_path('views/maintenance/visits/technician.blade.php'));
+        $urls = [];
         foreach ($files as $file) {
+            $name = str_replace('\\', '/', substr($file, strlen($root)));
+            hash_update($hash, $name);
             hash_update_file($hash, $file);
+            if ($name !== 'worker.js') {
+                $urls[] = url('assets/maintenance/'.$name);
+            }
         }
         $version = substr(hash_final($hash), 0, 16);
+        $assets = [];
+        foreach ($urls as $url) {
+            $assets[$url] = $url.'?v='.$version;
+        }
 
-        return response("self.ASEE_BUILD = '".$version."';\n".file_get_contents(base_path('assets/maintenance/worker.js')))
+        return [$version, $assets];
+    }
+
+    public function worker()
+    {
+        [$version, $assets] = $this->technicianAssets();
+        $config = "self.ASEE_BUILD = '".$version."';\nself.ASEE_FILES = ".json_encode(array_values($assets), JSON_UNESCAPED_SLASHES).";\n";
+
+        return response($config.file_get_contents(base_path('assets/maintenance/worker.js')))
             ->header('Content-Type', 'application/javascript')->header('Cache-Control', 'no-cache');
     }
 
@@ -44,9 +65,14 @@ class TechnicianController extends Controller
             abort_unless($maintenanceVisit->created_by === $request->user()->id, 403);
         }
 
+        [$version, $assets] = $this->technicianAssets();
+
         return response()->view('maintenance.visits.technician', [
             'initialVisitId' => $maintenanceVisit?->id,
-        ])->header('X-Maintenance-User', (string) $request->user()->id)->header('Cache-Control', 'private, no-store');
+            'assets' => $assets,
+        ])->header('X-Maintenance-User', (string) $request->user()->id)
+            ->header('X-Maintenance-Build', $version)
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function data(Request $request)

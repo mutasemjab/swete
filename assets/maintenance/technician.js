@@ -7,6 +7,9 @@ import {searchAlarms, matchesSearch} from './alarm-search.js';
 
 const config = JSON.parse(document.getElementById('technician-config').textContent);
 const main = document.getElementById('workspace');
+const updateButton = document.getElementById('update-app');
+const resumeKey = `asee-update-${config.user.id}`;
+let updating = false, processingPhotos = false;
 let db, data, visits = [], current = null, reportIndex = 0, step = 1, tab = 'visits';
 let locale = config.locale, syncing = false, saveChain = Promise.resolve(), saveError = null, lookup = null;
 let documentQuery = '', documentTypeFilter = '';
@@ -97,7 +100,7 @@ async function refreshData() {
 }
 
 async function synchronize() {
-    if (syncing || !navigator.onLine) return;
+    if (syncing || updating || !navigator.onLine) return;
     syncing = true; connection();
     const work = async () => {
         await refreshData();
@@ -130,7 +133,58 @@ async function synchronize() {
 
 function connection() {
     document.getElementById('connection').textContent = syncing ? t('جاري المزامنة…', 'Syncing…') : navigator.onLine ? t('متصل', 'Online') : t('بدون إنترنت', 'Offline');
+    updateButton.disabled = !db || syncing || updating || processingPhotos;
+    updateButton.textContent = updating ? t('جارٍ التحديث…', 'Updating…') : t('تحديث اللوحة', 'Update app');
 }
+
+async function updateOfflineFiles() {
+    // Local HTTP can use the versioned URLs without a service worker.
+    if (!navigator.serviceWorker?.controller) return;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return;
+    await registration.update();
+    // update() can resolve before install finishes downloading the offline files.
+    const worker = registration.installing || registration.waiting || registration.active;
+    if (!worker || worker.state === 'activated') return;
+    await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => finish(false), 30000);
+        function checkState() {
+            if (worker.state === 'activated') finish(true);
+            if (worker.state === 'redundant') finish(false);
+        }
+        function finish(ready) {
+            clearTimeout(timeout);
+            worker.removeEventListener('statechange', checkState);
+            if (ready) resolve();
+            else reject(new Error('Offline update failed'));
+        }
+        worker.addEventListener('statechange', checkState);
+        checkState();
+    });
+}
+
+updateButton.addEventListener('click', async () => {
+    if (!navigator.onLine) return notice(t('اتصل بالشبكة لتحديث اللوحة.', 'Connect to the network to update the app.'), true);
+    updating = true;
+    main.inert = document.getElementById('navigation').inert = true;
+    connection();
+    try {
+        // Never rewrite a locked visit over a sync receipt or reload before a draft commits.
+        await (locked() ? saveChain : localSave());
+        const response = await fetch(location.href, {cache: 'no-store', signal: AbortSignal.timeout(15000)});
+        if (!response.ok || response.redirected || response.headers.get('X-Maintenance-User') !== String(config.user.id)) {
+            throw new Error('Unavailable workspace');
+        }
+        await updateOfflineFiles();
+        sessionStorage.setItem(resumeKey, JSON.stringify({uuid: current?.uuid, reportIndex, step, tab, locale}));
+        location.reload();
+    } catch {
+        updating = false;
+        main.inert = document.getElementById('navigation').inert = false;
+        connection();
+        if (!saveError) notice(t('تعذّر تحديث اللوحة. تأكد من الاتصال وتسجيل الدخول وحاول مجدداً.', 'Update failed. Check your connection and sign-in, then try again.'), true);
+    }
+});
 
 function nav() {
     const tabs = [['visits','الزيارات','Visits'],['reports','التقارير','Reports'],['equipment','الأجهزة','Equipment'],['documents','المانيوالات','Manuals'],['alarms','الأكواد والبارامترات','Codes & parameters'],['settings','الإعدادات','Settings']];
@@ -598,7 +652,12 @@ main.addEventListener('change',async event=>{
         }
         if(el.id==='photos'){
             if(r.photos.length+el.files.length>12)throw new Error(t('الحد 12 صورة لكل تقرير.','Limit: 12 photos per report.'));
-            for(const file of el.files)r.photos.push({image:await photoData(file),caption:''});render();
+            processingPhotos = true; connection();
+            try {
+                for(const file of el.files)r.photos.push({image:await photoData(file),caption:''});render();
+            } finally {
+                processingPhotos = false; connection();
+            }
         }
         await localSave();
     }catch(error){notice(error.message,true);}
@@ -609,11 +668,24 @@ window.addEventListener('online',()=>{connection();synchronize();});window.addEv
 setInterval(()=>{if(document.visibilityState==='visible')synchronize();},60000);
 
 async function start() {
-    db=await openWorkspace(config.user.id);data=await read(db,'meta','data');visits=await all(db,'visits');render();
+    db=await openWorkspace(config.user.id);data=await read(db,'meta','data');visits=await all(db,'visits');
+    const resume = JSON.parse(sessionStorage.getItem(resumeKey));
+    sessionStorage.removeItem(resumeKey);
+    if (resume) {
+        tab = resume.tab;
+        locale = document.documentElement.lang = resume.locale;
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+        current = visits.find(visit => visit.uuid === resume.uuid) || null;
+        if (current) {
+            reportIndex = resume.reportIndex;
+            step = resume.step;
+        }
+    }
+    render();
     if('serviceWorker' in navigator&&window.isSecureContext){
-        navigator.serviceWorker.register(config.base+'/worker.js',{scope:config.base+'/'}).then(()=>navigator.serviceWorker.ready).then(reg=>reg.active?.postMessage({type:'PREPARE'})).catch(error=>notice(error.message,true));
+        navigator.serviceWorker.register(config.base+'/worker.js',{scope:config.base+'/',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(reg=>reg.active?.postMessage({type:'PREPARE'})).catch(error=>notice(error.message,true));
     }else notice(t('فتح الواجهة بدون إنترنت يحتاج HTTPS أو localhost. الحفظ المحلي متاح في المتصفح الحالي.','Offline page opening requires HTTPS or localhost. Local saving is available in this browser.'));
     if(navigator.onLine)await synchronize();
-    if(config.initialVisitId){const visit=(await all(db,'visits')).find(v=>v.existing_visit_id===config.initialVisitId);if(visit){current=visit;render();}}
+    if(!resume && config.initialVisitId){const visit=(await all(db,'visits')).find(v=>v.existing_visit_id===config.initialVisitId);if(visit){current=visit;render();}}
 }
 start().catch(error=>notice(error.message,true));

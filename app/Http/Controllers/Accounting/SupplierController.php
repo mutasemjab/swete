@@ -19,22 +19,23 @@ use Mews\Purifier\Facades\Purifier;
 
 class SupplierController extends ModuleController
 {
+    use FiltersClientLists;
+
     protected string $module = 'suppliers';
 
     public function index(Request $request)
     {
-        $query = Supplier::with(['group', 'creator']);
+        $suppliers = $this->clientList($request, Supplier::with(['group', 'creator']), 'supplier_group_id');
+        $groups = SupplierGroup::with('parent:id,name,name_en')->orderBy('name')->get(['id', 'name', 'name_en', 'parent_id']);
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('name_en', 'like', "%{$search}%")
-                ->orWhere('code', 'like', "%{$search}%"));
-        }
+        return $this->moduleView('accounting.suppliers.index', compact('suppliers', 'groups'));
+    }
 
-        $suppliers = $query->orderBy('name')->paginate(20)->withQueryString();
+    public function show(Supplier $supplier)
+    {
+        $supplier->load(['group', 'creator', 'contacts', 'extraFieldValues.field', 'governorate', 'country']);
 
-        return $this->moduleView('accounting.suppliers.index', compact('suppliers'));
+        return $this->moduleView('accounting.parties.show', ['party' => $supplier]);
     }
 
     public function create()

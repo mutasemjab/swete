@@ -4,7 +4,7 @@
 @section('breadcrumb', __('accounting.customer_groups'))
 
 @section('content')
-<div class="page-header">
+<div class="page-header flex-wrap gap-3">
     <div>
         <h1 class="page-title">{{ __('accounting.customer_groups') }}</h1>
         <p class="page-subtitle">{{ __('accounting.group_name') }}</p>
@@ -45,39 +45,29 @@
                 <thead class="bg-slate-50 border-b border-slate-100">
                     <tr>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.group_name') }}</th>
-                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('accounting.parent_group') }}</th>
-                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.status') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden sm:table-cell">{{ __('accounting.parent_group') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden sm:table-cell">{{ __('accounting.customers') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden sm:table-cell">{{ __('app.status') }}</th>
                         <th class="px-5 py-3.5 text-end text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach($groups as $group)
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="px-5 py-4"><p class="font-bold text-slate-800">{{ $group->localized_name }}</p></td>
-                        <td class="px-5 py-4 text-sm text-slate-500">{{ $group->parent?->localized_name ?? '—' }}</td>
-                        <td class="px-5 py-4">
-                            @if($group->status)
-                                <span class="badge bg-emerald-100 text-emerald-700">
-                                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>{{ __('app.active') }}
-                                </span>
-                            @else
-                                <span class="badge bg-slate-100 text-slate-500">
-                                    <span class="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>{{ __('app.inactive') }}
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-5 py-4">
-                            <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <a href="{{ route('accounting.customer-groups.edit', $group) }}"
-                                   class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title="{{ __('app.edit') }}">
-                                    <i class="fa-solid fa-pen text-sm"></i>
-                                </a>
-                                <button type="button" title="{{ __('app.delete') }}"
-                                        @click="$dispatch('delete-confirm', { action: '{{ route('accounting.customer-groups.destroy', $group) }}', message: '{{ __('app.delete_confirm_msg') }}' })"
-                                        class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">
-                                    <i class="fa-solid fa-trash text-sm"></i>
-                                </button>
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-3 sm:px-5 py-4">
+                            <p class="font-bold text-slate-800 break-words">{{ $group->localized_name }}</p>
+                            <div class="sm:hidden mt-1 text-xs text-slate-500">
+                                {{ __('accounting.customers') }} ({{ $group->customers_count }})
+                                @include('accounting.parties._status', ['active' => $group->status])
                             </div>
+                        </td>
+                        <td class="hidden sm:table-cell px-5 py-4 text-sm text-slate-500">{{ $group->parent?->localized_name ?? '—' }}</td>
+                        <td class="hidden sm:table-cell px-5 py-4 text-sm font-bold text-slate-700">{{ $group->customers_count }}</td>
+                        <td class="hidden sm:table-cell px-5 py-4">
+                            @include('accounting.parties._status', ['active' => $group->status])
+                        </td>
+                        <td class="px-3 sm:px-5 py-4">
+                            @include('accounting.parties._actions', ['resource' => 'customer-groups', 'record' => $group])
                         </td>
                     </tr>
                     @endforeach

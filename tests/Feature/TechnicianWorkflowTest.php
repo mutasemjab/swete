@@ -54,9 +54,16 @@ class TechnicianWorkflowTest extends TestCase
 
     public function test_existing_portal_serves_offline_shell_and_downloads_owned_open_visits(): void
     {
-        $this->get(route('maintenance-visits.mobile.create'))->assertOk()->assertSee('technician.js')->assertDontSee('cdn.tailwindcss.com');
+        $page = $this->get(route('maintenance-visits.mobile.create'))->assertOk()
+            ->assertSee('id="update-app"', false)->assertDontSee('cdn.tailwindcss.com');
+        $build = $page->headers->get('X-Maintenance-Build');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{16}$/', $build);
         $this->getJson(route('maintenance-visits.mobile.data'))->assertOk()->assertJsonPath('user.id', $this->technician->id)->assertJsonCount(1, 'customers');
-        $this->get(route('maintenance-visits.mobile.worker'))->assertOk()->assertHeader('Content-Type', 'application/javascript');
+        $worker = $this->get(route('maintenance-visits.mobile.worker'))->assertOk()->assertHeader('Content-Type', 'application/javascript');
+        foreach (['technician.js', 'technician.css', 'storage.js', 'reference/checklists.js'] as $file) {
+            $page->assertSee($file.'?v='.$build);
+            $worker->assertSee($file.'?v='.$build);
+        }
     }
 
     public function test_superheat_is_shown_on_report_visit_and_signed_pdf_without_discharge_readings(): void

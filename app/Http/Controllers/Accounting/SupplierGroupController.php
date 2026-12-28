@@ -13,8 +13,17 @@ class SupplierGroupController extends ModuleController
 
     public function index()
     {
-        $groups = SupplierGroup::with('parent')->orderBy('name')->get();
+        $groups = SupplierGroup::with('parent')->withCount('suppliers')->orderBy('name')->get();
         return $this->moduleView('accounting.supplier-groups.index', compact('groups'));
+    }
+
+    public function show(SupplierGroup $supplierGroup)
+    {
+        $supplierGroup->load(['parent', 'children' => fn ($query) => $query->orderBy('name')]);
+        $members = $supplierGroup->suppliers()->orderBy('name')->orderBy('id')
+            ->get(['id', 'code', 'name', 'name_en', 'phone', 'email', 'status']);
+
+        return $this->moduleView('accounting.parties.group', ['group' => $supplierGroup, 'members' => $members]);
     }
 
     public function create()

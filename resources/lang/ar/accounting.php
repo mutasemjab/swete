@@ -42,6 +42,12 @@ return [
     'group_deleted'              => 'تم حذف المجموعة بنجاح.',
     'group_cannot_be_own_parent' => 'لا يمكن أن تكون المجموعة تابعة لنفسها.',
     'total_groups'               => 'إجمالي المجموعات',
+    'all_groups'                 => 'جميع المجموعات',
+    'without_group'              => 'بدون مجموعة',
+    'subgroups'                  => 'المجموعات الفرعية',
+    'no_group_customers'         => 'لا يوجد عملاء في هذه المجموعة.',
+    'no_group_suppliers'         => 'لا يوجد موردون في هذه المجموعة.',
+    'party_search_hint'          => 'الاسم، الرمز، الهاتف، البريد أو اسم المجموعة',
 
     // ── Parties (shared: customers / suppliers) ──────────────────────────────
     'customers'          => 'العملاء',

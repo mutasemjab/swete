@@ -42,6 +42,12 @@ return [
     'group_deleted'              => 'Group deleted successfully.',
     'group_cannot_be_own_parent' => 'A group cannot be its own parent.',
     'total_groups'               => 'Total Groups',
+    'all_groups'                 => 'All groups',
+    'without_group'              => 'No group',
+    'subgroups'                  => 'Subgroups',
+    'no_group_customers'         => 'This group has no customers.',
+    'no_group_suppliers'         => 'This group has no suppliers.',
+    'party_search_hint'          => 'Name, code, phone, email or group name',
 
     // ── Parties (shared: customers / suppliers) ──────────────────────────────
     'customers'          => 'Customers',

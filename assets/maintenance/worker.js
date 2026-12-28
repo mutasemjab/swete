@@ -1,14 +1,11 @@
 const VERSION = 'asee-technician-v1-' + self.ASEE_BUILD;
-const assets = new URL('../../assets/maintenance/', self.location.href);
 const scope = new URL('./', self.location.href);
-const staticFiles = ['technician.js', 'storage.js', 'report-forms.js', 'alarm-search.js', 'technician.css', 'reference/refrigerant-pt.js', 'reference/checklists.js', 'reference/company.js', 'reference/machine-types.js', 'reference/chiller-fields.js'];
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
-        await (await caches.open(VERSION)).addAll(staticFiles.map(file => new URL(file, assets).href));
+        await (await caches.open(VERSION)).addAll(self.ASEE_FILES.map(url => new Request(url, {cache: 'reload'})));
         const shell = await fetch(new URL('create', scope), {cache: 'no-store'});
-        if (!shell.ok || !shell.headers.get('X-Maintenance-User')) throw new Error('Offline shell was not available');
-        await saveShell(shell);
+        if (!await saveShell(shell)) throw new Error('Offline shell was not available');
     })());
     // Take over as soon as installed instead of staying "waiting" until every open tab/PWA
     // instance is fully closed — on mobile that tab can sit backgrounded for days, otherwise.
@@ -35,15 +32,17 @@ self.addEventListener('message', event => {
 
 async function saveShell(response) {
     const user = response.headers.get('X-Maintenance-User');
-    if (!response.ok || response.redirected || !user) return;
+    // An old worker can still handle navigation while a new build installs.
+    if (!response.ok || response.redirected || !user || response.headers.get('X-Maintenance-Build') !== self.ASEE_BUILD) return false;
     await (await caches.open(VERSION + '-shell-' + user)).put(new URL('create', scope), response.clone());
     await (await caches.open(VERSION + '-active')).put(new URL('active', scope), new Response(user));
+    return true;
 }
 
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     if (event.request.method !== 'GET' || url.origin !== scope.origin) return;
-    if (staticFiles.some(file => new URL(file, assets).href === url.href)) {
+    if (self.ASEE_FILES.includes(url.href)) {
         event.respondWith(caches.open(VERSION).then(async cache => (await cache.match(event.request)) || fetch(event.request)));
         return;
     }

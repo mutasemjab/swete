@@ -13,8 +13,17 @@ class CustomerGroupController extends ModuleController
 
     public function index()
     {
-        $groups = CustomerGroup::with('parent')->orderBy('name')->get();
+        $groups = CustomerGroup::with('parent')->withCount('customers')->orderBy('name')->get();
         return $this->moduleView('accounting.customer-groups.index', compact('groups'));
+    }
+
+    public function show(CustomerGroup $customerGroup)
+    {
+        $customerGroup->load(['parent', 'children' => fn ($query) => $query->orderBy('name')]);
+        $members = $customerGroup->customers()->orderBy('name')->orderBy('id')
+            ->get(['id', 'code', 'name', 'name_en', 'phone', 'email', 'status']);
+
+        return $this->moduleView('accounting.parties.group', ['group' => $customerGroup, 'members' => $members]);
     }
 
     public function create()
