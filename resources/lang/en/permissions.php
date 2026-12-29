@@ -37,6 +37,11 @@ return [
     'maintenance.contract_schedules.edit' => 'Edit maintenance contract schedules',
     'maintenance.contract_schedules.delete' => 'Delete maintenance contract schedules',
 
+    'topbar.appointments_reminder.view' => 'Appointments due today reminder icon',
+    'topbar.quotes_to_invoice.view' => 'Quotes pending conversion to invoice icon',
+    'topbar.contract_payments_to_invoice.view' => 'Contract payments pending conversion to invoice icon',
+    'topbar.approvals.view' => 'Approvals icon',
+
     'groups' => [
         'equipment' => 'Equipment',
         'material_orders' => 'Material Order Tickets',
@@ -55,6 +60,7 @@ return [
         'external_purchases' => 'External purchases',
         'crm' => 'Customer relationship management (CRM)',
         'maintenance' => 'Maintenance',
+        'topbar' => 'Top navbar icons',
     ],
     'roles' => [
         'super-admin' => 'System administrator — full access',

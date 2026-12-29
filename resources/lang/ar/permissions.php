@@ -37,6 +37,11 @@ return [
     'maintenance.contract_schedules.edit' => 'تعديل جداول زيارات عقود الصيانة',
     'maintenance.contract_schedules.delete' => 'حذف جداول زيارات عقود الصيانة',
 
+    'topbar.appointments_reminder.view' => 'أيقونة تذكير المواعيد المستحقة اليوم',
+    'topbar.quotes_to_invoice.view' => 'أيقونة عروض الأسعار بانتظار التحويل لفاتورة',
+    'topbar.contract_payments_to_invoice.view' => 'أيقونة دفعات عقود الصيانة بانتظار التحويل لفاتورة',
+    'topbar.approvals.view' => 'أيقونة الموافقات',
+
     'groups' => [
         'equipment' => 'المعدات',
         'material_orders' => 'طلب المواد',
@@ -55,6 +60,7 @@ return [
         'external_purchases' => 'الطلبات الخارجية',
         'crm' => 'إدارة علاقات العملاء (CRM)',
         'maintenance' => 'الصيانة',
+        'topbar' => 'أيقونات الشريط العلوي',
     ],
     'roles' => [
         'super-admin' => 'مدير النظام — جميع الصلاحيات',

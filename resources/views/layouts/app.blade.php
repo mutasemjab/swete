@@ -332,6 +332,7 @@
                 </div>
 
                 {{-- My appointments: open ones due today or already past --}}
+                @can('topbar.appointments_reminder.view')
                 <a href="{{ route('appointments.index', ['assigned_to' => Auth::id(), 'status' => 'scheduled']) }}" title="{{ __('crm.my_appointments') }}"
                    class="relative p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
                     <i class="fa-solid fa-calendar-check text-sm"></i>
@@ -341,8 +342,10 @@
                         </span>
                     @endif
                 </a>
+                @endcan
 
                 {{-- Price quotes sent to me, still waiting to be converted to an invoice --}}
+                @can('topbar.quotes_to_invoice.view')
                 <a href="{{ route('price-quotes.index', ['assigned_to' => Auth::id()]) }}" title="{{ __('tenders.quotes_to_invoice') }}"
                    class="relative p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
                     <i class="fa-solid fa-file-invoice-dollar text-sm"></i>
@@ -352,8 +355,10 @@
                         </span>
                     @endif
                 </a>
+                @endcan
 
                 {{-- Maintenance contract payments sent to me, still waiting to be converted to an invoice --}}
+                @can('topbar.contract_payments_to_invoice.view')
                 <a href="{{ route('contract-payments.index', ['assigned_to' => Auth::id()]) }}" title="{{ __('maintenance.payments_to_invoice') }}"
                    class="relative p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
                     <i class="fa-solid fa-money-check-dollar text-sm"></i>
@@ -363,8 +368,10 @@
                         </span>
                     @endif
                 </a>
+                @endcan
 
                 {{-- Approvals --}}
+                @can('topbar.approvals.view')
                 <a href="{{ route('approvals.index') }}" title="{{ __('approvals.my_approvals') }}"
                    class="relative p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
                     <i class="fa-solid fa-clipboard-check text-sm"></i>
@@ -374,6 +381,7 @@
                         </span>
                     @endif
                 </a>
+                @endcan
 
                 {{-- User dropdown --}}
                 <div class="relative" x-data="{ open: false }">
