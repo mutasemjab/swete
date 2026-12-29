@@ -10,6 +10,10 @@ return [
 
     'dashboard_title'         => 'My Dashboard',
     'my_contracts'            => 'My Contracts',
+    'my_equipment'            => 'My Equipment',
+    'no_equipment'            => 'No equipment registered under your account.',
+    'equipment_serial'        => 'Serial Number',
+    'equipment_location'      => 'Location',
     'next_scheduled_visit'    => 'Next scheduled visit',
     'emergency_visits_remaining' => ':count emergency visit(s) remaining',
     'no_contracts'            => 'No contracts linked to your account.',

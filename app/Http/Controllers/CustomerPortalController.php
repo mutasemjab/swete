@@ -15,6 +15,7 @@ class CustomerPortalController extends Controller
         $customer = auth('customer')->user();
 
         $contracts         = $customer->maintenanceContracts()->with('payments', 'scheduledVisits.actualVisit', 'scheduledVisits.unit')->orderByDesc('signed_date')->get();
+        $equipmentUnits    = $customer->equipmentUnits()->with('category', 'subtype', 'model')->where('is_active', true)->orderBy('name')->get();
         $maintenanceRequests = $customer->maintenanceRequests()->latest()->get();
         $visitsAwaitingReview = $customer->maintenanceVisits()->where('status', 'submitted_to_customer')->latest()->get();
         $pastVisits         = $customer->maintenanceVisits()->whereIn('status', ['customer_signed', 'closed'])->latest()->get();
@@ -26,7 +27,7 @@ class CustomerPortalController extends Controller
             ->sortBy('scheduled_date')
             ->first();
 
-        return view('customer-portal.dashboard', compact('customer', 'contracts', 'maintenanceRequests', 'visitsAwaitingReview', 'pastVisits', 'nextScheduledVisit'));
+        return view('customer-portal.dashboard', compact('customer', 'contracts', 'equipmentUnits', 'maintenanceRequests', 'visitsAwaitingReview', 'pastVisits', 'nextScheduledVisit'));
     }
 
     public function showContract(MaintenanceContract $maintenanceContract)

@@ -96,6 +96,11 @@ class Customer extends Authenticatable
         return $this->hasMany(MaintenanceVisit::class);
     }
 
+    public function equipmentUnits(): HasMany
+    {
+        return $this->hasMany(EquipmentUnit::class);
+    }
+
     public function contacts(): HasMany
     {
         return $this->hasMany(CustomerContact::class)->orderBy('sort_order');

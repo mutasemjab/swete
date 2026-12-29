@@ -71,6 +71,34 @@
 
 <div class="cp-card">
     <div class="flex items-center justify-between mb-4">
+        <p class="font-black text-slate-800">{{ __('customer_portal.my_equipment') }}</p>
+    </div>
+    @php($statusColors = ['operational' => 'emerald', 'maintenance' => 'amber', 'out_of_service' => 'rose', 'decommissioned' => 'slate'])
+    @forelse($equipmentUnits as $unit)
+        <div class="flex items-center justify-between py-3 border-b border-slate-100 last:border-0">
+            <div>
+                <p class="font-bold text-slate-800">{{ $unit->localized_name }}</p>
+                <p class="text-xs text-slate-400">
+                    {{ $unit->category?->localized_name }}@if($unit->subtype) · {{ $unit->subtype->localized_name }}@endif
+                </p>
+                @if($unit->serial_number)
+                    <p class="text-xs text-slate-400" dir="ltr">{{ __('customer_portal.equipment_serial') }}: {{ $unit->serial_number }}</p>
+                @endif
+                @if($unit->location)
+                    <p class="text-xs text-slate-400">{{ __('customer_portal.equipment_location') }}: {{ $unit->location }}</p>
+                @endif
+            </div>
+            <span class="badge bg-{{ $statusColors[$unit->status] ?? 'slate' }}-100 text-{{ $statusColors[$unit->status] ?? 'slate' }}-700">
+                {{ __('equipment.unit_status_'.$unit->status) }}
+            </span>
+        </div>
+    @empty
+        <p class="text-sm text-slate-400">{{ __('customer_portal.no_equipment') }}</p>
+    @endforelse
+</div>
+
+<div class="cp-card">
+    <div class="flex items-center justify-between mb-4">
         <p class="font-black text-slate-800">{{ __('customer_portal.my_contracts') }}</p>
     </div>
     @forelse($contracts as $contract)

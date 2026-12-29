@@ -10,6 +10,10 @@ return [
 
     'dashboard_title'         => 'لوحة العميل',
     'my_contracts'            => 'عقودي',
+    'my_equipment'            => 'أجهزتي',
+    'no_equipment'            => 'لا توجد أجهزة مسجلة باسمك.',
+    'equipment_serial'        => 'الرقم التسلسلي',
+    'equipment_location'      => 'الموقع',
     'next_scheduled_visit'    => 'الزيارة القادمة المجدولة',
     'emergency_visits_remaining' => 'متبقي :count زيارة طارئة',
     'no_contracts'            => 'لا توجد عقود مرتبطة بحسابك.',
