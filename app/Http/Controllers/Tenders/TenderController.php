@@ -92,14 +92,32 @@ class TenderController extends ModuleController
             // Every revision shown, not just the current one — so any of them can still be
             // converted to a project from here (not only the latest edit of each quote).
             'priceQuotes' => fn ($query) => $query->with('customer')->orderBy('tender_sequence')->orderBy('version'),
-            'projects', 'extraFieldValues.field', 'analyses.items.material', 'analyses.items.x8',
+            'projects', 'extraFieldValues.field', 'analyses.branch', 'analyses.x8.items.item.material',
             'tenderDocuments', 'designDocuments',
         ]);
         $unlinkedQuotes = PriceQuote::whereNull('tender_id')->orderByDesc('date')->get();
 
+        $x8Analyses = $tender->analyses->filter(fn ($analysis) => $analysis->x8?->items->isNotEmpty());
+        $x8Links = [];
+        $user = $request->user();
+        if ($x8Analyses->isNotEmpty()) {
+            $canViewAnalysis = $user->can('analyses.view');
+            $canViewX8 = $user->can('x8.view');
+            foreach ($x8Analyses as $analysis) {
+                if ($canViewAnalysis) {
+                    $x8Links[$analysis->x8->number] = route('price-analyses.x8.show', $analysis);
+                } elseif ($canViewX8) {
+                    $x8Links[$analysis->x8->number] = route('x8.show', $analysis->x8);
+                }
+            }
+        } elseif ($user->canAny(['analyses.price_analyses.edit', 'tenders.price_analyses.edit'])) {
+            foreach ($tender->analyses as $analysis) {
+                $x8Links[$analysis->number] = route('price-analyses.x8.edit', $analysis);
+            }
+        }
         $backUrl = BackNavigation::url();
 
-        return $this->moduleView('tenders.show', compact('tender', 'unlinkedQuotes', 'backUrl'));
+        return $this->moduleView('tenders.show', compact('tender', 'unlinkedQuotes', 'backUrl', 'x8Analyses', 'x8Links'));
     }
 
     public function edit(Request $request, Tender $tender)

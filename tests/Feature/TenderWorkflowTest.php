@@ -60,6 +60,52 @@ class TenderWorkflowTest extends TestCase
             'category_id' => MaterialCategory::create(['name' => 'Test'])->id]);
     }
 
+    public function test_tender_displays_only_requested_current_x8_items_and_one_action_across_analyses(): void
+    {
+        $status = DB::table('tender_statuses')->insertGetId(['name' => 'Open', 'code' => 'open']);
+        $tender = DB::table('tenders')->insertGetId(['number' => 'T-X8', 'entity_name' => 'Company', 'title' => 'Test project',
+            'submission_deadline' => '2027-01-01', 'status_id' => $status, 'created_by' => $this->author->id]);
+        $currency = Currency::create(['name' => 'JOD', 'code' => 'JOD', 'exchange_rate' => 1]);
+        $line = ['source_type' => 'warehouse', 'material_id' => $this->material->id, 'quantity' => 1,
+            'profit_percent' => 10, 'shipping' => 4];
+        foreach ([47859, 22222] as $price) {
+            $this->post(route('price-analyses.store'), [
+                'branch_id' => $this->branch->id, 'currency_id' => $currency->id, 'jd_rate' => 1,
+                'linked_type' => 'tender', 'linked_id' => $tender,
+                'items' => [$line + ['list_price' => $price], $line + ['list_price' => 98765]],
+            ])->assertSessionHasNoErrors();
+        }
+        [$first, $second] = PriceAnalysis::orderBy('id')->get();
+        // Older releases could allocate a header without any submitted rows.
+        X8::create(['number' => X8::nextNumber(), 'price_analysis_id' => $second->id, 'created_by' => $this->author->id]);
+        $show = function () use ($tender) {
+            $page = $this->get(route('tenders.show', $tender))->assertOk()
+                ->assertDontSee('98,765.000')->assertDontSee(__('x8.not_requested'));
+            $this->assertSame(1, substr_count($page->getContent(), 'id="tender-x8"'));
+
+            return $page;
+        };
+        $show()->assertDontSee('id="tender-x8-items"', false)->assertDontSee('47,859.000')->assertDontSee('22,222.000');
+        $save = function ($analysis, $version, $discount) {
+            $this->post(route('price-analyses.x8.save', $analysis), [
+                'version' => $version, 'analysis_version' => 1, 'x8' => [[
+                    'price_analysis_item_id' => $analysis->items->first()->id, 'required_discount_percent' => $discount,
+                    'notes' => ['Selected row '.$discount],
+                ]],
+            ])->assertSessionHasNoErrors();
+        };
+        $save($first, 0, 15);
+        $show()->assertSee('47,859.000')->assertSee('Selected row 15')->assertDontSee('22,222.000')
+            ->assertSee(route('price-analyses.x8.show', $first))->assertDontSee(route('price-analyses.x8.show', $second))
+            ->assertDontSee('id="tender-x8-options"', false);
+        $save($first, 1, 20);
+        $save($second, 0, 25);
+        $show()->assertSee('id="tender-x8-options"', false)
+            ->assertSee(route('price-analyses.x8.show', $first))->assertSee(route('price-analyses.x8.show', $second))
+            ->assertSee('47,859.000')->assertSee('22,222.000')
+            ->assertSee('Selected row 20')->assertSee('Selected row 25')->assertDontSee('Selected row 15');
+    }
+
     public function test_manual_x8_selection_authorization_history_and_prices(): void
     {
         $this->get(route('analysis-notes.index'))->assertOk();

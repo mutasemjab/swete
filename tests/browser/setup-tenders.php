@@ -2,7 +2,7 @@
 
 require __DIR__.'/setup-quotes.php';
 
-foreach (['analyses.view', 'analyses.price_analyses.edit', 'analyses.price_analyses.create', 'x8.view'] as $name) {
+foreach (['tenders.view', 'analyses.view', 'analyses.price_analyses.edit', 'analyses.price_analyses.create', 'x8.view'] as $name) {
     $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($name, 'web'));
 }
 $currency->update(['is_default' => true]);

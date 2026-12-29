@@ -144,14 +144,34 @@
 </div>
 @endif
 
-<div class="card overflow-hidden mb-5">
+<div class="card overflow-hidden mb-5" x-data="{ choosingX8: false }" @keydown.escape="choosingX8 = false" @click.outside="choosingX8 = false">
     <div class="card-header">
         <h3 class="font-bold text-slate-700">{{ __('tenders.analysis_section') }}</h3>
-        <a href="{{ route('price-analyses.create', ['tender_id' => $tender->id]) }}" class="btn-primary btn-sm">
-            <i class="fa-solid fa-plus"></i>
-            {{ __('tenders.new_analysis') }}
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if(count($x8Links) === 1)
+                <a id="tender-x8" href="{{ reset($x8Links) }}" class="btn-secondary btn-sm">
+                    <i class="fa-solid fa-table-list"></i> X8
+                </a>
+            @elseif(count($x8Links) > 1)
+                <button id="tender-x8" type="button" class="btn-secondary btn-sm" @click="choosingX8 = !choosingX8"
+                        :aria-expanded="choosingX8" aria-controls="tender-x8-options">
+                    <i class="fa-solid fa-table-list"></i> X8 <i class="fa-solid fa-chevron-down"></i>
+                </button>
+            @endif
+            <a href="{{ route('price-analyses.create', ['tender_id' => $tender->id]) }}" class="btn-primary btn-sm">
+                <i class="fa-solid fa-plus"></i>
+                {{ __('tenders.new_analysis') }}
+            </a>
+        </div>
     </div>
+    @if(count($x8Links) > 1)
+        <div id="tender-x8-options" x-show="choosingX8" x-cloak class="flex flex-wrap items-center gap-3 px-5 py-3 bg-slate-50">
+            <span class="text-sm font-bold">{{ __($x8Analyses->isEmpty() ? 'tenders.analysis_number' : 'x8.col_number') }}</span>
+            @foreach($x8Links as $number => $url)
+                <a class="text-sm font-bold text-indigo-600 hover:underline" href="{{ $url }}"><bdi>{{ $number }}</bdi></a>
+            @endforeach
+        </div>
+    @endif
     @if($tender->analyses->isNotEmpty())
         <div class="overflow-x-auto">
             <table class="w-full">
@@ -186,54 +206,52 @@
     @endif
 </div>
 
-@php
-    $analysisItems = $tender->analyses->where('is_current', true)->flatMap(fn ($analysis) => $analysis->items);
-@endphp
-<div class="card overflow-hidden mb-5">
+@if($x8Analyses->isNotEmpty())
+<div id="tender-x8-items" class="card overflow-hidden mb-5">
     <div class="card-header">
-        <h3 class="font-bold text-slate-700">{{ __('tenders.analysis_items_section') }}</h3>
-        @foreach($tender->analyses->where('is_current', true) as $currentAnalysis)
-        <a href="{{ route('price-analyses.x8.show', $currentAnalysis) }}" class="btn-secondary btn-sm">
-            <i class="fa-solid fa-table-list"></i> X8
-        </a>
-        @endforeach
+        <h3 class="font-bold text-slate-700">{{ __('x8.index_title') }}</h3>
     </div>
-    @if($analysisItems->isEmpty())
-        <p class="px-6 py-6 text-sm text-slate-400">{{ __('tenders.no_analysis_items') }}</p>
-    @else
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_model') }}</th>
-                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_quantity') }}</th>
-                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_list_price') }}</th>
-                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_required_discount') }}</th>
-                        <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.notes') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach($analysisItems as $item)
-                    <tr class="hover:bg-slate-50/50 transition-colors">
-                        <td class="px-5 py-3">
-                            <span class="font-bold text-slate-800">{{ $item->material?->localized_name ?: '—' }}</span>
-                            @if($item->ciat_model)
-                            <span class="text-slate-400 text-sm ms-1" dir="ltr">({{ $item->ciat_model }})</span>
-                            @endif
-                        </td>
-                        <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->quantity, 3) }}</td>
-                        <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->list_price, 3) }}</td>
-                        <td class="px-5 py-3 text-slate-600" dir="ltr">{{ $item->x8?->required_discount_percent !== null ? number_format((float) $item->x8->required_discount_percent, 2) . '%' : '—' }}</td>
-                        <td class="px-5 py-3 text-slate-600">@include('x8._status', ['entry' => $item->x8])
-                            @include('tenders.price-analyses._notes', ['line' => $item])
-                            @foreach($item->x8?->notes ?? [] as $note)<div>{{ $note }}</div>@endforeach</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-slate-50 border-b border-slate-100">
+                <tr>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_model') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_quantity') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_list_price') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('tenders.analysis_item_required_discount') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('x8.col_status') }}</th>
+                    <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.notes') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+            @foreach($x8Analyses as $analysis)
+                @foreach($analysis->x8->items as $entry)
+                @php $item = $entry->item; @endphp
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                    <td class="px-5 py-3">
+                        <span class="font-bold text-slate-800">{{ $item->material?->localized_name ?: '—' }}</span>
+                        @if($item->ciat_model)
+                        <span class="text-slate-400 text-sm ms-1" dir="ltr">({{ $item->ciat_model }})</span>
+                        @endif
+                        @if($x8Analyses->count() > 1)
+                            <div class="text-xs text-slate-500"><bdi>{{ $analysis->x8->number }}</bdi></div>
+                        @endif
+                    </td>
+                    <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->quantity, 3) }}</td>
+                    <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->list_price, 3) }}</td>
+                    <td class="px-5 py-3 text-slate-600" dir="ltr">{{ $entry->required_discount_percent !== null ? number_format((float) $entry->required_discount_percent, 2) . '%' : '—' }}</td>
+                    <td class="px-5 py-3 text-slate-600">@include('x8._status', ['entry' => $entry])</td>
+                    <td class="px-5 py-3 text-slate-600">
+                        @include('tenders.price-analyses._notes', ['line' => $item])
+                        @foreach($entry->notes ?? [] as $note)<div>{{ $note }}</div>@endforeach</td>
+                </tr>
+                @endforeach
+            @endforeach
+            </tbody>
+        </table>
+    </div>
 </div>
+@endif
 
 <div class="card overflow-hidden">
     <div class="card-header">
