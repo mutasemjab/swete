@@ -48,16 +48,22 @@ class StockVoucherController extends ModuleController
 
         // Reached from a Purchase Invoice's own "Transfer to warehouse" button (?purchase_invoice_id=X)
         // — defaults the source warehouse and every line to the just-received stock, ready to send
-        // on to a technician's warehouse; quantities/lines are still fully editable before saving.
+        // on to a technician's or project's warehouse; quantities/lines are still fully editable
+        // before saving. When the invoice is tied to a project, the destination defaults to that
+        // project's own dedicated warehouse and each line's cost carries over from the invoice, so
+        // the warehouse movements report can show that project's incoming value.
         $prefill = null;
         if ($type === 'transfer' && $request->filled('purchase_invoice_id')) {
-            $invoice = PurchaseInvoice::with('items.material')->findOrFail($request->input('purchase_invoice_id'));
+            $invoice = PurchaseInvoice::with('items.material', 'project.warehouse')->findOrFail($request->input('purchase_invoice_id'));
             $prefill = [
-                'warehouse_id'  => $invoice->warehouse_id,
-                'reference_no'  => $invoice->number,
-                'items'         => $invoice->items->map(fn ($item) => [
+                'warehouse_id'             => $invoice->warehouse_id,
+                'destination_warehouse_id' => $invoice->project?->warehouse?->id,
+                'reference_no'             => $invoice->number,
+                'project_id'               => $invoice->project_id,
+                'items'                    => $invoice->items->map(fn ($item) => [
                     'material_id' => $item->material_id,
                     'quantity'    => (string) $item->quantity,
+                    'unit_cost'   => (string) $item->unit_price,
                 ])->values(),
             ];
         }
@@ -73,6 +79,7 @@ class StockVoucherController extends ModuleController
             'warehouse_id'             => ['required', 'exists:warehouses,id'],
             'destination_warehouse_id' => [$type === 'transfer' ? 'required' : 'nullable', 'exists:warehouses,id', 'different:warehouse_id'],
             'customer_id'              => ['nullable', 'exists:customers,id'],
+            'project_id'               => ['nullable', 'exists:projects,id'],
             'date'                     => ['required', 'date'],
             'reference_no'             => ['nullable', 'string', 'max:100'],
             'notes'                    => ['nullable', 'string'],
@@ -94,6 +101,7 @@ class StockVoucherController extends ModuleController
             'warehouse_id'             => $validated['warehouse_id'],
             'destination_warehouse_id' => $validated['destination_warehouse_id'] ?? null,
             'customer_id'              => $validated['customer_id'] ?? null,
+            'project_id'               => $validated['project_id'] ?? null,
             'date'                     => $validated['date'],
             'reference_no'             => $validated['reference_no'] ?? null,
             'notes'                    => $validated['notes'] ?? null,
@@ -114,7 +122,7 @@ class StockVoucherController extends ModuleController
         $this->assertType($type);
         abort_unless($voucher->type === $type, 404);
 
-        $voucher->load(['warehouse', 'destinationWarehouse', 'customer', 'creator', 'poster', 'items.material.unit']);
+        $voucher->load(['warehouse', 'destinationWarehouse', 'customer', 'project', 'creator', 'poster', 'items.material.unit']);
 
         $backUrl = BackNavigation::url(['type' => $type], 'warehouse.vouchers.index');
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Warehouse;
 use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\MaterialCategory;
+use App\Models\Project;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\StockVoucher;
@@ -52,6 +53,7 @@ class PurchaseInvoiceController extends ModuleController
             'supplier_id'             => ['required', 'exists:suppliers,id'],
             'supplier_invoice_number' => ['required', 'string', 'max:100'],
             'warehouse_id'            => ['required', 'exists:warehouses,id'],
+            'project_id'              => ['nullable', 'exists:projects,id'],
             'purchase_order_id'       => ['nullable', 'exists:purchase_orders,id'],
             'date'                    => ['required', 'date'],
             'notes'                   => ['nullable', 'string'],
@@ -70,6 +72,7 @@ class PurchaseInvoiceController extends ModuleController
                 'supplier_id'             => $validated['supplier_id'],
                 'supplier_invoice_number' => $validated['supplier_invoice_number'],
                 'warehouse_id'            => $validated['warehouse_id'],
+                'project_id'              => $validated['project_id'] ?? null,
                 'purchase_order_id'       => $validated['purchase_order_id'] ?? null,
                 'date'                    => $validated['date'],
                 'notes'                   => $validated['notes'] ?? null,
@@ -125,7 +128,7 @@ class PurchaseInvoiceController extends ModuleController
 
     public function show(Request $request, PurchaseInvoice $purchaseInvoice)
     {
-        $purchaseInvoice->load(['supplier', 'warehouse', 'purchaseOrder', 'stockVoucher', 'creator', 'items.material.unit']);
+        $purchaseInvoice->load(['supplier', 'warehouse', 'project', 'purchaseOrder', 'stockVoucher', 'creator', 'items.material.unit']);
 
         $backUrl = BackNavigation::url();
 
@@ -137,6 +140,7 @@ class PurchaseInvoiceController extends ModuleController
         return [
             'suppliers'          => Supplier::where('status', true)->orderBy('name')->get(),
             'warehouses'         => Warehouse::where('status', true)->orderBy('name')->get(),
+            'projects'           => Project::where('status', 'active')->where('is_current', true)->orderByDesc('created_at')->get(),
             'materials'          => Material::confirmed()->where('status', true)->orderBy('name')->get(),
             'materialCategories' => MaterialCategory::orderBy('name')->get(),
             'units'              => Unit::where('status', true)->orderBy('name')->get(),

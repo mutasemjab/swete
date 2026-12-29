@@ -61,6 +61,7 @@ class PurchaseOrderController extends ModuleController
                 'number'       => PurchaseOrder::nextNumber(),
                 'supplier_id'  => $validated['supplier_id'],
                 'warehouse_id' => $validated['warehouse_id'] ?? null,
+                'project_id'   => $ticket?->project_id,
                 'date'         => $validated['date'],
                 'notes'        => $validated['notes'] ?? null,
                 'status'       => 'draft',
@@ -82,7 +83,7 @@ class PurchaseOrderController extends ModuleController
 
     public function show(Request $request, PurchaseOrder $purchaseOrder)
     {
-        $purchaseOrder->load(['supplier', 'warehouse', 'creator', 'items.material.unit', 'invoice']);
+        $purchaseOrder->load(['supplier', 'warehouse', 'project', 'creator', 'items.material.unit', 'invoice', 'attachments']);
 
         $backUrl = BackNavigation::url();
 

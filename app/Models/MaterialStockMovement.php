@@ -37,4 +37,16 @@ class MaterialStockMovement extends Model
     {
         return $this->belongsTo(StockVoucher::class);
     }
+
+    /** This quantity's money value, from the matching line's unit cost on the voucher — null if
+     *  that voucher type never carries a cost (e.g. a plain issue). Expects stockVoucher.items
+     *  eager-loaded; falls back to a query otherwise. */
+    public function getValueAttribute(): ?float
+    {
+        $item = $this->relationLoaded('stockVoucher') && $this->stockVoucher?->relationLoaded('items')
+            ? $this->stockVoucher->items->firstWhere('material_id', $this->material_id)
+            : $this->stockVoucher?->items()->where('material_id', $this->material_id)->first();
+
+        return $item && $item->unit_cost !== null ? (float) $item->unit_cost * (float) $this->quantity : null;
+    }
 }

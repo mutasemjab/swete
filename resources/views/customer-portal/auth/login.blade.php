@@ -6,10 +6,10 @@
 <div class="flex items-center justify-center" style="min-height: 80vh;">
     <div class="cp-card w-full max-w-sm">
         <div class="text-center mb-5">
-            <div class="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <i class="fa-solid fa-screwdriver-wrench text-white text-xl"></i>
+            <div class="w-14 h-14 bg-white border border-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-3 overflow-hidden shadow-sm">
+                <img src="{{ url('assets/images/logo-mark.jpg') }}" alt="{{ __('app.erp_name') }}" class="w-full h-full object-cover">
             </div>
-            <p class="font-black text-lg text-slate-800">{{ config('app.name', 'ERP') }}</p>
+            <p class="font-black text-lg text-slate-800">{{ __('app.erp_name') }}</p>
             <p class="text-sm text-slate-500">{{ __('customer_portal.login_subtitle') }}</p>
         </div>
 

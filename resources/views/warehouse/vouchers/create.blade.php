@@ -18,7 +18,7 @@
 <form action="{{ route('warehouse.vouchers.store', ['type' => $type]) }}" method="POST"
       x-data="{
         warehouseId: '{{ old('warehouse_id', $prefill['warehouse_id'] ?? '') }}',
-        items: {{ $prefill ? $prefill['items']->map(fn ($i) => array_merge($i, ['unit_cost' => '', 'notes' => '']))->toJson() : "[{ material_id: '', quantity: '', unit_cost: '', notes: '' }]" }},
+        items: {{ $prefill ? $prefill['items']->map(fn ($i) => array_merge(['unit_cost' => '', 'notes' => ''], $i))->toJson() : "[{ material_id: '', quantity: '', unit_cost: '', notes: '' }]" }},
         addItem() { this.items.push({ material_id: '', quantity: '', unit_cost: '', notes: '' }); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         materialStocks: {{ $materialStocks->toJson() }},
@@ -28,6 +28,9 @@
       }">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
+    @if($prefill['project_id'] ?? null)
+        <input type="hidden" name="project_id" value="{{ $prefill['project_id'] }}">
+    @endif
 
     <div class="card mb-5">
         <div class="card-header">
@@ -70,7 +73,7 @@
                 <select name="destination_warehouse_id" class="form-select @error('destination_warehouse_id') is-invalid @enderror">
                     <option value="">{{ __('app.select') }}</option>
                     @foreach($warehouses as $warehouse)
-                        <option value="{{ $warehouse->id }}" @selected(old('destination_warehouse_id') == $warehouse->id)>{{ $warehouse->localized_name }}</option>
+                        <option value="{{ $warehouse->id }}" @selected(old('destination_warehouse_id', $prefill['destination_warehouse_id'] ?? '') == $warehouse->id)>{{ $warehouse->localized_name }}</option>
                     @endforeach
                 </select>
                 @error('destination_warehouse_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
@@ -122,7 +125,7 @@
                         @else
                         <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-32">{{ __('warehouse.voucher_item_quantity') }}</th>
                         @endif
-                        @if($type === 'receipt')
+                        @if(in_array($type, ['receipt', 'transfer']))
                         <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-36">{{ __('warehouse.voucher_item_unit_cost') }}</th>
                         @endif
                         <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_notes') }}</th>
@@ -155,7 +158,7 @@
                                        step="0.001" min="0.001" dir="ltr" class="form-input" required>
                             </td>
                             @endif
-                            @if($type === 'receipt')
+                            @if(in_array($type, ['receipt', 'transfer']))
                             <td class="px-5 py-2.5">
                                 <input type="number" :name="`items[${index}][unit_cost]`" x-model="item.unit_cost"
                                        step="0.0001" min="0" dir="ltr" class="form-input">

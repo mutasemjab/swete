@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', $modName) | ERP</title>
+    <title>@yield('title', $modName) | {{ __('app.erp_name') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { 50: '#fcf0f3', 100: '#f9dbe4', 200: '#f0adc1', 300: '#e8809e', 400: '#dc406d', 500: '#d5144c', 600: '#d1003c', 700: '#ab0031', 800: '#8e0029', 900: '#710020' } } } } };
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
 
     {{-- Search-and-select everywhere: add class="js-select2" to any <select> and it's upgraded
@@ -39,13 +42,13 @@
         .card-header { @apply px-6 py-4 border-b border-slate-100 flex items-center justify-between; }
 
         .btn          { @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed; }
-        .btn-primary  { @apply btn bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm hover:shadow-lg hover:shadow-indigo-200/60; }
+        .btn-primary  { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm hover:shadow-lg hover:shadow-brand-200/60; }
         .btn-secondary{ @apply btn bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300; }
         .btn-danger   { @apply btn bg-rose-600 text-white hover:bg-rose-700 shadow-sm hover:shadow-lg hover:shadow-rose-200/60; }
         .btn-sm       { @apply !px-3 !py-1.5 !text-xs !rounded-lg; }
 
         .form-label  { @apply block text-sm font-semibold text-slate-700 mb-1.5; }
-        .form-input  { @apply w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 placeholder:text-slate-400 transition-all duration-200; }
+        .form-input  { @apply w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 placeholder:text-slate-400 transition-all duration-200; }
         .form-input.is-invalid { @apply border-rose-400 focus:ring-rose-500/20 focus:border-rose-500; }
         .form-select { @apply form-input cursor-pointer; }
         .form-error  { @apply flex items-center gap-1.5 text-rose-500 text-xs mt-1.5 font-medium; }
@@ -267,7 +270,7 @@
             {{-- Breadcrumb --}}
             <nav class="flex items-center gap-2 text-sm flex-1 min-w-0" aria-label="breadcrumb">
                 <a href="{{ route('dashboard') }}"
-                   class="text-slate-400 hover:text-indigo-600 transition-colors flex items-center gap-1.5 flex-shrink-0">
+                   class="text-slate-400 hover:text-brand-600 transition-colors flex items-center gap-1.5 flex-shrink-0">
                     <i class="fa-solid fa-house text-xs"></i>
                     <span class="hidden sm:inline">{{ __('app.home') }}</span>
                 </a>

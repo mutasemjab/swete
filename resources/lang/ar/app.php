@@ -92,8 +92,8 @@ return [
     'no_data'            => 'لا توجد بيانات بعد.',
 
     // ── ERP general ──────────────────────────────────────────────────────────
-    'erp_name'           => 'نظام ERP',
-    'erp_subtitle'       => 'Enterprise Resource Planning',
+    'erp_name'           => 'مؤسسة علاء الدين السويطي الهندسية',
+    'erp_subtitle'       => 'نظام إدارة الموارد',
     'system_modules'     => 'أقسام النظام',
     'open_module'        => 'فتح القسم',
     'greeting_morning'   => 'صباح الخير',

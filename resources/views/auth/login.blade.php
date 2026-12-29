@@ -16,13 +16,13 @@
     </style>
 
     {{-- Card header --}}
-    <div class="bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 px-8 py-8 text-center relative overflow-hidden">
+    <div class="bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 px-8 py-8 text-center relative overflow-hidden">
         <div class="absolute -top-8 -end-8 w-28 h-28 bg-white/10 rounded-full pointer-events-none"></div>
-        <div class="absolute -bottom-6 -start-6 w-24 h-24 bg-violet-400/20 rounded-full pointer-events-none"></div>
+        <div class="absolute -bottom-6 -start-6 w-24 h-24 bg-white/10 rounded-full pointer-events-none"></div>
 
         <div class="relative">
-            <div class="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
-                <i class="fa-solid fa-diagram-project text-white text-2xl"></i>
+            <div class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner overflow-hidden">
+                <img src="{{ url('assets/images/logo-mark.jpg') }}" alt="{{ __('app.erp_name') }}" class="w-full h-full object-cover">
             </div>
             <h1 class="text-white font-black text-2xl leading-tight">{{ __('app.erp_name') }}</h1>
             <p class="text-white/60 text-sm mt-1.5 font-medium">{{ __('app.erp_subtitle') }}</p>
@@ -97,7 +97,7 @@
                 <input id="remember"
                        type="checkbox"
                        name="remember"
-                       class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                       class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer">
                 <label for="remember" class="text-sm text-slate-600 cursor-pointer select-none">
                     {{ __('app.remember_me') }}
                 </label>
@@ -105,9 +105,9 @@
 
             {{-- Submit --}}
             <button type="submit"
-                    class="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-indigo-600
+                    class="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-brand-600
                            text-white font-black text-base rounded-xl
-                           hover:bg-indigo-700 hover:shadow-xl hover:shadow-indigo-500/30
+                           hover:bg-brand-700 hover:shadow-xl hover:shadow-brand-500/30
                            active:scale-[0.98] transition-all duration-200">
                 <i class="fa-solid fa-right-to-bracket {{ $isRtl ? 'fa-flip-horizontal' : '' }}"></i>
                 {{ __('app.login_btn') }}

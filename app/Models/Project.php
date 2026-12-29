@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -40,6 +41,50 @@ class Project extends Model
         'is_current' => 'boolean',
         'version'    => 'integer',
     ];
+
+    /**
+     * Auto-provisioned the moment the project becomes active — see provisionWarehouse() and the
+     * `saved` hook below. Every active project is required to have one, so purchase invoices for
+     * it can transfer received stock there and the warehouse movements report can show what came
+     * in for this project and its value.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Project $project) {
+            if ($project->is_current && $project->status === 'active'
+                && ($project->wasRecentlyCreated || $project->wasChanged('status'))) {
+                $project->provisionWarehouse();
+            }
+        });
+    }
+
+    /** Returns null without creating anything if there's no branch to hang the warehouse off of —
+     *  that's a NOT NULL column, and this auto-provisioning is a background side effect, not a
+     *  user-facing action, so it fails silently rather than blocking the project save. */
+    public function provisionWarehouse(): ?Warehouse
+    {
+        $branchId = Warehouse::where('is_main', true)->value('branch_id') ?? Branch::query()->value('id');
+
+        if (! $branchId) {
+            return null;
+        }
+
+        return Warehouse::firstOrCreate(
+            ['project_id' => $this->id],
+            [
+                'branch_id' => $branchId,
+                'name'      => 'مستودع مشروع: ' . $this->title,
+                'name_en'   => 'Project Warehouse: ' . ($this->title_en ?: $this->title),
+                'is_main'   => false,
+                'status'    => true,
+            ]
+        );
+    }
+
+    public function warehouse(): HasOne
+    {
+        return $this->hasOne(Warehouse::class);
+    }
 
     public function tender(): BelongsTo
     {

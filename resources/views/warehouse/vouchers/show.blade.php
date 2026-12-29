@@ -44,6 +44,14 @@
             <dd class="font-bold text-slate-800">{{ $voucher->destinationWarehouse?->localized_name }}</dd>
         </div>
         @endif
+        @if($voucher->project)
+        <div>
+            <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.voucher_project') }}</dt>
+            <dd class="font-bold text-slate-800">
+                <a href="{{ route('projects.show', $voucher->project) }}" class="text-indigo-600 hover:underline">{{ $voucher->project->localized_title }}</a>
+            </dd>
+        </div>
+        @endif
         @if($voucher->customer)
         <div>
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.voucher_customer') }}</dt>
@@ -87,7 +95,7 @@
                 <tr>
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_material') }}</th>
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ $type === 'stocktake' ? __('warehouse.voucher_item_counted_quantity') : __('warehouse.voucher_item_quantity') }}</th>
-                    @if($type === 'receipt')
+                    @if(in_array($type, ['receipt', 'transfer']))
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_unit_cost') }}</th>
                     @endif
                     <th class="px-5 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('warehouse.voucher_item_notes') }}</th>
@@ -101,7 +109,7 @@
                         <span class="text-xs text-slate-400 ms-1">{{ $item->material?->unit?->symbol }}</span>
                     </td>
                     <td class="px-5 py-3 text-slate-700">{{ number_format($item->quantity, 3) }}</td>
-                    @if($type === 'receipt')
+                    @if(in_array($type, ['receipt', 'transfer']))
                     <td class="px-5 py-3 text-slate-700">{{ $item->unit_cost !== null ? number_format($item->unit_cost, 4) : '—' }}</td>
                     @endif
                     <td class="px-5 py-3 text-slate-500">{{ $item->notes ?? '—' }}</td>

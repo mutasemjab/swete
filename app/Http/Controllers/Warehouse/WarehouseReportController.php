@@ -35,15 +35,21 @@ class WarehouseReportController extends ModuleController
         return $this->moduleView('warehouse.reports.materials', compact('stocks', 'warehouses', 'categories'));
     }
 
-    /** Inbound (stock-in) report, sourced from posted receipt vouchers only. */
+    /**
+     * Per-warehouse movement ledger: what came in (receipt), what went out (issue), and what was
+     * transferred (transfer, both legs), so a warehouse's full activity can be read in one place.
+     */
     public function stocktake(Request $request)
     {
-        $query = MaterialStockMovement::with(['material.unit', 'warehouse', 'stockVoucher'])
-            ->where('type', 'in')
-            ->whereHas('stockVoucher', fn ($q) => $q->where('type', 'receipt'));
+        $query = MaterialStockMovement::with(['material.unit', 'warehouse', 'stockVoucher.project', 'stockVoucher.items'])
+            ->whereHas('stockVoucher', fn ($q) => $q->whereIn('type', ['receipt', 'issue', 'transfer']));
 
         if ($request->filled('warehouse_id')) {
             $query->where('warehouse_id', $request->input('warehouse_id'));
+        }
+
+        if ($request->filled('voucher_type')) {
+            $query->whereHas('stockVoucher', fn ($q) => $q->where('type', $request->input('voucher_type')));
         }
 
         if ($request->filled('date_from')) {

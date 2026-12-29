@@ -22,6 +22,7 @@ class PurchaseInvoice extends Model
         'supplier_id',
         'supplier_invoice_number',
         'warehouse_id',
+        'project_id',
         'purchase_order_id',
         'stock_voucher_id',
         'date',
@@ -50,6 +51,11 @@ class PurchaseInvoice extends Model
     public function purchaseOrder(): BelongsTo
     {
         return $this->belongsTo(PurchaseOrder::class);
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function stockVoucher(): BelongsTo

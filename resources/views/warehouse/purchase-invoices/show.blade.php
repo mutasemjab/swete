@@ -48,6 +48,14 @@
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.voucher_created_by') }}</dt>
             <dd class="font-bold text-slate-800">{{ $invoice->creator?->name }}</dd>
         </div>
+        @if($invoice->project)
+        <div>
+            <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.purchase_invoice_project') }}</dt>
+            <dd class="font-bold text-slate-800">
+                <a href="{{ route('projects.show', $invoice->project) }}" class="text-indigo-600 hover:underline">{{ $invoice->project->localized_title }}</a>
+            </dd>
+        </div>
+        @endif
         @if($invoice->purchaseOrder)
         <div>
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.purchase_invoice_from_order') }}</dt>

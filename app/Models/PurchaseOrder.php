@@ -16,6 +16,7 @@ class PurchaseOrder extends Model
         'number',
         'supplier_id',
         'warehouse_id',
+        'project_id',
         'date',
         'notes',
         'subtotal',
@@ -41,9 +42,19 @@ class PurchaseOrder extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseOrderItem::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderAttachment::class);
     }
 
     public function creator(): BelongsTo

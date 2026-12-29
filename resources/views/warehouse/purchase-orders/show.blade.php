@@ -48,6 +48,14 @@
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.purchase_order_date') }}</dt>
             <dd class="font-bold text-slate-800" dir="ltr">{{ $order->date->format('Y-m-d') }}</dd>
         </div>
+        @if($order->project)
+        <div>
+            <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.purchase_order_project') }}</dt>
+            <dd class="font-bold text-slate-800">
+                <a href="{{ route('projects.show', $order->project) }}" class="text-indigo-600 hover:underline">{{ $order->project->localized_title }}</a>
+            </dd>
+        </div>
+        @endif
         <div>
             <dt class="text-slate-400 font-medium mb-0.5">{{ __('warehouse.voucher_created_by') }}</dt>
             <dd class="font-bold text-slate-800">{{ $order->creator?->name }}</dd>
@@ -98,6 +106,51 @@
                 </tr>
             </tfoot>
         </table>
+    </div>
+</div>
+
+<div class="card overflow-hidden mt-5">
+    <div class="card-header">
+        <h3 class="font-bold text-slate-700">{{ __('warehouse.attachments') }}</h3>
+    </div>
+    <div class="px-6 py-5">
+        @forelse($order->attachments as $attachment)
+            <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                <a href="{{ $attachment->url }}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-paperclip"></i>
+                    {{ $attachment->label ?: $attachment->original_name }}
+                </a>
+                @can('warehouse.purchase_orders.edit')
+                <form action="{{ route('purchase-orders.attachments.destroy', [$order, $attachment]) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all">
+                        <i class="fa-solid fa-trash text-sm"></i>
+                    </button>
+                </form>
+                @endcan
+            </div>
+        @empty
+            <p class="text-sm text-slate-400 mb-4">{{ __('warehouse.no_attachments') }}</p>
+        @endforelse
+
+        @can('warehouse.purchase_orders.edit')
+        <form action="{{ route('purchase-orders.attachments.store', $order) }}" method="POST" enctype="multipart/form-data" class="flex items-end gap-3 flex-wrap mt-4 pt-4 border-t border-slate-100">
+            @csrf
+            <div class="flex-1 min-w-56">
+                <label class="form-label">{{ __('warehouse.attachment_file') }}</label>
+                <input type="file" name="file" class="form-input">
+            </div>
+            <div class="flex-1 min-w-40">
+                <label class="form-label">{{ __('warehouse.attachment_label') }}</label>
+                <input type="text" name="label" class="form-input">
+            </div>
+            <button type="submit" class="btn-secondary">
+                <i class="fa-solid fa-plus"></i>
+                {{ __('warehouse.attachment_add') }}
+            </button>
+        </form>
+        @endcan
     </div>
 </div>
 @endsection

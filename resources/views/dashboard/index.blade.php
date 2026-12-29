@@ -16,6 +16,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { 50: '#fcf0f3', 100: '#f9dbe4', 200: '#f0adc1', 300: '#e8809e', 400: '#dc406d', 500: '#d5144c', 600: '#d1003c', 700: '#ab0031', 800: '#8e0029', 900: '#710020' } } } } };
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
 
     <style type="text/tailwindcss">
@@ -38,17 +41,17 @@
         }
         .module-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 20px 40px -8px rgba(79, 70, 229, 0.12), 0 8px 16px -4px rgba(0,0,0,0.06);
+            box-shadow: 0 20px 40px -8px rgba(209, 0, 60, 0.12), 0 8px 16px -4px rgba(0,0,0,0.06);
         }
         .module-card:hover .card-icon-wrap {
-            background-color: #4f46e5;
+            background-color: #d1003c;
         }
         .module-card:hover .card-icon-wrap i {
             color: #ffffff;
         }
         .module-card:hover .card-arrow {
             transform: {{ $isRtl ? 'translateX(4px)' : 'translateX(-4px)' }};
-            color: #4f46e5;
+            color: #d1003c;
         }
         .card-icon-wrap {
             transition: background-color 0.3s ease;
@@ -70,8 +73,8 @@
 
     {{-- Subtle texture overlay --}}
     <div class="absolute inset-0 opacity-30 overflow-hidden pointer-events-none"
-         style="background-image: radial-gradient(circle at 20% 50%, rgba(99,102,241,0.3) 0%, transparent 50%),
-                                  radial-gradient(circle at 80% 20%, rgba(139,92,246,0.2) 0%, transparent 40%);"></div>
+         style="background-image: radial-gradient(circle at 20% 50%, rgba(209,0,60,0.3) 0%, transparent 50%),
+                                  radial-gradient(circle at 80% 20%, rgba(209,0,60,0.2) 0%, transparent 40%);"></div>
 
     <div class="relative max-w-7xl mx-auto px-6 py-5">
 
@@ -80,8 +83,8 @@
 
             {{-- Logo --}}
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-900/50">
-                    <i class="fa-solid fa-diagram-project text-white text-base"></i>
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-lg overflow-hidden flex-shrink-0">
+                    <img src="{{ url('assets/images/logo-mark.jpg') }}" alt="{{ __('app.erp_name') }}" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <h1 class="text-white font-black text-lg leading-none">{{ __('app.erp_name') }}</h1>
@@ -120,10 +123,10 @@
                          class="absolute end-0 top-full mt-2 w-32 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50">
                         <a href="{{ route('lang.switch', 'ar') }}"
                            class="block px-4 py-2 text-sm hover:bg-slate-50 transition-colors
-                                  {{ $isRtl ? 'text-indigo-600 font-bold' : 'text-slate-700' }}">العربية</a>
+                                  {{ $isRtl ? 'text-brand-600 font-bold' : 'text-slate-700' }}">العربية</a>
                         <a href="{{ route('lang.switch', 'en') }}"
                            class="block px-4 py-2 text-sm hover:bg-slate-50 transition-colors
-                                  {{ !$isRtl ? 'text-indigo-600 font-bold' : 'text-slate-700' }}">English</a>
+                                  {{ !$isRtl ? 'text-brand-600 font-bold' : 'text-slate-700' }}">English</a>
                     </div>
                 </div>
 
@@ -132,7 +135,7 @@
                     <button @click="open = !open"
                             class="flex items-center gap-2.5 bg-white/10 hover:bg-white/20
                                    rounded-xl px-3 py-2 transition-all border border-white/10">
-                        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center
+                        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center
                                     text-white font-black text-xs flex-shrink-0">
                             {{ Auth::user()->initials }}
                         </div>
@@ -177,13 +180,13 @@
 
         {{-- Greeting --}}
         <div class="hero-text mt-8 mb-7">
-            <p class="text-indigo-400 font-semibold text-sm mb-2 flex items-center gap-2">
-                <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full inline-block animate-pulse"></span>
+            <p class="text-brand-400 font-semibold text-sm mb-2 flex items-center gap-2">
+                <span class="w-1.5 h-1.5 bg-brand-400 rounded-full inline-block animate-pulse"></span>
                 {{ __('app.welcome_msg') }}
             </p>
             <h2 class="text-white font-black text-3xl sm:text-4xl leading-tight">
                 <span id="greeting"></span>،
-                <span class="text-indigo-300">{{ explode(' ', Auth::user()->name)[0] }}</span>
+                <span class="text-brand-300">{{ explode(' ', Auth::user()->name)[0] }}</span>
             </h2>
         </div>
     </div>
@@ -228,7 +231,7 @@
                 <p class="text-xs text-slate-500">{{ __('crm.my_appointments_hint') }}</p>
             </div>
             <a href="{{ route('appointments.index', ['assigned_to' => Auth::id(), 'status' => 'scheduled']) }}"
-               class="text-xs font-bold text-indigo-600 hover:underline">{{ __('crm.view_all') }}</a>
+               class="text-xs font-bold text-brand-600 hover:underline">{{ __('crm.view_all') }}</a>
         </div>
         <div class="divide-y divide-slate-100">
             @foreach($myAppointments as $appt)
@@ -267,8 +270,8 @@
     @if($myAssignedItems->isNotEmpty())
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mb-8 overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                <i class="fa-solid fa-list-check text-indigo-600 text-sm"></i>
+            <div class="w-9 h-9 rounded-xl bg-brand-100 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-list-check text-brand-600 text-sm"></i>
             </div>
             <div class="flex-1">
                 <h3 class="text-base font-black text-slate-800">{{ __('tenders.project_quote_items_section') }}</h3>
@@ -278,7 +281,7 @@
             @foreach($myAssignedItems as $assignment)
                 <div class="px-6 py-3.5 flex items-center gap-4 flex-wrap">
                     <div class="flex-1 min-w-48">
-                        <a href="{{ route('projects.show', $assignment->project) }}" class="font-bold text-slate-800 text-sm hover:text-indigo-600">
+                        <a href="{{ route('projects.show', $assignment->project) }}" class="font-bold text-slate-800 text-sm hover:text-brand-600">
                             {{ $assignment->project->number }} — {{ $assignment->item->material?->localized_name }}
                         </a>
                         <p class="text-xs text-slate-500 mt-0.5">{{ $assignment->project->localized_title }}</p>
@@ -310,7 +313,7 @@
             @foreach($myManagedProjects as $project)
                 <div class="px-6 py-3.5 flex items-center gap-4 flex-wrap">
                     <div class="flex-1 min-w-48">
-                        <a href="{{ route('projects.show', $project) }}" class="font-bold text-slate-800 text-sm hover:text-indigo-600">
+                        <a href="{{ route('projects.show', $project) }}" class="font-bold text-slate-800 text-sm hover:text-brand-600">
                             {{ $project->number }} — {{ $project->localized_title }}
                         </a>
                     </div>
@@ -359,7 +362,7 @@
                     </div>
 
                     {{-- Name + description --}}
-                    <h3 class="text-base font-black text-slate-800 mb-1.5 group-hover:text-indigo-700 transition-colors">
+                    <h3 class="text-base font-black text-slate-800 mb-1.5 group-hover:text-brand-700 transition-colors">
                         {{ $modName }}
                     </h3>
                     <p class="text-sm text-slate-400 leading-relaxed">{{ $modDesc }}</p>

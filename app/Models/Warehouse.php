@@ -13,6 +13,7 @@ class Warehouse extends Model
 
     protected $fillable = [
         'branch_id',
+        'project_id',
         'name',
         'name_en',
         'is_main',
@@ -27,6 +28,11 @@ class Warehouse extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function getLocalizedNameAttribute(): string

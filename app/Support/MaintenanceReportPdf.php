@@ -66,7 +66,10 @@ class MaintenanceReportPdf
             'autoScriptToLang' => true, 'autoLangToFont' => true,
         ]);
         $pdf->SetTitle('Maintenance report / تقرير صيانة');
-        $pdf->SetHTMLHeader('<div style="border-bottom:2px solid #0f766e;color:#0f766e;font-size:13pt;font-weight:bold">Aladdin Sweiti Engineering Est.<br><span dir="rtl">مؤسسة علاء الدين السويطي الهندسية</span></div>');
+        $logoTag = is_file(base_path('assets/images/logo-mark.jpg'))
+            ? '<img src="data:image/jpeg;base64,'.base64_encode(file_get_contents(base_path('assets/images/logo-mark.jpg'))).'" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px">'
+            : '';
+        $pdf->SetHTMLHeader('<div style="border-bottom:2px solid #d1003c;color:#d1003c;font-size:13pt;font-weight:bold;display:flex;align-items:center">'.$logoTag.'<span>Aladdin Sweiti Engineering Est.<br><span dir="rtl">مؤسسة علاء الدين السويطي الهندسية</span></span></div>');
         $pdf->SetHTMLFooter('<div style="border-top:1px solid #ccc;text-align:center;font-size:8pt">info@asee-eng.com · www.asee-eng.com · +(962) (6) 585 5959<br>{PAGENO} / {nbpg}</div>');
 
         return $pdf;

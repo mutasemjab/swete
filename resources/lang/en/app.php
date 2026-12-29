@@ -92,8 +92,8 @@ return [
     'no_data'            => 'No data available yet.',
 
     // ── ERP general ──────────────────────────────────────────────────────────
-    'erp_name'           => 'ERP System',
-    'erp_subtitle'       => 'Enterprise Resource Planning',
+    'erp_name'           => 'Aladdin Sweiti Engineering Est.',
+    'erp_subtitle'       => 'Resource Management System',
     'system_modules'     => 'System Modules',
     'open_module'        => 'Open Module',
     'greeting_morning'   => 'Good Morning',

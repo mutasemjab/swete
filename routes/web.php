@@ -18,6 +18,7 @@ use App\Http\Controllers\Warehouse\MaterialCategoryController;
 use App\Http\Controllers\Warehouse\UnitController;
 use App\Http\Controllers\Warehouse\MaterialController;
 use App\Http\Controllers\Warehouse\StockVoucherController;
+use App\Http\Controllers\Warehouse\PurchaseOrderAttachmentController;
 use App\Http\Controllers\Warehouse\PurchaseOrderController;
 use App\Http\Controllers\Warehouse\PurchaseInvoiceController;
 use App\Http\Controllers\Warehouse\PurchaseReturnInvoiceController;
@@ -285,6 +286,8 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('purchase-orders', PurchaseOrderController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_orders.create');
     Route::resource('purchase-orders', PurchaseOrderController::class)->only(['edit', 'update'])->middleware('permission:warehouse.purchase_orders.edit');
     Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
+    Route::post('purchase-orders/{purchaseOrder}/attachments', [PurchaseOrderAttachmentController::class, 'store'])->name('purchase-orders.attachments.store')->middleware('permission:warehouse.purchase_orders.edit');
+    Route::delete('purchase-orders/{purchaseOrder}/attachments/{attachment}', [PurchaseOrderAttachmentController::class, 'destroy'])->name('purchase-orders.attachments.destroy')->middleware('permission:warehouse.purchase_orders.edit');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_invoices.create');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
     Route::resource('purchase-return-invoices', PurchaseReturnInvoiceController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_return_invoices.create');

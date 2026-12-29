@@ -88,6 +88,17 @@
             </div>
 
             <div>
+                <label class="form-label">{{ __('warehouse.purchase_invoice_project') }}</label>
+                <select name="project_id" class="js-select2 form-select @error('project_id') is-invalid @enderror">
+                    <option value="">{{ __('app.select') }}</option>
+                    @foreach($projects as $project)
+                        <option value="{{ $project->id }}" @selected(old('project_id', $purchaseOrder?->project_id) == $project->id)>{{ $project->localized_title }}</option>
+                    @endforeach
+                </select>
+                @error('project_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="form-label">{{ __('warehouse.purchase_invoice_date') }} <span class="text-rose-500">*</span></label>
                 <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}"
                        class="form-input @error('date') is-invalid @enderror">

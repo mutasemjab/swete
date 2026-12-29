@@ -25,6 +25,7 @@ class StockVoucher extends Model
         'warehouse_id',
         'destination_warehouse_id',
         'customer_id',
+        'project_id',
         'date',
         'reference_no',
         'notes',
@@ -52,6 +53,13 @@ class StockVoucher extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** Only ever set on a transfer created from a project's purchase invoice — see
+     *  StockVoucherController::create()'s ?purchase_invoice_id= prefill. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function items(): HasMany
