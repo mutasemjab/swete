@@ -3,14 +3,14 @@
 @section('title', $ticket->number)
 @section('breadcrumb', $ticket->number)
 
-@php($backUrl = \App\Support\BackNavigation::url([], 'material-order-tickets.index'))
+@php $backUrl = \App\Support\BackNavigation::url([], 'material-order-tickets.index'); @endphp
 
 @section('content')
 <div class="page-header">
     <div>
         <h1 class="page-title flex items-center gap-3">
             {{ $ticket->number }}
-            @php($statusColors = ['open' => 'amber', 'converted' => 'emerald', 'cancelled' => 'slate'])
+            @php $statusColors = ['open' => 'amber', 'converted' => 'emerald', 'cancelled' => 'slate']; @endphp
             <span class="badge bg-{{ $statusColors[$ticket->status] }}-100 text-{{ $statusColors[$ticket->status] }}-700">{{ __('material_orders.ticket_status_' . $ticket->status) }}</span>
         </h1>
         <p class="page-subtitle">{{ __('material_orders.ticket_requested_by_on', ['user' => $ticket->requester?->name, 'date' => $ticket->created_at->format('Y-m-d')]) }}</p>
@@ -26,7 +26,25 @@
 </div>
 @endif
 
-@can('warehouse.view')
+@php
+    $pending = $ticket->items->reject(fn ($line) => $line->processed());
+    $canTransfer = $myChannel && $ticket->isOpen() && $ticket->fulfillment_status !== 'done' && $pending->contains('channel', $myChannel);
+    $canHandleInternal = $ticket->isOpen() && (!$internalOwner || $myChannel === 'internal')
+        && ($pending->contains('channel', 'internal') || ($ticket->items->isEmpty() && $ticket->channel === 'internal'));
+    $destination = $myChannel === 'external' ? 'internal' : 'external';
+@endphp
+@foreach($errors->all() as $message)<p class="form-error mb-2">{{ $message }}</p>@endforeach
+@if($ticket->reminder)
+    <div class="card px-6 py-4 mb-5 flex flex-wrap gap-3">
+        @can('tenders.view')
+        <a class="btn-secondary" href="{{ route('purchase-request-reminders.show', $ticket->reminder) }}">{{ __('material_orders.view_details') }}</a>
+        @endcan
+        @foreach($ticket->reminder->attachments as $attachment)
+            <a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="{{ $attachment->url }}"><i class="fa-solid fa-paperclip"></i> {{ $attachment->original_name }}</a>
+        @endforeach
+    </div>
+@endif
+@if(auth()->user()->can('warehouse.view') && $canHandleInternal && !$pending->contains('channel','external'))
 <div class="card px-6 py-4 mb-5">
     <form action="{{ route('material-order-tickets.fulfillment-status.update', $ticket) }}" method="POST" class="flex flex-wrap items-center gap-3">
         @csrf
@@ -34,7 +52,7 @@
         <label class="text-sm font-bold text-slate-600">{{ __('material_orders.ticket_fulfillment_status') }}</label>
         <select name="fulfillment_status" class="js-select2 form-select !w-auto" onchange="this.form.submit()">
             <option value="">—</option>
-            @foreach(['available', 'not_available', 'done', 'external_purchase'] as $status)
+            @foreach($ticket->items->isEmpty() ? ['available', 'not_available', 'done', 'external_purchase'] : ['available','not_available','done'] as $status)
                 <option value="{{ $status }}" @selected($ticket->fulfillment_status === $status)>{{ __('material_orders.ticket_fulfillment_status_' . $status) }}</option>
             @endforeach
         </select>
@@ -44,7 +62,7 @@
 <p class="text-xs text-slate-400 mb-3">
     {{ __('material_orders.ticket_fulfillment_status') }}: <span class="font-bold text-slate-600">{{ __('material_orders.ticket_fulfillment_status_' . $ticket->fulfillment_status) }}</span>
 </p>
-@endcan
+@endif
 
 <div class="card px-6 py-5 mb-5">
     @if($ticket->project)
@@ -133,14 +151,23 @@
 <div class="card overflow-hidden mb-5">
     <div class="card-header">
         <h3 class="font-bold text-slate-700">{{ __('material_orders.ticket_items') }}</h3>
+        @if($myChannel === 'external' && $ticket->isOpen() && ($pending->contains('channel', 'external') || ($ticket->items->isEmpty() && $ticket->channel === 'external')))
+            @can('external_purchases.purchase_requests.create')
+            <a class="btn-primary" href="{{ route('purchase-requests.create', ['ticket_id' => $ticket->id]) }}">{{ __('tenders.reminder_create_pr') }}</a>
+            @endcan
+        @endif
     </div>
     <div class="px-6 py-5">
         @if($ticket->items->isEmpty())
             <p class="text-sm text-slate-400">{{ __('material_orders.ticket_no_items') }}</p>
         @else
+            <form action="{{ route('material-order-tickets.transfer', $ticket) }}" method="POST" class="overflow-x-auto" x-data="{ selected: [] }">
+            @csrf
+            <input type="hidden" name="channel" value="{{ $destination }}">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-start text-xs font-black text-slate-500 uppercase tracking-wider">
+                        <th class="text-start py-1.5">{{ __('material_orders.channel') }}</th>
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_material') }}</th>
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_quantity') }}</th>
                         <th class="text-start py-1.5">{{ __('material_orders.ticket_item_price') }}</th>
@@ -150,14 +177,42 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($ticket->items as $item)
                     <tr>
+                        <td class="py-2">
+                            <label class="flex gap-2 items-center">
+                                @if($canTransfer && $item->channel === $myChannel && !$item->processed())
+                                    <input type="checkbox" name="item_ids[]" value="{{ $item->id }}" x-model="selected">
+                                @endif
+                                {{ __('material_orders.'.$item->channel) }}
+                            </label>
+                            @if($item->processed())<span class="badge bg-emerald-100 text-emerald-700">{{ __('material_orders.closed_line') }}</span>@endif
+                            @if($item->purchase_request_id) @can('external_purchases.view')<a class="text-indigo-600" href="{{ route('purchase-requests.show', $item->purchase_request_id) }}">{{ __('app.view') }}</a>@endcan @endif
+                            @if($item->purchase_order_id) @can('warehouse.view')<a class="text-indigo-600" href="{{ route('purchase-orders.show', $item->purchase_order_id) }}">{{ __('app.view') }}</a>@endcan @endif
+                        </td>
                         <td class="py-2 text-slate-700">{{ $item->material?->localized_name }} ({{ $item->material?->code }})</td>
                         <td class="py-2 font-bold text-slate-800" dir="ltr">{{ number_format($item->quantity, 3) }}</td>
                         <td class="py-2 text-slate-700" dir="ltr">{{ $item->price !== null ? number_format($item->price, 4) : '—' }}</td>
-                        <td class="py-2 text-slate-500">{{ $item->note }}</td>
+                        <td class="py-2 text-slate-500">{{ $item->note }} {{ $item->reminderItem?->ercd }}
+                            @foreach($item->reminderItem?->features ?? [] as $feature)<p>{{ $feature->value }}</p>@endforeach
+                        </td>
                     </tr>
                     @endforeach
                 </tbody>
             </table>
+            @if($canTransfer)
+                <button class="btn-primary mt-4" :disabled="selected.length === 0">
+                    <i class="fa-solid fa-right-left"></i> {{ __('material_orders.transfer') }} · {{ __('material_orders.'.$destination) }}
+                    <span x-text="selected.length"></span>
+                </button>
+            @endif
+            </form>
+            @if($history->isNotEmpty())
+                <details class="mt-4 border-t pt-3">
+                    <summary class="font-bold cursor-pointer">{{ __('material_orders.transfer_history') }}</summary>
+                    @foreach($history as $transfer)
+                        <p class="text-sm mt-2">{{ $ticket->items->find($transfer->item_id)?->material?->localized_name }} · {{ $transfer->sender }} → {{ $transfer->recipient }} · <bdi>{{ $transfer->created_at }}</bdi></p>
+                    @endforeach
+                </details>
+            @endif
         @endif
     </div>
 </div>
@@ -179,7 +234,7 @@
                         @if($quote->note)<p class="text-sm text-slate-600 mt-1">{{ $quote->note }}</p>@endif
                         @if($quote->file_url)<a href="{{ $quote->file_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline"><i class="fa-solid fa-paperclip"></i> {{ __('material_orders.quote_file') }}</a>@endif
                     </div>
-                    @if($ticket->isOpen() && Auth::user()->can('warehouse.purchase_orders.create'))
+                    @if($canHandleInternal && $ticket->fulfillment_status !== 'done' && Auth::user()->can('warehouse.purchase_orders.create'))
                     <form action="{{ route('material-order-tickets.quotes.convert', [$ticket, $quote]) }}" method="POST">
                         @csrf
                         <button type="submit" class="btn-primary btn-sm">
@@ -193,7 +248,7 @@
             </ul>
         @endif
 
-        @if($ticket->isOpen())
+        @if($canHandleInternal && $ticket->fulfillment_status !== 'done')
         @can('warehouse.view')
         <form action="{{ route('material-order-tickets.quotes.store', $ticket) }}" method="POST" enctype="multipart/form-data" class="border-t border-slate-100 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             @csrf

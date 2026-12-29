@@ -36,6 +36,9 @@
             </h3>
         </div>
         <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @unless($reminder)
+                @include('material-orders.tickets._channel', ['defaultChannel' => 'external'])
+            @endunless
             <div>
                 <label class="form-label">{{ __('tenders.project') }} <span class="text-rose-500">*</span></label>
                 <select name="project_id" x-model="projectId" class="js-select2 form-select @error('project_id') is-invalid @enderror">

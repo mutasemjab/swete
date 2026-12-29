@@ -11,6 +11,9 @@
         <h1 class="page-title">{{ __('material_orders.add_ticket_title') }}</h1>
         <p class="page-subtitle">{{ __('material_orders.add_ticket_subtitle') }}</p>
     </div>
+    @can('tenders.purchase_request_reminders.create')
+        <a href="{{ route('purchase-request-reminders.create') }}" class="btn-secondary"><i class="fa-solid fa-diagram-project"></i>{{ __('material_orders.project_request') }}</a>
+    @endcan
     @include('components.back-link', ['url' => $backUrl])
 </div>
 
@@ -32,6 +35,7 @@
             </h3>
         </div>
         <div class="px-6 py-5 space-y-5">
+            @include('material-orders.tickets._channel')
             <div>
                 <label class="form-label">{{ __('material_orders.ticket_description') }}</label>
                 <textarea name="description" rows="3" class="form-input @error('description') is-invalid @enderror">{{ old('description') }}</textarea>

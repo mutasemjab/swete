@@ -5,6 +5,7 @@
 
 @section('content')
 @php
+    $selectedItems = $analysis->items->filter(fn ($line) => $line->x8);
     $canEditAnalysisItems = auth()->user()->can('analyses.price_analyses.edit') || auth()->user()->can('tenders.price_analyses.edit');
 @endphp
 <div class="page-header">
@@ -13,10 +14,13 @@
         <p class="page-subtitle">{{ $analysis->number }} — {{ $analysis->branch?->localized_name }}</p>
     </div>
     <div class="flex items-center gap-2">
-        @if($canEditAnalysisItems)
+        @if($selectedItems->isNotEmpty() && auth()->user()->can('x8.view'))
+            <a href="{{ route('x8.show', $analysis->x8) }}" class="btn-secondary">{{ $analysis->x8->number }}</a>
+        @endif
+        @if($canEditAnalysisItems && $analysis->is_current)
         <a href="{{ route('price-analyses.x8.edit', $analysis) }}" class="btn-primary">
             <i class="fa-solid fa-pen"></i>
-            {{ __('app.edit') }}
+            {{ __($selectedItems->isEmpty() ? 'x8.create' : 'app.edit') }}
         </a>
         @endif
         <a href="{{ route('price-analyses.show', $analysis) }}" class="btn-secondary">
@@ -45,7 +49,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @foreach($analysis->items as $item)
+                @foreach($selectedItems as $item)
                 @php $status = $item->x8?->approval_status ?? 'pending'; @endphp
                 <tr class="hover:bg-slate-50/50 transition-colors">
                     <td class="px-5 py-3 font-bold text-slate-800">{{ $item->material?->localized_name ?: '—' }}</td>
@@ -54,6 +58,8 @@
                     <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->list_price, 3) }}</td>
                     <td class="px-5 py-3 text-slate-600" dir="ltr">{{ $item->x8?->required_discount_percent !== null ? number_format((float) $item->x8->required_discount_percent, 2) . '%' : '—' }}</td>
                     <td class="px-5 py-3 text-slate-600">
+                        @include('tenders.price-analyses._notes', ['line' => $item])
+                        @include('x8._attachment', ['entry' => $item->x8])
                         @forelse($item->x8?->notes ?? [] as $note)
                             <div class="text-sm">{{ $note }}</div>
                         @empty
@@ -61,13 +67,7 @@
                         @endforelse
                     </td>
                     <td class="px-5 py-3">
-                        @if($status === 'approved')
-                            <span class="badge bg-emerald-100 text-emerald-700">{{ __('x8.status_approved') }}</span>
-                        @elseif($status === 'rejected')
-                            <span class="badge bg-rose-100 text-rose-700">{{ __('x8.status_rejected') }}</span>
-                        @else
-                            <span class="badge bg-amber-100 text-amber-700">{{ __('x8.status_pending') }}</span>
-                        @endif
+                        @include('x8._status', ['entry' => $item->x8])
                     </td>
                 </tr>
                 @endforeach
@@ -89,7 +89,10 @@
                     <i class="fa-solid fa-paperclip"></i>
                     {{ $attachment->name }}
                 </a>
-                @if($canEditAnalysisItems)
+                @if($selectedItems->isNotEmpty() && auth()->user()->can('x8.view'))
+            <a href="{{ route('x8.show', $analysis->x8) }}" class="btn-secondary">{{ $analysis->x8->number }}</a>
+        @endif
+        @if($canEditAnalysisItems && $analysis->is_current)
                 <form action="{{ route('tenders.analysis-attachments.destroy', [$tender, $attachment]) }}" method="POST">
                     @csrf
                     @method('DELETE')
@@ -103,7 +106,10 @@
             <p class="text-sm text-slate-400 mb-4">{{ __('tenders.no_analysis_attachments') }}</p>
         @endforelse
 
-        @if($canEditAnalysisItems)
+        @if($selectedItems->isNotEmpty() && auth()->user()->can('x8.view'))
+            <a href="{{ route('x8.show', $analysis->x8) }}" class="btn-secondary">{{ $analysis->x8->number }}</a>
+        @endif
+        @if($canEditAnalysisItems && $analysis->is_current)
         <form action="{{ route('tenders.analysis-attachments.store', $tender) }}" method="POST" enctype="multipart/form-data"
               class="mt-4 pt-4 border-t border-slate-100 space-y-3"
               x-data="{

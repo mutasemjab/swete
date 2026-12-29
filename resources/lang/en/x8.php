@@ -12,7 +12,7 @@ return [
 
     // ── Index page ───────────────────────────────────────────────────────────
     'index_title'    => 'X8 Items',
-    'index_subtitle' => 'Every X8 record for a tender-linked price analysis — open one to approve or reject its items',
+    'index_subtitle' => 'Discount requests for selected analysis items',
     'no_items'        => 'No X8 records yet.',
     'col_number'      => 'X8 Number',
     'col_item_count'  => 'Items',
@@ -34,10 +34,10 @@ return [
     // ── Actions ──────────────────────────────────────────────────────────────
     'approve'          => 'Approve',
     'reject'           => 'Reject',
-    'reject_new_discount_label' => 'New required discount %',
-    'reject_submit'    => 'Reject & submit new %',
+    'reject_new_discount_label' => 'Granted discount percentage',
+    'reject_submit' => 'Reject and record discount',
     'item_approved'    => 'Item approved successfully.',
-    'item_rejected'    => 'Item rejected and the new discount % submitted.',
+    'item_rejected' => 'Request rejected and granted discount recorded.',
 
     // ── Pending section on "Projects Under Review" ──────────────────────────
     'pending_section'  => 'Pending X8 Items',
@@ -45,4 +45,12 @@ return [
     // ── Version history ──────────────────────────────────────────────────────
     'version_history'  => 'X8 Version History',
 
+    'create' => 'Create X8 request',
+    'select' => 'Select the required items',
+    'attachment' => 'Item attachment',
+    'attachment_name' => 'Attachment name',
+    'not_requested' => 'Not requested',
+    'stale' => 'The request changed. Reopen it before continuing.',
+    'linked_item' => 'Remove the line from X8 before deleting or replacing it.',
+    'selected' => 'Select at least one item from this analysis.',
 ];

@@ -54,7 +54,7 @@ class PriceAnalysis extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(PriceAnalysisItem::class);
+        return $this->hasMany(PriceAnalysisItem::class)->orderBy('id');
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\FormatsAddressLines;
 use App\Support\FileStorage;
+use App\Support\QuoteDocument;
 use Illuminate\Database\Eloquent\Model;
 
 class Branch extends Model
@@ -69,6 +70,16 @@ class Branch extends Model
     public function getLogoSecondaryUrlAttribute(): ?string
     {
         return FileStorage::url($this->logo_secondary_path);
+    }
+
+    /** Keep the original slot numbers even when a branch has gaps. */
+    public function quoteLogoPaths(): array
+    {
+        return array_filter([
+            1 => $this->quote_header_image1_path,
+            2 => $this->quote_header_image2_path,
+            3 => $this->quote_header_image3_path,
+        ]) ?: QuoteDocument::DEFAULT_LOGOS;
     }
 
     /** Up to 3 header images for the price-quote print document — whichever are uploaded, in order, no gaps for missing ones. */

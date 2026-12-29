@@ -34,7 +34,7 @@ return [
     'nav_purchase_request_approvers' => 'Purchase Request Approvers',
     'nav_maintenance_report_material_approvers' => 'Maintenance Report Material Approvers',
     'nav_maintenance_report_requested_material_approvers' => 'Requested-Material Release Approvers',
-    'nav_purchase_request_reminder_recipients' => 'Requested-Purchase Officers',
+    'nav_purchase_request_reminder_recipients' => 'Material and purchase request recipients',
 
     // ── Users ─────────────────────────────────────────────────────────────────
     'users'                 => 'Users',
@@ -245,7 +245,7 @@ return [
     'purchase_request_approvers_hint'    => 'Everyone selected here must approve a purchase request before its status becomes "Approved". If any one rejects, the request becomes "Rejected" once everyone has responded.',
     'purchase_request_approvers_saved'   => 'Approver list saved successfully.',
 
-    'purchase_request_reminder_recipients'          => 'Requested-Purchase Officers',
+    'purchase_request_reminder_recipients' => 'Material and purchase request recipients',
     'purchase_request_reminder_recipients_subtitle' => 'Who gets notified when an employee submits a request to raise a purchase request',
     'purchase_request_reminder_recipients_hint'     => 'Everyone selected here is notified of every new request, and any one of them can create the actual purchase request.',
     'purchase_request_reminder_recipients_saved'    => 'List saved successfully.',

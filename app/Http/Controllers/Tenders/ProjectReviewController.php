@@ -38,12 +38,10 @@ class ProjectReviewController extends ModuleController
             ->latest()
             ->get();
 
-        // Pending X8 items — approved/rejected ones don't belong in a review queue, and an item
-        // with no x8 row at all has never been decided on, so it counts as pending too.
         $pendingX8Items = PriceAnalysisItem::query()
             ->whereHas('priceAnalysis', fn ($q) => $q->where('is_current', true)->where('linked_type', 'tender'))
-            ->where(fn ($q) => $q->whereDoesntHave('x8')->orWhereHas('x8', fn ($q2) => $q2->where('approval_status', 'pending')))
-            ->with(['x8', 'material', 'priceAnalysis'])
+            ->whereHas('x8', fn ($q) => $q->where('approval_status', 'pending'))
+            ->with(['x8.x8', 'material', 'priceAnalysis'])
             ->latest('id')
             ->get();
 
@@ -55,7 +53,9 @@ class ProjectReviewController extends ModuleController
             }
         });
 
-        return $this->moduleView('tenders.project-reviews.index', compact('projects', 'variationOrders', 'pendingX8Items'));
+        $canDecideX8 = \App\Models\OrderResponsible::userId('external') === (int) $request->user()->id;
+
+        return $this->moduleView('tenders.project-reviews.index', compact('canDecideX8', 'projects', 'variationOrders', 'pendingX8Items'));
     }
 
     public function approve(Project $project)

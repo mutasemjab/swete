@@ -1,0 +1,110 @@
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {spawn,spawnSync}=require('node:child_process');
+const assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+
+(async()=>{
+ const root=path.resolve(__dirname,'../..'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'swete-quotes-browser-'));
+ const env={...process.env,APP_ENV:'local',APP_URL:'http://127.0.0.1:9087',DB_CONNECTION:'sqlite',DB_DATABASE:path.join(temp,'test.sqlite'),DATABASE_URL:'',CACHE_DRIVER:'array',MAIL_MAILER:'array',SESSION_DRIVER:'file',SWETE_BROWSER_TEST_ROOT:temp};
+ const setup=spawnSync('php',['tests/browser/setup-tenders.php'],{cwd:root,env,encoding:'utf8',windowsHide:true});
+ if(setup.status!==0)throw new Error(setup.stdout+setup.stderr);
+
+ const server=spawn('php',['-S','127.0.0.1:9087','tests/browser/router.php'],{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe']});
+ let log='';server.stderr.on('data',chunk=>log+=chunk);server.stdout.on('data',()=>{});
+ let browser,page;const errors=[];
+ try{
+  for(let i=0;i<50;i++){try{await fetch('http://127.0.0.1:9087/login');break;}catch{await new Promise(resolve=>setTimeout(resolve,100));}}
+  browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
+  const context=await browser.newContext({viewport:{width:1280,height:1000}});page=await context.newPage();page.on('requestfailed',req=>console.log(req.url().slice(0,90),req.failure()?.errorText));page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:9087/login');await page.locator('[name=email]').fill('browser@example.test');await page.locator('[name=password]').fill('local-browser-test');await page.locator('button[type=submit]').click();await page.waitForURL('**/m/visits/create');
+  const base='http://127.0.0.1:9087';
+  page.setDefaultTimeout(15000);
+  await page.goto(base+'/price-analyses/create?tender_id=1');
+  const field=key=>page.locator('[name="items[0]['+key+']"]');
+  await field('ciat_discount_id').selectOption('1',{force:true});
+  await field('ciat_model').fill('ZZ-818');
+  await field('list_price').fill('99');
+  await field('profit_percent').fill('5');
+  await field('shipping_currency_id').selectOption('2');
+  await field('shipping').fill('10');
+  await page.locator('[name="items[0][note_ids][]"]').first().check();
+  const save=async selector=>Promise.all([page.waitForNavigation(),page.locator(selector).first().click()]);
+  await save('form[action$="/price-analyses"] button[type="submit"]');
+  assert.match(page.url(),/price-analyses\/1/);
+  assert.match(await page.locator('body').innerText(),/7\.100/);
+  await page.goto(base+'/price-analyses/1/x8/edit');
+  await page.locator('tbody [type=checkbox]').first().check();
+  await page.locator('input[name$="[required_discount_percent]"]').fill('18');
+  await save('form[action$="/x8"] button[type="submit"]');
+  assert.match(await page.locator('body').innerText(),/18\.00/);
+  await page.goto(base+'/price-quotes/create?tender_id=1');
+  assert.equal(await page.locator('[name="logo_slots[]"]:checked').count(),2);
+  await page.locator('[name="logo_slots[]"]').first().uncheck();
+  await page.locator('button').filter({has:page.locator('i')}).evaluateAll(els=>els.find(el=>(el.getAttribute('@click')||'').includes('showAnalysisPicker = true')).click());
+  await page.locator('select[x-model=selectedAnalysisId]').selectOption('1');
+  await page.locator('[x-show="showAnalysisPicker"] button.btn-secondary').first().click();
+  assert.equal(await field('ciat_model').inputValue(),'ZZ-818');
+  assert.equal(await page.locator('[name="items[0][notes][0]"]').inputValue(),'Warranty text');
+  assert.equal(await page.locator('[name="logo_slots[]"]:checked').count(),1);
+  await page.locator('[x-show="showAnalysisPicker"] button').first().click();
+  await page.locator('[name="installments[0][description]"]').fill('Single payment');
+  await page.locator('[name="installments[0][percentage]"]').fill('100');
+  await save('form[action$="/price-quotes"] button[type="submit"]');
+  assert.match(page.url(),/price-quotes\/\d+/);
+  const id=page.url().match(/price-quotes\/(\d+)/)[1];
+  await page.goto(base+'/price-quotes/'+id+'/print?lang=ar');
+  assert.deepEqual(await page.locator('.item-name bdi').allTextContents(),['Cooling','Model ZZ-818','Technical']);
+  assert.equal(await page.locator('.item-notes').innerText(),'Warranty text');
+  assert.equal(await page.locator('.cover .logos img').count(),1);
+  assert.match(await page.locator('.cover .logos img').getAttribute('src'),/logo3.png/);
+  assert.equal(await page.locator('.cover .logos img').evaluate(el=>el.naturalWidth),40);
+  assert.equal(await page.locator('.closing .phone').innerText(),'+962 7 1000 0000');
+  assert.match(await page.locator('.closing').innerText(),/Quote Creator/);
+  assert.equal(await page.locator('.toolbar [role=status]').count(),0);
+  assert.match(await page.locator('.project').innerText(),/Project/);
+  assert.match(await page.locator('.reference').innerText(),/T-19/);
+  await page.emulateMedia({media:'print'});
+  await page.pdf({path:path.join(temp,'tender.pdf'),format:'A4',printBackground:true});
+  const word=await context.request.get(base+'/price-quotes/'+id+'/word?lang=ar');
+  assert.equal(word.status(),200);
+  assert.match(word.headers()['content-disposition'],/\.docx/);
+  fs.writeFileSync(path.join(temp,'tender.docx'),await word.body());
+  await page.emulateMedia({media:'screen'});
+  await page.goto(base+'/material-order-tickets/create');
+  await page.locator('select[name=channel]').selectOption('internal');
+  for(let i=0;i<2;i++){
+    await page.locator('button.btn-secondary.btn-sm').first().click();
+    await page.locator('[name="items['+i+'][material_id]"]').selectOption(String(i+1),{force:true});
+    await page.locator('[name="items['+i+'][quantity]"]').fill(String(i+3));
+  }
+  await save('form[action$="/material-order-tickets"] button[type=submit]');
+  assert.match(page.url(),/material-order-tickets\/\d+/);
+  const ticketUrl=page.url();
+  const transfer=async(actor,expected)=>{
+    const form=actor.locator('form[action$="/transfer"]');
+    const boxes=form.locator('input[type=checkbox]');
+    assert.equal(await boxes.count(),expected);
+    assert.equal(await boxes.first().inputValue(),'1');
+    await boxes.first().check();
+    await Promise.all([actor.waitForNavigation(),form.locator('button').click()]);
+    assert.equal(new URL(actor.url()).pathname,'/material-order-tickets');
+  };
+  await transfer(page,2);
+  const buyer=await browser.newPage();
+  buyer.on('pageerror',error=>errors.push(error.message));
+  await buyer.goto(base+'/login');
+  await buyer.locator('[name=email]').fill('buyer@example.test');
+  await buyer.locator('[name=password]').fill('local-browser-test');
+  await Promise.all([buyer.waitForNavigation(),buyer.locator('button[type=submit]').click()]);
+  await buyer.goto(ticketUrl);
+  await transfer(buyer,1);
+  await page.goto(ticketUrl);
+  assert.equal(await page.locator('form[action$="/transfer"] input[type=checkbox]').count(),2);
+  assert.deepEqual(errors,[]);
+  console.log('Analysis, X8, PDF, Word and two-way item transfers verified in Edge', temp);
+ }catch(error){
+  console.error(log.slice(-2500));console.error(errors);
+  if(page)await page.screenshot({path:path.join(temp,'failure.png'),fullPage:true});
+  console.error('Artifacts: '+temp);throw error;
+ }finally{await browser?.close();server.kill();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -19,6 +19,13 @@
     </div>
 @endunless
 
+@php($printQuote = ($priceQuote->is_current ? ($liveQuote->customerVersion ?? $priceQuote) : $priceQuote))
+@if(blank($printQuote->creator?->phone))
+    <p role="status" class="card !bg-amber-50 text-amber-800 px-5 py-3 mb-4">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ __('quotations.phone_missing') }}
+    </p>
+@endif
+
 <div class="page-header">
     <div>
         <h1 class="page-title">{{ $priceQuote->number }}</h1>
@@ -39,11 +46,16 @@
                 </button>
             </form>
         @endif
-        <a href="{{ route('price-quotes.print', ['priceQuote' => ($priceQuote->is_current ? ($liveQuote->customerVersion ?? $priceQuote) : $priceQuote), 'lang' => 'ar']) }}" target="_blank" class="btn-secondary">
+        @foreach(['ar', 'en'] as $lang)
+            <a href="{{ route('price-quotes.word', ['priceQuote' => $printQuote, 'lang' => $lang]) }}" class="btn-secondary">
+                <i class="fa-solid fa-file-word text-blue-600"></i> {{ __('quotations.word') }} {{ strtoupper($lang) }}
+            </a>
+        @endforeach
+        <a href="{{ route('price-quotes.print', ['priceQuote' => $printQuote, 'lang' => 'ar']) }}" target="_blank" class="btn-secondary">
             <i class="fa-solid fa-print"></i>
             {{ __('tenders.quote_print_ar') }}
         </a>
-        <a href="{{ route('price-quotes.print', ['priceQuote' => ($priceQuote->is_current ? ($liveQuote->customerVersion ?? $priceQuote) : $priceQuote), 'lang' => 'en']) }}" target="_blank" class="btn-secondary">
+        <a href="{{ route('price-quotes.print', ['priceQuote' => $printQuote, 'lang' => 'en']) }}" target="_blank" class="btn-secondary">
             <i class="fa-solid fa-print"></i>
             {{ __('tenders.quote_print_en') }}
         </a>
@@ -198,6 +210,8 @@
     </div>
     <form id="request-materials-form" action="{{ route('price-quotes.request-materials', $priceQuote) }}" method="POST">
         @csrf
+        <div x-show="requesting" x-cloak class="px-5 py-3 max-w-sm">@include('material-orders.tickets._channel')</div>
+        @error('channel')<p class="form-error px-5">{{ $message }}</p>@enderror
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead class="bg-slate-50 border-b border-slate-100">
@@ -218,7 +232,7 @@
                             <input type="checkbox" name="item_ids[]" value="{{ $item->id }}" x-model="selected">
                         </td>
                         <td class="px-5 py-3">
-                            <span class="font-bold text-slate-800">{{ $item->material?->localized_name }}</span>
+                            <span class="font-bold text-slate-800">@foreach($item->descriptionLines() as $line)@unless($loop->first)<br>@endunless<bdi>{{ $line }}</bdi>@endforeach</span>
                         </td>
                         <td class="px-5 py-3 text-slate-700">{{ number_format($item->quantity, 3) }}</td>
                         <td class="px-5 py-3 text-slate-700">{{ $item->unit?->localized_name ?? '—' }}</td>

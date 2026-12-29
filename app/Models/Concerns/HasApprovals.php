@@ -12,8 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  *
  * The model may optionally implement onApproved()/onRejected() hooks —
  * ApprovalService calls them (if present) right after flipping the
- * approval's status, so each model can react in its own terms (e.g.
- * MaterialRequest::onApproved() sets its own status to 'approved')
+ * approval's status, so each model can react in its own terms
  * without ApprovalService needing to know module-specific rules.
  */
 trait HasApprovals

@@ -131,7 +131,6 @@ return [
                     ['label' => 'warehouse.nav_stock_out',         'route' => 'warehouse.vouchers.index',         'icon' => 'arrow-up-from-bracket', 'params' => ['type' => 'issue'], 'permission' => 'warehouse.view'],
                     ['label' => 'warehouse.nav_transfer',          'route' => 'warehouse.vouchers.index',         'icon' => 'right-left',      'params' => ['type' => 'transfer'], 'permission' => 'warehouse.view'],
                     ['label' => 'warehouse.nav_stocktake_voucher', 'route' => 'warehouse.vouchers.index',         'icon' => 'clipboard-check', 'params' => ['type' => 'stocktake'], 'permission' => 'warehouse.view'],
-                    ['label' => 'warehouse.nav_material_requests', 'route' => 'warehouse.material-requests.index', 'icon' => 'clipboard-list', 'permission' => 'warehouse.view'],
                 ],
             ],
             [
@@ -252,6 +251,7 @@ return [
                 'label' => 'tenders.section_price_analysis',
                 'items' => [
                     ['label' => 'tenders.nav_price_analyses_list', 'route' => 'price-analyses.index',  'icon' => 'chart-line', 'permission' => 'analyses.view'],
+                    ['label' => 'analyses.notes', 'route' => 'analysis-notes.index', 'icon' => 'list-ol', 'permission' => 'analyses.view'],
                     ['label' => 'tenders.nav_price_analyses_add',  'route' => 'price-analyses.create', 'icon' => 'plus',       'permission' => 'analyses.price_analyses.create'],
                 ],
             ],
@@ -276,10 +276,10 @@ return [
                 ],
             ],
             [
-                'label' => 'projects.section_reminders',
+                'label' => 'material_orders.module_name',
                 'items' => [
-                    ['label' => 'projects.nav_reminders_list', 'route' => 'purchase-request-reminders.index',  'icon' => 'bell', 'permission' => 'tenders.view'],
-                    ['label' => 'projects.nav_reminders_add',  'route' => 'purchase-request-reminders.create', 'icon' => 'plus', 'permission' => 'tenders.purchase_request_reminders.create'],
+                    ['label' => 'material_orders.tickets_list_title', 'route' => 'material-order-tickets.index',  'icon' => 'bell', 'permission' => 'tenders.view'],
+                    ['label' => 'material_orders.project_request',  'route' => 'purchase-request-reminders.create', 'icon' => 'plus', 'permission' => 'tenders.purchase_request_reminders.create'],
                 ],
             ],
         ],

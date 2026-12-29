@@ -212,12 +212,18 @@
                             —
                         @endif
                     </td>
-                    <td class="px-5 py-4 font-bold text-slate-800">{{ $item->ciat_model ?: $item->material?->localized_name ?: '—' }}</td>
+                    <td class="px-5 py-4 font-bold text-slate-800">{{ $item->ciat_model ?: $item->material?->localized_name ?: '—' }}
+                        @include('tenders.price-analyses._notes', ['line' => $item])
+                        @include('x8._attachment', ['entry' => $item->x8])
+                    </td>
                     <td class="px-5 py-4 text-slate-600" dir="ltr" x-show="!rejecting">{{ $item->x8?->required_discount_percent !== null ? number_format((float) $item->x8->required_discount_percent, 2) . '%' : '—' }}</td>
+                    @if($canDecideX8)
                     <td class="px-5 py-4" x-show="!rejecting">
                         <div class="flex items-center justify-end gap-2">
                             <form action="{{ route('project-reviews.x8.approve', $item) }}" method="POST">
                                 @csrf
+                                <input type="hidden" name="version" value="{{ $item->x8->x8->version }}">
+                                <input type="hidden" name="x8_item_id" value="{{ $item->x8->id }}">
                                 <button type="submit" class="btn-primary btn-sm">
                                     <i class="fa-solid fa-check"></i> {{ __('x8.approve') }}
                                 </button>
@@ -231,16 +237,19 @@
                         <td colspan="2" class="px-5 py-4">
                             <form action="{{ route('project-reviews.x8.reject', $item) }}" method="POST" class="flex items-end gap-2 flex-wrap">
                                 @csrf
+                                <input type="hidden" name="version" value="{{ $item->x8->x8->version }}">
+                                <input type="hidden" name="x8_item_id" value="{{ $item->x8->id }}">
                                 <div>
                                     <label class="form-label">{{ __('x8.reject_new_discount_label') }}</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="required_discount_percent"
-                                           value="{{ $item->x8?->required_discount_percent }}" class="form-input w-32" required>
+                                    <input type="number" step="0.01" min="0" max="100" name="granted_discount_percent"
+                                            class="form-input w-32" required>
                                 </div>
                                 <button type="submit" class="btn-danger btn-sm">{{ __('x8.reject_submit') }}</button>
                                 <button type="button" @click="rejecting = false" class="btn-secondary btn-sm">{{ __('app.cancel') }}</button>
                             </form>
                         </td>
                     </template>
+                    @else <td>—</td> @endif
                 </tr>
                 @endforeach
             </tbody>

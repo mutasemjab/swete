@@ -6,7 +6,9 @@
 @forelse($notifications as $notification)
 <div class="card p-5 mb-3 flex justify-between gap-4 {{ $notification->read_at ? '' : 'border-indigo-300' }}">
     <div><p>{{ $notification->message }}</p><small>{{ $notification->created_at->format('Y-m-d H:i') }}</small>
-    @if(isset($notification->data['project_id']))
+    @if(isset($notification->data['x8_id']) && auth()->user()->can('x8.view'))
+    <a class="text-indigo-600" href="{{ route('x8.show', $notification->data['x8_id']) }}">{{ $notification->data['number'] }}</a>
+    @elseif(isset($notification->data['project_id']))
     <a class="text-indigo-600" href="{{ route('projects.show', $notification->data['project_id']) }}">{{ __('tenders.project') }}</a>
     @elseif(isset($notification->data['report_id']))
     <a class="text-indigo-600" href="{{ route('maintenance-reports.discussion', $notification->data['report_id']) }}">{{ __('maintenance.report_discussion') }}</a>

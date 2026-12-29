@@ -7,6 +7,9 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">{{ __('material_orders.external_tickets_title') }}</h1>
+        @can('material_orders.view')
+            <a class="btn-primary mt-3" href="{{ route('material-order-tickets.index', ['channel' => 'external', 'status' => 'open']) }}">{{ __('material_orders.routed_external') }}</a>
+        @endcan
     </div>
 </div>
 

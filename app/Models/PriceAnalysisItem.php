@@ -28,6 +28,10 @@ class PriceAnalysisItem extends Model
         'to_jd',
         'shipping',
         'shipping_in_currency',
+        'shipping_amount',
+        'shipping_currency_id',
+        'shipping_currency_rate',
+        'analysis_notes',
         'required_discount_percent',
         'notes',
     ];
@@ -46,6 +50,9 @@ class PriceAnalysisItem extends Model
         'to_jd'              => 'decimal:3',
         'shipping'           => 'decimal:3',
         'shipping_in_currency' => 'decimal:3',
+        'shipping_amount' => 'decimal:3',
+        'shipping_currency_rate' => 'decimal:4',
+        'analysis_notes' => 'array',
         'required_discount_percent' => 'decimal:2',
     ];
 
@@ -78,6 +85,11 @@ class PriceAnalysisItem extends Model
     public function itemCurrency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'item_currency_id');
+    }
+
+    public function shippingCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'shipping_currency_id');
     }
 
     public function getSubtotalAttribute(): float

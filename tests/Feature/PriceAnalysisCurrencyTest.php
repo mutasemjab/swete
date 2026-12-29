@@ -41,6 +41,7 @@ class PriceAnalysisCurrencyTest extends TestCase
             '2026_12_04_120001_add_currency_id_to_price_analyses_table.php',
             '2026_12_13_120001_add_item_currency_to_price_analysis_items_table.php',
             '2026_12_13_120002_add_shipping_in_currency_to_price_analysis_items_table.php',
+            '2026_12_29_100001_add_analysis_notes_and_shipping_currency.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
@@ -241,5 +242,23 @@ class PriceAnalysisCurrencyTest extends TestCase
             'source_type' => 'warehouse', 'material_id' => 1, 'quantity' => 2,
             'list_price' => 100, 'profit_percent' => 10, 'shipping' => 5,
         ], $overrides);
+    }
+
+    public function test_shipping_uses_its_own_exchange_rate_and_survives_a_catalog_change(): void
+    {
+        $input = $this->item(['item_currency_id' => 1, 'shipping_currency_id' => 3, 'shipping' => 10]);
+        $analysis = $this->store([$input], ['currency_id' => 2, 'jd_rate' => 0.71]);
+        $line = $analysis->items->first();
+        $this->assertSame('10.000', $line->shipping_amount);
+        $this->assertSame('7.700', $line->shipping);
+        $this->assertSame('10.845', $line->shipping_in_currency);
+        $this->assertEqualsWithDelta(227.7, $analysis->subtotal, 0.0001);
+        Currency::find(3)->update(['exchange_rate' => 0.9]);
+        $input += ['id' => $line->id, 'shipping_currency_rate' => $line->shipping_currency_rate];
+        (new PriceAnalysisController)->update($this->request([$input], ['currency_id' => 2, 'jd_rate' => 0.71]), $analysis);
+        $this->assertSame('7.700', $line->fresh()->shipping);
+        $this->assertSame('0.7700', $analysis->versions()->first()->items[0]->shipping_currency_rate);
+        $this->expectException(ValidationException::class);
+        $this->store([$this->item(['shipping_currency_id' => 2, 'shipping_currency_rate' => 0])]);
     }
 }

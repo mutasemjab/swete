@@ -187,7 +187,7 @@
 </div>
 
 @php
-    $analysisItems = $tender->analyses->flatMap(fn ($analysis) => $analysis->items);
+    $analysisItems = $tender->analyses->where('is_current', true)->flatMap(fn ($analysis) => $analysis->items);
 @endphp
 <div class="card overflow-hidden mb-5">
     <div class="card-header">
@@ -224,7 +224,9 @@
                         <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->quantity, 3) }}</td>
                         <td class="px-5 py-3 text-slate-600" dir="ltr">{{ number_format((float) $item->list_price, 3) }}</td>
                         <td class="px-5 py-3 text-slate-600" dir="ltr">{{ $item->x8?->required_discount_percent !== null ? number_format((float) $item->x8->required_discount_percent, 2) . '%' : '—' }}</td>
-                        <td class="px-5 py-3 text-slate-600">{{ $item->x8?->notes ?: '—' }}</td>
+                        <td class="px-5 py-3 text-slate-600">@include('x8._status', ['entry' => $item->x8])
+                            @include('tenders.price-analyses._notes', ['line' => $item])
+                            @foreach($item->x8?->notes ?? [] as $note)<div>{{ $note }}</div>@endforeach</td>
                     </tr>
                     @endforeach
                 </tbody>

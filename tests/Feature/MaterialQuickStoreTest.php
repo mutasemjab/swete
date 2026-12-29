@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * materials.quick-store was gated by tenders.view|quotations.view|split_units.view only — a
- * warehouse_officer creating a Purchase Order or Material Request has none of those, so the
+ * warehouse_officer creating a Purchase Order has none of those, so the
  * already-embedded "add new material" button there 403'd. See [[feedback_permissions_per_section]].
  */
 class MaterialQuickStoreTest extends TestCase
@@ -29,11 +29,11 @@ class MaterialQuickStoreTest extends TestCase
         $this->artisan('migrate', ['--database' => 'sqlite', '--force' => true])->assertExitCode(0);
     }
 
-    public function test_a_material_requests_creator_without_tenders_or_quotations_access_can_quick_add_a_draft_material(): void
+    public function test_a_purchase_orders_creator_without_tenders_or_quotations_access_can_quick_add_a_draft_material(): void
     {
-        Permission::firstOrCreate(['name' => 'warehouse.material_requests.create', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'warehouse.purchase_orders.create', 'guard_name' => 'web']);
         $user = User::factory()->create(['status' => true]);
-        $user->givePermissionTo('warehouse.material_requests.create');
+        $user->givePermissionTo('warehouse.purchase_orders.create');
 
         $category = MaterialCategory::create(['name' => 'Test']);
         $unit = Unit::create(['name' => 'قطعة', 'symbol' => 'pcs']);

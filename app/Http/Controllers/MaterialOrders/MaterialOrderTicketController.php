@@ -5,6 +5,8 @@ namespace App\Http\Controllers\MaterialOrders;
 use App\Http\Controllers\ModuleController;
 use App\Models\ExternalMaterialOrderTicket;
 use App\Models\Material;
+use App\Models\OrderResponsible;
+use App\Services\MaterialOrderRouting;
 use App\Models\MaterialOrderTicket;
 use App\Models\MaterialOrderTicketQuote;
 use App\Models\PriceQuote;
@@ -21,8 +23,11 @@ class MaterialOrderTicketController extends ModuleController
 
     public function index(Request $request)
     {
-        $query = MaterialOrderTicket::with(['requester', 'project', 'priceQuote'])->visibleTo($request->user());
+        $query = MaterialOrderTicket::with(['requester', 'project', 'priceQuote', 'items'])->visibleTo($request->user());
 
+        if (in_array($request->channel, ['internal', 'external'], true)) {
+            $query->forChannel($request->channel);
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
@@ -45,11 +50,13 @@ class MaterialOrderTicketController extends ModuleController
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'channel' => ['sometimes', 'required', 'in:internal,external'],
             'description'              => ['nullable', 'string'],
             'project_id'               => ['nullable', 'exists:projects,id'],
             'price_quote_id'           => ['nullable', 'exists:price_quotes,id'],
             'photo'                    => ['nullable', 'image', 'max:5120'],
             'items'                    => ['nullable', 'array'],
+            'items.*' => ['array:material_id,quantity,price,note'],
             'items.*.material_id'      => ['required', 'exists:materials,id'],
             'items.*.quantity'         => ['required', 'numeric', 'min:0.001'],
             'items.*.price'            => ['nullable', 'numeric', 'min:0'],
@@ -64,6 +71,7 @@ class MaterialOrderTicketController extends ModuleController
 
         $ticket = DB::transaction(function () use ($request, $validated) {
             $ticket = MaterialOrderTicket::create([
+                'channel' => $request->input('channel', 'internal'),
                 'number'       => MaterialOrderTicket::nextNumber(),
                 'requested_by' => $request->user()->id,
                 'description'  => $validated['description'] ?? null,
@@ -74,15 +82,15 @@ class MaterialOrderTicketController extends ModuleController
             ]);
 
             foreach ($validated['items'] ?? [] as $item) {
-                $ticket->items()->create($item);
+                $ticket->items()->create([...$item, 'channel' => $ticket->channel]);
             }
 
             $ticket->visibleUsers()->sync($validated['visible_user_ids'] ?? []);
 
+            $this->notifyCreated($ticket, $validated['visible_user_ids'] ?? [], $request->has('channel'));
+
             return $ticket;
         });
-
-        $this->notifyWarehouseViewers($ticket, $validated['visible_user_ids'] ?? []);
 
         return redirect()->route('material-order-tickets.show', [$ticket, 'back' => $request->input('back')])
             ->with('success', __('material_orders.ticket_added'));
@@ -97,12 +105,13 @@ class MaterialOrderTicketController extends ModuleController
     public function storeFromPriceQuote(Request $request, PriceQuote $priceQuote)
     {
         $validated = $request->validate([
+            'channel' => ['sometimes', 'required', 'in:internal,external'],
             'item_ids'   => ['required', 'array', 'min:1'],
-            'item_ids.*' => ['integer', 'exists:price_quote_items,id'],
+            'item_ids.*' => ['integer', 'distinct', 'exists:price_quote_items,id'],
         ]);
 
         $items = $priceQuote->items()->with(['material', 'unit'])->whereIn('id', $validated['item_ids'])->get();
-        abort_if($items->isEmpty(), 422);
+        abort_unless($items->count() === count($validated['item_ids']), 422);
 
         $description = $items->map(fn ($item) => trim(sprintf(
             '%s — %s %s',
@@ -113,6 +122,7 @@ class MaterialOrderTicketController extends ModuleController
 
         $ticket = DB::transaction(function () use ($request, $priceQuote, $items, $description) {
             $ticket = MaterialOrderTicket::create([
+                'channel' => $request->input('channel', 'internal'),
                 'number'         => MaterialOrderTicket::nextNumber(),
                 'requested_by'   => $request->user()->id,
                 'description'    => $description,
@@ -121,13 +131,13 @@ class MaterialOrderTicketController extends ModuleController
             ]);
 
             foreach ($items as $item) {
-                $ticket->items()->create(['material_id' => $item->material_id, 'quantity' => $item->quantity]);
+                $ticket->items()->create(['channel' => $ticket->channel, 'material_id' => $item->material_id, 'quantity' => $item->quantity]);
             }
+
+            $this->notifyCreated($ticket, [], $request->has('channel'));
 
             return $ticket;
         });
-
-        $this->notifyWarehouseViewers($ticket);
 
         return redirect()->route('material-order-tickets.show', $ticket)->with('success', __('material_orders.ticket_added'));
     }
@@ -139,14 +149,31 @@ class MaterialOrderTicketController extends ModuleController
             403
         );
 
-        $materialOrderTicket->load(['requester', 'project', 'priceQuote.customer', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
+        $materialOrderTicket->load(['reminder.attachments', 'items.reminderItem.features', 'requester', 'project', 'priceQuote.customer', 'items.material', 'visibleUsers', 'quotes.supplier', 'quotes.creator', 'purchaseOrder']);
 
         return $this->moduleView('material-orders.tickets.show', [
-            'ticket'    => $materialOrderTicket,
+            'ticket' => $materialOrderTicket,
+            'myChannel' => OrderResponsible::channelFor($request->user()),
+            'internalOwner' => OrderResponsible::userId('internal'),
+            'history' => DB::table('material_order_transfers as t')->join('users as sender', 'sender.id', '=', 't.sent_by')
+                ->join('users as recipient', 'recipient.id', '=', 't.received_by')->where('t.ticket_id', $materialOrderTicket->id)
+                ->orderByDesc('t.id')->get(['t.*', 'sender.name as sender', 'recipient.name as recipient']),
             'suppliers' => Supplier::where('status', true)->orderBy('name')->get(),
             'materials' => Material::confirmed()->where('status', true)->withSum('stocks', 'quantity')->orderBy('name')->get(),
             'users'     => User::where('status', true)->orderBy('name')->get(),
         ]);
+    }
+
+    public function transfer(Request $request, MaterialOrderTicket $materialOrderTicket)
+    {
+        $values = $request->validate([
+            'channel' => ['required', 'in:internal,external'],
+            'item_ids' => ['required', 'array', 'min:1'],
+            'item_ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+        MaterialOrderRouting::transfer($materialOrderTicket, $request->user(), $values['channel'], $values['item_ids']);
+
+        return redirect()->route('material-order-tickets.index')->with('success', __('material_orders.transferred'));
     }
 
     /** The requester (to loop someone else in) or any warehouse.view holder (handling fulfillment). */
@@ -168,33 +195,48 @@ class MaterialOrderTicketController extends ModuleController
 
         $newlyShared = array_diff($after, $before);
         if (! empty($newlyShared)) {
-            $this->notifyWarehouseViewers($materialOrderTicket, $newlyShared);
+            $this->notifySharedUsers($materialOrderTicket, $newlyShared);
         }
 
         return back()->with('success', __('material_orders.ticket_visibility_updated'));
     }
 
-    /**
-     * Any warehouse.view holder triages a ticket: available / not available / done, or hand it
-     * off to external purchases — which spins up a blank line on the dedicated external-purchase
-     * list (see ExternalMaterialOrderTicketController) for whoever handles that to fill in.
-     */
+    /** Structured requests move by selected line. Description-only tickets can be forwarded in full. */
     public function updateFulfillmentStatus(Request $request, MaterialOrderTicket $materialOrderTicket)
     {
         $validated = $request->validate([
             'fulfillment_status' => ['required', 'in:available,not_available,done,external_purchase'],
         ]);
 
-        $wasExternal = $materialOrderTicket->fulfillment_status === 'external_purchase';
-        $materialOrderTicket->update(['fulfillment_status' => $validated['fulfillment_status']]);
-
-        if ($validated['fulfillment_status'] === 'external_purchase' && ! $wasExternal) {
-            $externalOrder = ExternalMaterialOrderTicket::create([
-                'ticket_id'  => $materialOrderTicket->id,
-                'created_by' => $request->user()->id,
-            ]);
-            $this->notifyExternalPurchasesOfficers($externalOrder);
-        }
+        DB::transaction(function () use ($materialOrderTicket, $validated, $request) {
+            $ticket = MaterialOrderTicket::whereKey($materialOrderTicket->id)->lockForUpdate()->firstOrFail();
+            $owner = OrderResponsible::userId('internal');
+            abort_if($owner && $owner !== (int) $request->user()->id, 403);
+            abort_unless($ticket->isOpen(), 422);
+            $status = $validated['fulfillment_status'];
+            if ($ticket->items()->exists()) {
+                abort_if($status === 'external_purchase'
+                    || $ticket->items()->where('channel', 'external')->whereNull('purchase_request_id')->exists(), 422);
+            } else {
+                abort_unless($ticket->channel === 'internal', 422);
+            }
+            $wasExternal = $ticket->fulfillment_status === 'external_purchase';
+            $ticket->update(['fulfillment_status' => $status]);
+            if ($ticket->reminder_id && $status === 'done') {
+                $ticket->reminder()->update(['status' => 'fulfilled', 'fulfilled_at' => now(), 'fulfilled_by' => $request->user()->id]);
+            }
+            if ($status === 'external_purchase' && ! $wasExternal) {
+                if ($owner) {
+                    $ticket->update(['channel' => 'external']);
+                    MaterialOrderRouting::notify($ticket, 'external');
+                } else {
+                    $externalOrder = ExternalMaterialOrderTicket::create([
+                        'ticket_id' => $ticket->id, 'created_by' => $request->user()->id,
+                    ]);
+                    $this->notifyExternalPurchasesOfficers($externalOrder);
+                }
+            }
+        });
 
         return back()->with('success', __('material_orders.ticket_fulfillment_status_updated'));
     }
@@ -202,7 +244,7 @@ class MaterialOrderTicketController extends ModuleController
     /** Any warehouse.view holder can log a supplier's quote against an open ticket. */
     public function storeQuote(Request $request, MaterialOrderTicket $materialOrderTicket)
     {
-        abort_unless($materialOrderTicket->isOpen(), 422);
+        MaterialOrderRouting::forDocument($materialOrderTicket->id, 'internal', $request->user());
 
         $validated = $request->validate([
             'supplier_id' => ['required', 'exists:suppliers,id'],
@@ -230,7 +272,7 @@ class MaterialOrderTicketController extends ModuleController
      */
     public function convertQuoteToPurchaseOrder(MaterialOrderTicket $materialOrderTicket, MaterialOrderTicketQuote $quote)
     {
-        abort_unless($materialOrderTicket->isOpen(), 422);
+        MaterialOrderRouting::forDocument($materialOrderTicket->id, 'internal', request()->user());
         abort_unless((int) $quote->ticket_id === $materialOrderTicket->id, 404);
 
         return redirect()->route('purchase-orders.create', [
@@ -240,17 +282,23 @@ class MaterialOrderTicketController extends ModuleController
         ]);
     }
 
-    /** warehouse.view holders (fulfillment) plus anyone explicitly shared on the ticket, e.g. via visible_user_ids. */
-    private function notifyWarehouseViewers(MaterialOrderTicket $ticket, array $extraUserIds = []): void
+    private function notifyCreated(MaterialOrderTicket $ticket, array $shared, bool $channelProvided): void
+    {
+        if ($channelProvided || OrderResponsible::query()->exists()) {
+            $recipient = MaterialOrderRouting::notify($ticket, $ticket->channel);
+            $shared = array_diff($shared, [$recipient]);
+        } else {
+            // Preserve the original recipient list for unconfigured, older forms.
+            $shared = array_merge($shared, User::permission('warehouse.view')->where('status', true)->pluck('id')->all());
+        }
+
+        $this->notifySharedUsers($ticket, $shared);
+    }
+
+    private function notifySharedUsers(MaterialOrderTicket $ticket, array $shared): void
     {
         $key = 'material_order_ticket:'.$ticket->id;
-
-        $userIds = User::permission('warehouse.view')->where('status', true)->pluck('id')
-            ->merge($extraUserIds)
-            ->unique()
-            ->reject(fn ($id) => $id === $ticket->requested_by);
-
-        foreach ($userIds as $userId) {
+        foreach (array_diff(array_unique($shared), [$ticket->requested_by]) as $userId) {
             DB::table('maintenance_notifications')->insertOrIgnore([
                 'user_id' => $userId, 'dedupe_key' => $key, 'kind' => 'material_order_ticket_created',
                 'data' => json_encode([

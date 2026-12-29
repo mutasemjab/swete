@@ -13,8 +13,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Shared header for the 4 stock-movement voucher types: receipt, issue, transfer, stocktake.
  * `warehouse_id` is the only warehouse involved for receipt/issue/stocktake; for transfer it's
  * the source and `destination_warehouse_id` is the target. `customer_id` is only ever set on an
- * `issue` voucher issued directly to a customer — nullable, since `MaterialRequest::fulfill()`
- * also auto-creates plain internal `issue` vouchers with no customer at all.
+ * `issue` voucher issued directly to a customer. Internal issues have no customer.
  */
 class StockVoucher extends Model
 {

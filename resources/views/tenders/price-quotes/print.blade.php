@@ -1,112 +1,160 @@
+@php
+    $rtl = app()->isLocale('ar');
+    $contacts = $doc->contacts;
+@endphp
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" dir="{{ app()->isLocale('ar') ? 'rtl' : 'ltr' }}">
+<html lang="{{ app()->getLocale() }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $priceQuote->number }} · {{ $priceQuote->customer?->localized_name }}</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ $priceQuote->number }} · {{ $doc->project }}</title>
 <style>
-    @page { size: A4; margin: 13mm 12mm 15mm; }
+    @page { size: A4; margin: 0; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #e9edf2; color: #243548; font: 12px/1.65 'Segoe UI', Tahoma, Arial, sans-serif; }
-    .toolbar { max-width: 210mm; margin: 24px auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 18px; }
-    .toolbar button { border: 0; border-radius: 8px; background: #173951; color: white; padding: 11px 25px; font: inherit; font-weight: 700; cursor: pointer; }
-    .document { max-width: 210mm; margin: 0 auto 30px; padding: 15mm 13mm; background: white; box-shadow: 0 8px 35px #17395118; }
-    .letterhead { display: flex; justify-content: space-between; align-items: center; gap: 25px; padding-bottom: 18px; border-bottom: 3px solid #ad7e40; }
-    .brand { font-size: 18px; font-weight: 750; color: #173951; }
-    .logos { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .logos img { max-width: 115px; max-height: 55px; object-fit: contain; }
-    .title-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 22px 0; }
-    h1 { font-size: 32px; line-height: 1.25; margin: 0 0 6px; color: #173951; }
-    h2 { color: #173951; font-size: 15px; margin: 24px 0 10px; break-after: avoid; }
-    p { margin: 3px 0; }
-    .muted, .label { color: #65778a; font-size: 10px; }
-    .reference { text-align: end; }
-    .reference strong { font-size: 15px; }
-    .info { width: 100%; border-collapse: collapse; margin-bottom: 22px; table-layout: fixed; }
-    .info td { background: #f3f6f9; vertical-align: top; padding: 13px 16px; border-inline-start: 3px solid #dce5ed; overflow-wrap: anywhere; }
-    .info strong { font-size: 14px; }
-    .badge { display: inline-block; border: 1px solid #238169; color: #17644f; padding: 3px 10px; border-radius: 4px; font-weight: 700; margin-top: 8px; }
-    .items, .payments { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    thead { display: table-header-group; }
-    th { background: #173951; color: #fff; font-weight: 600; text-align: start; padding: 10px 7px; font-size: 10px; }
-    td { overflow-wrap: anywhere; }
-    .items td, .payments td { border-bottom: 1px solid #dce5ed; padding: 11px 7px; vertical-align: top; }
-    .items tbody tr:nth-child(even), .payments tbody tr:nth-child(even) { background: #f7f9fb; }
-    .items tr, .payments tr { break-inside: avoid; }
-    .number { width: 5%; text-align: center; }
-    .qty { width: 12%; }
-    .money { width: 18%; text-align: end; font-variant-numeric: tabular-nums; }
-    .item-name { display: block; font-size: 12px; font-weight: 700; color: #173951; }
-    .item-photo { max-height: 60px; max-width: 85px; object-fit: contain; margin-top: 7px; }
-    .item-notes { margin: 5px 0 0; padding-inline-start: 15px; font-size: 10px; color: #526579; white-space: pre-wrap; }
-    .original-price { margin-top: 5px; font-size: 9px; color: #65778a; }
-    .summary { width: 48%; margin: 18px 0 0; margin-inline-start: auto; border-collapse: collapse; break-inside: avoid; }
-    .summary td { padding: 7px 11px; border-bottom: 1px solid #dce5ed; }
-    .summary td:last-child { text-align: end; font-weight: 700; }
-    .summary .grand td { background: #173951; color: white; font-size: 16px; padding: 13px 11px; border: 0; }
-    .terms { padding-inline-start: 20px; margin: 0; }
-    .terms li { padding: 3px 0; break-inside: avoid; }
-    .note { white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f9fb; border-inline-start: 3px solid #ad7e40; padding: 12px 15px; }
-    .acceptance { border: 1px solid #dce5ed; margin-top: 24px; padding: 12px 16px; break-inside: avoid; }
-    .signature { display: flex; justify-content: space-between; gap: 20px; padding: 16px 0 5px; color: #65778a; }
-    footer { border-top: 1px solid #dce5ed; text-align: center; padding-top: 12px; margin-top: 24px; font-size: 10px; color: #65778a; break-inside: avoid; }
-    @media screen and (max-width: 650px) { .document { padding: 20px 12px; } .brand { font-size: 14px; } h1 { font-size: 25px; } th, .items td { padding: 8px 4px; } .summary { width: 70%; } .logos img { max-width: 70px; } }
-    @media print { body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .toolbar { display: none; } .document { max-width: none; margin: 0; padding: 0; box-shadow: none; } a { text-decoration: none; color: inherit; } }
+    body { margin: 0; background: #e9edf2; color: black; font: 10pt/1.15 Arial, sans-serif; }
+    p, h1, h2 { margin: 0; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        max-width: 210mm; margin: 16px auto; padding: 0 16px; font: 14px/1.5 'Segoe UI', Arial, sans-serif; }
+    .toolbar a, .toolbar button { color: #173951; font: inherit; font-weight: bold; }
+    .toolbar button { border: 0; border-radius: 8px; background: #173951; color: white; padding: 9px 20px; cursor: pointer; }
+    .toolbar [role=status] { flex-basis: 100%; color: #7c4108; background: #fff4d0; padding: 8px 12px; }
+    .sheet { position: relative; margin: 0 auto 18px; width: 210mm; min-height: 297mm; background: white;
+        box-shadow: 0 8px 35px #17395118; overflow-wrap: anywhere; }
+    .sheet::before { content: ''; position: absolute; inset: 24pt; border: .5pt solid #000; pointer-events: none; }
+    .logos { position: absolute; inset: 0 0 auto; height: 110pt; direction: ltr; }
+    .logos img { position: absolute; object-fit: contain; }
+    .logos img.template { object-fit: fill; }
+    .cover { text-align: center; font: 700 22pt/27pt 'Times New Roman', serif; break-after: page; }
+    .cover-content { padding: 220pt 60pt 0; }
+    .cover h1, .cover h2 { font: inherit; }
+    .cover h2 { margin-top: 81pt; }
+    .project, .company { text-decoration: underline; text-underline-offset: 2pt; }
+    .contact { position: absolute; inset: auto 35pt 127pt; font: 11pt/13.5pt 'Times New Roman', serif; }
+    .contact p:first-child { font-size: 12pt; line-height: 14.5pt; }
+    .contact a { color: #0563c1; }
+    .flow { width: 100%; border-spacing: 0; table-layout: fixed; }
+    .flow > thead > tr > td { height: 114pt; }
+    .flow > tfoot > tr > td { height: 36pt; }
+    .flow > tbody > tr > td { padding: 0 29pt; }
+    td { padding: 0; }
+    .letter, .terms, .closing { margin-inline: 43pt; }
+    .reference { padding-inline-end: 3pt; text-align: end; font-size: 12pt; line-height: 14pt; }
+    .subject { margin-top: 9pt; font-size: 12pt; line-height: 14pt; }
+    .proposal { margin-top: 14pt; line-height: 11.6pt; }
+    .items { width: 100%; margin-top: 40pt; table-layout: fixed; border-collapse: collapse; text-align: center;
+        font: 11pt/1.2 Calibri, Arial, sans-serif; }
+    .items th, .items td { border: .75pt solid black; padding: 2pt 3pt; vertical-align: middle; }
+    .items th { background: #d9dada; height: 41pt; padding-block: 0; }
+    html[lang=en] .items th:nth-child(2) { padding-inline: 8pt; }
+    .items tr, .totals, .closing, .terms li { break-inside: avoid; }
+    .items .line td { min-height: 37pt; height: 37pt; }
+    .item-name { display: block; font: bold 10pt/12pt Calibri, Arial, sans-serif; }
+    .item-notes { font: bold 9pt/11pt Calibri, Arial, sans-serif; white-space: pre-line; }
+    .original-price { font-size: 9pt; }
+    .totals td { height: 22pt; font-weight: bold; }
+    .grand td:first-child { font-size: 14pt; }
+    .terms { margin-top: 27pt; font-size: 9pt; font-weight: bold; line-height: 12.8pt; }
+    .terms h2 { font: inherit; text-decoration: underline; break-after: avoid; }
+    .terms ul { margin: 7pt 0 0; padding-inline-start: 18pt; }
+    .terms li { padding-inline-start: 0; }
+    .closing { margin-top: 20pt; font-size: 12pt; line-height: 15pt; }
+    .closing p { margin-bottom: 8pt; }
+    .closing p:first-child { font-size: 10pt; line-height: 12pt; }
+    .phone { padding-inline-start: 37pt; }
+    .stamp { display: block; width: 130pt; height: auto; margin: 21pt 0 12pt; margin-inline-start: 102pt; transform: rotate(-9deg); }
+    [dir=rtl] .items { font-family: Arial, sans-serif; }
+    [dir=rtl] .proposal { line-height: 14pt; }
+    @media print {
+        body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        .toolbar, .details .logos, .details::before { display: none; }
+        .sheet { width: 100%; margin: 0; box-shadow: none; min-height: 0; background: transparent; }
+        .cover { height: 296.8mm; }
+        .cover::before, .cover .logos { position: fixed; z-index: 1; }
+        .flow > thead, .items thead { display: table-header-group; break-inside: avoid; }
+        .flow > tfoot { display: table-footer-group; break-inside: avoid; }
+    }
 </style>
 </head>
 <body>
-@php
-    $branch = $priceQuote->branch;
-    $currency = $priceQuote->currency?->code;
-    $live = $priceQuote->is_current ? $priceQuote : $priceQuote->root;
-    $logos = $branch?->quote_header_images ?: array_filter([$branch?->logo_url]);
-    $accepted = (int) $live?->accepted_version_id === (int) $priceQuote->id;
-@endphp
-<div class="toolbar"><span>{{ __('quotations.print_hint') }}</span><button type="button" onclick="window.print()">{{ __('external_purchases.print') }} / PDF</button></div>
-<main class="document">
-    <header class="letterhead">
-        <div><div class="brand">{{ $branch?->localized_name ?: config('app.name') }}</div>@foreach($branch?->localized_address_lines ?? [] as $line)<p class="muted">{{ $line }}</p>@endforeach</div>
-        @if($logos)<div class="logos">@foreach($logos as $logo)<img src="{{ $logo }}" alt="{{ $branch?->localized_name }}">@endforeach</div>@endif
-    </header>
-    <div class="title-row">
-        <div><h1>{{ __('quotations.quotation') }}</h1><p class="muted">{{ $priceQuote->tender?->localized_title }}</p>@if($accepted)<span class="badge">✓ {{ __('quotations.accepted_option') }}</span>@endif</div>
-        <div class="reference"><strong dir="ltr">{{ $priceQuote->number }}</strong><p>{{ __('tenders.quote_date') }}: <bdi>{{ $priceQuote->date->format('Y-m-d') }}</bdi></p><p class="muted">{{ __('quotations.version') }} <bdi>{{ preg_replace('/^.*-(R\d+)$/', '$1', $priceQuote->number) }}</bdi></p></div>
-    </div>
-    <table class="info"><tr>
-        <td><div class="label">{{ __('quotations.customer') }}</div><strong>{{ $priceQuote->customer?->localized_name }}</strong><p>{{ $priceQuote->customer?->address }}</p><p dir="ltr">{{ $priceQuote->customer?->phone }}</p><p>{{ $priceQuote->customer?->email }}</p></td>
-        <td><div class="label">{{ __('tenders.quote_tender') }}</div><strong>{{ $priceQuote->tender?->localized_title ?: __('quotations.quotation') }}</strong>@if($priceQuote->tender)<p dir="ltr">{{ $priceQuote->tender->number }}</p>@endif<p>{{ __('tenders.tender_currency') }}: <bdi>{{ $currency }}</bdi></p>@if($priceQuote->validity_weeks)<p>{{ __('tenders.quote_note_validity', ['weeks' => $priceQuote->validity_weeks]) }}</p>@endif</td>
-    </tr></table>
-    <table class="items">
-        <thead><tr><th class="number">#</th><th>{{ __('external_purchases.po_item_description') }}</th><th class="qty">{{ __('warehouse.voucher_item_quantity') }}</th><th class="money">{{ __('accounting.invoice_item_unit_price') }}<br><bdi>{{ $currency }}</bdi></th><th class="money">{{ __('accounting.invoice_item_total') }}<br><bdi>{{ $currency }}</bdi></th></tr></thead>
-        <tbody>@foreach($priceQuote->items as $item)
-            <tr><td class="number">{{ $loop->iteration }}</td><td><span class="item-name">{{ $item->material?->localized_name }}</span>
-                @if($item->material?->code)<small class="muted" dir="ltr">{{ $item->material->code }}</small>@endif
-                @if($item->notes)<ul class="item-notes">@foreach($item->notes as $note)<li>{{ $note }}</li>@endforeach</ul>@endif
-                @if($item->material?->photo_url)<img class="item-photo" src="{{ $item->material->photo_url }}" alt="">@endif
-                @if($item->item_currency_id && $item->item_currency_id !== $priceQuote->currency_id)<p class="original-price">{{ __('quotations.original_price') }}: <bdi>{{ number_format($item->unit_price, 3) }} {{ $item->itemCurrency?->code }}</bdi></p>@endif
-            </td><td class="qty"><bdi>{{ number_format($item->quantity, 3) }}</bdi><br><small class="muted">{{ $item->unit?->localized_name ?: $item->unit?->symbol }}</small></td><td class="money"><bdi>{{ number_format($priceQuote->convertedUnitPrice($item), 3) }}</bdi></td><td class="money"><strong><bdi>{{ number_format(round($priceQuote->convertedUnitPrice($item) * $item->quantity, 3), 3) }}</bdi></strong></td></tr>
-        @endforeach</tbody>
-    </table>
-    <table class="summary">
-        <tr><td>{{ __('tenders.quote_subtotal') }}</td><td><bdi>{{ number_format($priceQuote->subtotal, 3) }} {{ $currency }}</bdi></td></tr>
-        @if($priceQuote->discount_amount > 0)<tr><td>{{ __('tenders.quote_discount') }} @if($priceQuote->discount_type === 'percent')<bdi>({{ (float) $priceQuote->discount_value }}%)</bdi>@endif</td><td><bdi>− {{ number_format($priceQuote->discount_amount, 3) }} {{ $currency }}</bdi></td></tr>@endif
-        <tr class="grand"><td>{{ __('tenders.quote_total') }}</td><td><bdi>{{ number_format($priceQuote->total, 3) }} {{ $currency }}</bdi></td></tr>
-    </table>
-    @if($priceQuote->installments->isNotEmpty())
-        <h2>{{ __('tenders.quote_print_installments') }}</h2>
-        <table class="payments"><thead><tr><th>{{ __('tenders.installment_description') }}</th><th class="qty">{{ __('tenders.installment_percentage') }}</th><th class="money">{{ __('quotations.amount_due') }} <bdi>{{ $currency }}</bdi></th></tr></thead><tbody>
-        @php($allocated = 0)
-        @foreach($priceQuote->installments as $installment)
-            @php($amount = $loop->last ? round((float) $priceQuote->total - $allocated, 3) : round((float) $priceQuote->total * (float) $installment->percentage / 100, 3))
-            @php($allocated += $amount)
-            <tr><td>{{ $installment->description }}</td><td><bdi>{{ number_format($installment->percentage, 2) }}%</bdi></td><td class="money"><bdi>{{ number_format($amount, 3) }}</bdi></td></tr>
-        @endforeach
-        </tbody></table>
-    @endif
-    <h2>{{ __('quotations.commercial_terms') }}</h2>
-    <ol class="terms">@foreach($priceQuote->very_important_notes as $line)<li>{{ $line }}</li>@endforeach</ol>
-    @if($priceQuote->notes)<h2>{{ __('quotations.notes') }}</h2><div class="note">{{ $priceQuote->notes }}</div>@endif
-    <div class="acceptance"><strong>{{ __('quotations.acceptance') }}</strong><div class="signature"><span>{{ __('quotations.signature') }}: ____________________</span><span>{{ __('tenders.quote_date') }}: ______________</span></div></div>
-    <footer><p>{{ __('quotations.thank_you') }}</p><p>{{ $branch?->localized_name }} @if($branch?->phone) · <bdi>{{ $branch->phone }}</bdi>@endif @if($branch?->fax) · Fax: <bdi>{{ $branch->fax }}</bdi>@endif</p><p dir="ltr">{{ $priceQuote->number }}</p></footer>
+<nav class="toolbar">
+    <span>{{ __('quotations.print_hint') }} · <bdi>{{ $priceQuote->number }}</bdi></span>
+    <a href="{{ route('price-quotes.word', ['priceQuote' => $priceQuote, 'lang' => app()->getLocale()]) }}">{{ __('quotations.word') }}</a>
+    <button type="button" onclick="window.print()">{{ __('external_purchases.print') }} / PDF</button>
+    @if($doc->phone === '')<p role="status">{{ __('quotations.phone_missing') }}</p>@endif
+</nav>
+<main>
+    <section class="sheet cover">
+        @include('tenders.price-quotes._letterhead')
+        <div class="cover-content">
+            <h1>{{ __('quotations.prepared_by') }}:</h1>
+            <p class="company">{{ __('quotations.cover_company') }}</p>
+            <h2>{{ __('quotations.project_title') }}:</h2>
+            <p class="project"><bdi>{{ $doc->project }}</bdi></p>
+        </div>
+        <div class="contact">
+            <p>{{ $contacts['city'] }}</p>
+            <p>{{ __('quotations.tel') }}: <bdi dir="ltr">{{ $contacts['phone'] }}</bdi> &nbsp; {{ __('quotations.fax') }}: <bdi dir="ltr">{{ $contacts['fax'] }}</bdi></p>
+            <p>{{ $contacts['box'] }}</p>
+            <p>{{ __('quotations.email') }}: <a dir="ltr" href="mailto:{{ $contacts['email'] }}">{{ $contacts['email'] }}</a></p>
+        </div>
+    </section>
+    <section class="sheet details">
+        @include('tenders.price-quotes._letterhead')
+        {{-- Repeated spacers leave the frame and letterhead clear on continuation pages. --}}
+        <table role="presentation" class="flow">
+            <thead aria-hidden="true"><tr><td></td></tr></thead>
+            <tbody><tr><td>
+                <div class="letter">
+                    <div class="reference">
+                        <p>{{ __('quotations.doc_date') }}{{ $rtl ? ':' : ':-' }} <bdi dir="ltr">{{ $priceQuote->date->format('d/m/Y') }}</bdi></p>
+                        <p>{{ __('quotations.doc_reference') }}{{ $rtl ? ':' : ':-' }} <bdi dir="ltr">{{ $doc->reference }}</bdi></p>
+                    </div>
+                    <h2 class="subject">{{ __('quotations.subject_project') }}: <bdi>{{ $doc->project }}</bdi></h2>
+                    <p class="proposal">{{ __('quotations.proposal', ['company' => $doc->company]) }}</p>
+                </div>
+                <table class="items">
+                    <colgroup><col style="width:68%"><col style="width:10.4%"><col style="width:9.3%"><col style="width:12.3%"></colgroup>
+                    <thead><tr>
+                        <th>{{ __('quotations.unit_reference') }}</th>
+                        <th>{{ __('quotations.unit_price') }}<br><bdi>({{ $doc->currency }})</bdi></th>
+                        <th>{{ __('quotations.quantity') }}</th>
+                        <th>{{ __('quotations.total_price') }}<br><bdi>({{ $doc->currency }})</bdi></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach($doc->rows as $row)
+                            <tr class="line">
+                                <td>
+                                    <span class="item-name">@foreach($row['lines'] as $line)@unless($loop->first)<br>@endunless<bdi>{{ $line }}</bdi>@endforeach</span>
+                                    @if($row['notes'])<div class="item-notes">@foreach($row['notes'] as $note)<p><bdi>{{ $note }}</bdi></p>@endforeach</div>@endif
+                                    @if($row['original'])<p class="original-price">{{ $row['original'] }}</p>@endif
+                                </td>
+                                <td><bdi dir="ltr">{{ $row['price'] }}</bdi></td>
+                                <td><bdi dir="ltr">{{ $row['quantity'] }}</bdi></td>
+                                <td><bdi dir="ltr">{{ $row['total'] }}</bdi></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tbody class="totals">
+                        @foreach($doc->totals as [$label, $value])
+                            <tr @class(['grand' => $loop->last])><td colspan="3">{{ $label }}</td><td><bdi dir="ltr">{{ $value }}</bdi></td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <section class="terms">
+                    <h2>{{ __('quotations.important_notes') }}:</h2>
+                    <ul>@foreach($doc->notes as $line)<li><bdi>{{ $line }}</bdi></li>@endforeach</ul>
+                </section>
+                <div class="closing">
+                    <p>{{ __('quotations.regards') }}</p>
+                    @if($doc->author !== '')<p><bdi>{{ $doc->author }}</bdi></p>@endif
+                    <p>{{ mb_strtoupper($doc->company) }}</p>
+                    @if($doc->phone !== '')<p class="phone"><bdi dir="ltr">{{ $doc->phone }}</bdi></p>@endif
+                    <img class="stamp" src="{{ \App\Support\QuoteDocument::imageUrl(\App\Support\QuoteDocument::STAMP) }}" alt="{{ $doc->company }}">
+                </div>
+            </td></tr></tbody>
+            <tfoot aria-hidden="true"><tr><td></td></tr></tfoot>
+        </table>
+    </section>
 </main>
 </body>
 </html>

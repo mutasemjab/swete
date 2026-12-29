@@ -10,8 +10,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceVisit;
 use App\Models\PriceQuote;
 use App\Models\PurchaseRequestApproval;
-use App\Models\PurchaseRequestReminder;
-use App\Models\PurchaseRequestReminderRecipient;
+use App\Models\MaterialOrderTicket;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -45,9 +44,7 @@ class AppServiceProvider extends ServiceProvider
                     + PurchaseRequestApproval::where('user_id', Auth::id())->where('decision', 'pending')->count()
                     + MaintenanceReportMaterialApproval::where('user_id', Auth::id())->where('decision', 'pending')->count();
 
-                if (PurchaseRequestReminderRecipient::where('user_id', Auth::id())->exists()) {
-                    $count += PurchaseRequestReminder::where('status', 'pending')->count();
-                }
+                $count += MaterialOrderTicket::assignedTo(Auth::user())->count();
 
                 if (Auth::user()->is_maintenance_manager) {
                     $count += MaintenanceRequest::where('status', 'pending')->count()

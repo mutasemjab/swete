@@ -41,7 +41,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($discounts as $discount)
                     <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="px-5 py-4 font-bold text-slate-800">{{ $discount->material?->localized_name }} <span class="text-xs text-slate-400 font-normal">({{ $discount->material?->code }})</span></td>
+                        <td class="px-5 py-4 font-bold text-slate-800">@foreach(explode('/', $discount->label) as $part)@unless($loop->first)<br>@endunless{{ trim($part) }}@endforeach <span class="text-xs text-slate-400 font-normal">({{ $discount->material?->code }})</span></td>
                         <td class="px-5 py-4 text-sm text-slate-600" dir="ltr">{{ rtrim(rtrim(number_format($discount->discount_percent, 2), '0'), '.') }}%</td>
                         <td class="px-5 py-4">
                             @if($discount->status)

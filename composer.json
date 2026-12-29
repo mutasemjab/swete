@@ -19,6 +19,7 @@
         "mcamara/laravel-localization": "^1.8",
         "mews/purifier": "^3.4",
         "mpdf/mpdf": "~8.2.0",
+        "phpoffice/phpword": "~1.4.0",
         "platformcommunity/flysystem-bunnycdn": "^3.0",
         "smalot/pdfparser": "~2.12.0",
         "spatie/laravel-activitylog": "^4.12",

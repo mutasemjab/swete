@@ -2,15 +2,15 @@
 
 return [
 
-    'module_name' => 'Material Order Tickets',
-    'module_desc' => 'Ask for a material or item you need — with an optional photo — and get a supplier quote turned into a purchase order.',
+    'module_name' => 'Material and purchase requests',
+    'module_desc' => 'Route material and purchase requests between internal and external recipients.',
     'section_tickets' => 'Tickets',
-    'nav_tickets'      => 'My Tickets',
-    'nav_new_ticket'   => 'New Ticket',
+    'nav_tickets' => 'Request list',
+    'nav_new_ticket' => 'New request',
     'section_external_tickets' => 'External Purchases',
     'nav_external_tickets'     => 'External Material Order Tickets',
 
-    'tickets_list_title' => 'Material Order Tickets',
+    'tickets_list_title' => 'Material and purchase requests',
     'ticket_status_open'      => 'Open',
     'ticket_status_converted' => 'Converted to Purchase Order',
     'ticket_status_cancelled' => 'Cancelled',
@@ -20,7 +20,7 @@ return [
     'ticket_date'             => 'Date',
     'no_tickets'              => 'No tickets yet.',
 
-    'add_ticket_title'    => 'New Material Order Ticket',
+    'add_ticket_title' => 'New material and purchase request',
     'add_ticket_subtitle' => 'Describe what you need, attach a photo, or add specific items — any one of these is enough.',
     'ticket_description'  => 'Description',
     'ticket_description_hint' => 'E.g. "Need a replacement fan motor for the rooftop unit at Customer X" — can be left blank if a photo or items below say it instead.',
@@ -91,4 +91,19 @@ return [
     'converting_from_ticket' => 'Creating this Purchase Order from Material Order Ticket :number.',
     'quoted_amount'          => "the supplier's quoted amount was :amount",
 
+    'channel' => 'Responsible team',
+    'internal' => 'Internal · Rushdi',
+    'external' => 'External · Umm Rasmi',
+    'transfer' => 'Transfer selected items',
+    'transferred' => 'Selected items transferred.',
+    'transfer_history' => 'Transfer history',
+    'invalid_transfer' => 'These lines changed or were processed. Reload and check the selection.',
+    'unassigned' => 'Configure active internal and external recipients in Settings first.',
+    'settings' => 'Material and purchase request recipients',
+    'settings_hint' => 'Choose a different account for each team. The external recipient decides X8 requests.',
+    'project_request' => 'Request from a project',
+    'pending' => 'Pending material and purchase requests',
+    'closed_line' => 'Processed',
+    'view_details' => 'Project request and attachments',
+    'routed_external' => 'View external requests',
 ];

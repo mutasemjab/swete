@@ -88,6 +88,10 @@
 
             <label class="form-label">{{ __('warehouse.material_name') }}</label>
             <input type="text" x-model="name" @keydown.enter.prevent="submit()" class="form-input mb-3">
+            @if($asCiat)
+                <p class="text-xs text-slate-500 mb-2">{{ __('analyses.ciat_hint') }}</p>
+                <div x-show="name.includes('/')" class="rounded-lg bg-slate-50 p-2 mb-3 text-sm" style="white-space: pre-line" x-text="name.split('/').map(s => s.trim()).filter(Boolean).join('\n')"></div>
+            @endif
 
             <label class="form-label">{{ __('warehouse.material_category') }}</label>
             <select x-model="categoryId" class="form-select mb-3">

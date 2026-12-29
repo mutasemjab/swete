@@ -6,6 +6,8 @@ use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\Project;
 use App\Models\PurchaseRequestReminder;
+use App\Services\MaterialOrderRouting;
+use Illuminate\Support\Facades\DB;
 use App\Support\BackNavigation;
 use App\Support\FileStorage;
 use Illuminate\Http\Request;
@@ -16,10 +18,7 @@ class PurchaseRequestReminderController extends ModuleController
 
     public function index()
     {
-        $reminders = PurchaseRequestReminder::with(['project', 'requester', 'purchaseRequest'])
-            ->latest()->paginate(20);
-
-        return $this->moduleView('tenders.purchase-request-reminders.index', compact('reminders'));
+        return redirect()->route('material-order-tickets.index');
     }
 
     public function create()
@@ -33,24 +32,29 @@ class PurchaseRequestReminderController extends ModuleController
     public function store(Request $request)
     {
         $validated = $this->validated($request, true);
+        MaterialOrderRouting::recipient($validated['channel']);
 
-        $reminder = PurchaseRequestReminder::create([
-            'project_id'   => $validated['project_id'],
-            'status'       => 'pending',
-            'requested_by' => $request->user()->id,
-        ]);
-
-        foreach ($validated['attachments'] as $row) {
-            $reminder->attachments()->create([
-                'path'          => FileStorage::store($row['file'], 'purchase-request-reminders'),
-                'original_name' => $row['file']->getClientOriginalName(),
-                'created_by'    => $request->user()->id,
+        $ticket = DB::transaction(function () use ($validated, $request) {
+            $reminder = PurchaseRequestReminder::create([
+                'project_id'   => $validated['project_id'],
+                'status'       => 'pending',
+                'requested_by' => $request->user()->id,
             ]);
-        }
 
-        $this->syncItems($reminder, $validated['items']);
+            foreach ($validated['attachments'] as $row) {
+                $reminder->attachments()->create([
+                    'path'          => FileStorage::store($row['file'], 'purchase-request-reminders'),
+                    'original_name' => $row['file']->getClientOriginalName(),
+                    'created_by'    => $request->user()->id,
+                ]);
+            }
 
-        return redirect()->route('purchase-request-reminders.show', [$reminder, 'back' => $request->input('back')])
+            $this->syncItems($reminder, $validated['items']);
+
+            return MaterialOrderRouting::linkProjectRequest($reminder, $validated['channel']);
+        });
+
+        return redirect()->route('material-order-tickets.show', [$ticket, 'back' => $request->input('back')])
             ->with('success', __('tenders.reminder_added'));
     }
 
@@ -84,11 +88,14 @@ class PurchaseRequestReminderController extends ModuleController
 
         $validated = $this->validated($request);
 
-        $purchaseRequestReminder->update([
-            'project_id' => $validated['project_id'],
-        ]);
-
-        $this->syncItems($purchaseRequestReminder, $validated['items']);
+        DB::transaction(function () use ($purchaseRequestReminder, $validated) {
+            $purchaseRequestReminder->ticket()->lockForUpdate()->first();
+            $purchaseRequestReminder->refresh();
+            abort_unless($purchaseRequestReminder->isEditable(), 403, __('tenders.reminder_locked'));
+            $purchaseRequestReminder->update(['project_id' => $validated['project_id']]);
+            $this->syncItems($purchaseRequestReminder, $validated['items']);
+            MaterialOrderRouting::linkProjectRequest($purchaseRequestReminder, 'external');
+        });
 
         return redirect()->route('purchase-request-reminders.show', [$purchaseRequestReminder, 'back' => $request->input('back')])
             ->with('success', __('tenders.reminder_updated'));
@@ -98,7 +105,11 @@ class PurchaseRequestReminderController extends ModuleController
     {
         abort_unless($purchaseRequestReminder->isEditable(), 403, __('tenders.reminder_locked'));
 
-        $purchaseRequestReminder->delete();
+        DB::transaction(function () use ($purchaseRequestReminder) {
+            $purchaseRequestReminder->ticket()->lockForUpdate()->first();
+            abort_unless($purchaseRequestReminder->refresh()->isEditable(), 403, __('tenders.reminder_locked'));
+            $purchaseRequestReminder->delete();
+        });
 
         return redirect()->route('purchase-request-reminders.index')
             ->with('success', __('tenders.reminder_deleted'));
@@ -143,6 +154,7 @@ class PurchaseRequestReminderController extends ModuleController
         // PurchaseRequestReminderAttachmentController), since a <input type="file"> can't be
         // pre-filled with an already-uploaded file the way a text/url field could.
         if ($isCreate) {
+            $rules['channel'] = ['required', 'in:internal,external'];
             $rules['attachments']         = ['required', 'array', 'min:1'];
             $rules['attachments.*.file']  = ['required', 'file', 'max:20480'];
         }

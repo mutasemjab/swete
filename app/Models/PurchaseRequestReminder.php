@@ -27,6 +27,11 @@ class PurchaseRequestReminder extends Model
         'fulfilled_at' => 'datetime',
     ];
 
+    public function ticket(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MaterialOrderTicket::class, 'reminder_id');
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
@@ -60,7 +65,15 @@ class PurchaseRequestReminder extends Model
     /** Locked once a purchase request has been created from it — the request is considered finalized at that point. */
     public function isEditable(): bool
     {
-        return $this->status !== 'fulfilled';
+        if ($this->status === 'fulfilled') {
+            return false;
+        }
+        $ticket = $this->ticket;
+
+        return ! $ticket || ($ticket->isOpen() && $ticket->fulfillment_status !== 'done'
+            && ! $ticket->quotes()->exists()
+            && ! $ticket->items()->where(fn ($q) => $q->whereNotNull('purchase_order_id')->orWhereNotNull('purchase_request_id'))->exists()
+            && ! \Illuminate\Support\Facades\DB::table('material_order_transfers')->where('ticket_id', $ticket->id)->exists());
     }
 
     /** The PR was created from this reminder — link them, and copy this reminder's own
@@ -68,11 +81,12 @@ class PurchaseRequestReminder extends Model
      *  one later never affects the other). */
     public function markFulfilled(PurchaseRequest $purchaseRequest, User $user): void
     {
+        $pending = $this->ticket?->isOpen();
         $this->update([
-            'status'              => 'fulfilled',
+            'status'              => $pending ? 'pending' : 'fulfilled',
             'purchase_request_id' => $purchaseRequest->id,
-            'fulfilled_by'        => $user->id,
-            'fulfilled_at'        => now(),
+            'fulfilled_by'        => $pending ? null : $user->id,
+            'fulfilled_at'        => $pending ? null : now(),
         ]);
 
         foreach ($this->attachments as $attachment) {

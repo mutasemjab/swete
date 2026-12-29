@@ -29,6 +29,7 @@ class PriceQuote extends Model
         'discount_amount',
         'total',
         'branch_id',
+        'logo_slots',
         'currency_id',
         'validity_weeks',
         'supply_scope_id',
@@ -51,6 +52,7 @@ class PriceQuote extends Model
     ];
 
     protected $casts = [
+        'logo_slots' => 'array',
         'date'                  => 'date',
         'subtotal'              => 'decimal:3',
         'total'                 => 'decimal:3',
@@ -63,6 +65,13 @@ class PriceQuote extends Model
         'is_current'            => 'boolean',
         'currency_rate'         => 'decimal:8',
     ];
+
+    public function logoPaths(): array
+    {
+        $paths = $this->branch?->quoteLogoPaths() ?? [];
+
+        return $this->logo_slots === null ? $paths : array_intersect_key($paths, array_flip($this->logo_slots));
+    }
 
     public function tender(): BelongsTo
     {

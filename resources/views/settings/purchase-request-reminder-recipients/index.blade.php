@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">{{ __('settings.purchase_request_reminder_recipients') }}</h1>
-        <p class="page-subtitle">{{ __('settings.purchase_request_reminder_recipients_subtitle') }}</p>
+        <p class="page-subtitle">{{ __('material_orders.settings_hint') }}</p>
     </div>
 </div>
 
@@ -23,17 +23,18 @@
             </h3>
         </div>
         <div class="px-6 py-5">
-            <p class="text-xs text-slate-400 mb-4">{{ __('settings.purchase_request_reminder_recipients_hint') }}</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @foreach($users as $user)
-                    <label class="flex items-center gap-3 border border-slate-200 rounded-xl px-4 py-3 cursor-pointer hover:border-indigo-300 transition-colors">
-                        <input type="checkbox" name="recipient_ids[]" value="{{ $user->id }}"
-                               @checked($currentRecipientIds->contains($user->id))>
-                        <span>
-                            <span class="block font-bold text-slate-800">{{ $user->name }}</span>
-                            <span class="block text-xs text-slate-400" dir="ltr">{{ $user->email }}</span>
-                        </span>
-                    </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                @foreach(['internal', 'external'] as $channel)
+                    <div>
+                        <label class="form-label">{{ __('material_orders.'.$channel) }}</label>
+                        <select name="{{ $channel }}" required class="js-select2 form-select">
+                            <option value="">{{ __('app.select') }}</option>
+                            @foreach($users as $user)
+                                <option value="{{ $user->id }}" @selected(old($channel, $responsibles[$channel] ?? '') == $user->id)>{{ $user->name }} · {{ $user->email }}</option>
+                            @endforeach
+                        </select>
+                        @error($channel)<p class="form-error">{{ $message }}</p>@enderror
+                    </div>
                 @endforeach
             </div>
         </div>

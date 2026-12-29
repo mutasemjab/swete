@@ -31,6 +31,12 @@ class AuthServiceProvider extends ServiceProvider
         // permission synced onto it to stay fully open; a brand-new permission added later
         // is automatically covered too, with no PermissionSeeder re-run required.
         $gate->before(function (?\App\Models\User $user, string $ability) {
+            if ($user && in_array($ability, ['x8.view', 'material_orders.view'], true)) {
+                $channel = \App\Models\OrderResponsible::channelFor($user);
+                if ($channel === 'external' || ($channel === 'internal' && $ability === 'material_orders.view')) {
+                    return true;
+                }
+            }
             if ($user?->hasRole('super-admin')) {
                 return true;
             }

@@ -21,10 +21,14 @@
         </p>
     </div>
     <div class="flex items-center gap-2">
+        @if($x8->is_current && auth()->user()->canAny(['analyses.price_analyses.edit', 'tenders.price_analyses.edit']))
+            <a class="btn-primary" href="{{ route('price-analyses.x8.edit', $x8->priceAnalysis) }}">{{ __('app.edit') }}</a>
+        @endif
         @include('components.back-link', ['url' => $backUrl])
     </div>
 </div>
 
+@foreach($errors->all() as $message)<p class="form-error">{{ $message }}</p>@endforeach
 @if(session('success'))
     <div class="alert-success mb-5">{{ session('success') }}</div>
 @endif
@@ -67,13 +71,11 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @foreach($x8->priceAnalysis->items as $item)
+                @foreach($x8->items as $x8Item)
                 @php
-                    // This header's OWN item row, never the item's always-current x8 relation —
-                    // a historical/archived header must show what the decision was back THEN.
-                    $x8Item = $x8->items->firstWhere('price_analysis_item_id', $item->id);
-                    $status = $x8Item?->approval_status ?? 'pending';
-                    $canDecide = $x8->is_current && $status !== 'approved';
+                    $item = $x8Item->displayItem();
+                    $status = $x8Item->approval_status;
+                    $canDecide = $canApprove && $x8->is_current && $status === 'pending';
                 @endphp
                 <tr class="hover:bg-slate-50/50 transition-colors" @if($canDecide) x-data="{ rejecting: false }" @endif>
                     <td class="px-5 py-4 font-bold text-slate-800">{{ $item->material?->localized_name ?: '—' }}</td>
@@ -83,6 +85,8 @@
                     <td class="px-5 py-4 text-slate-600" dir="ltr">{{ number_format((float) $item->cost_price, 3) }}</td>
                     <td class="px-5 py-4 text-slate-600" dir="ltr" @if($canDecide) x-show="!rejecting" @endif>{{ $x8Item?->required_discount_percent !== null ? number_format((float) $x8Item->required_discount_percent, 2) . '%' : '—' }}</td>
                     <td class="px-5 py-4 text-slate-600" @if($canDecide) x-show="!rejecting" @endif>
+                        @include('tenders.price-analyses._notes', ['line' => $item])
+                        @include('x8._attachment', ['entry' => $x8Item])
                         @forelse($x8Item?->notes ?? [] as $note)
                             <div class="text-sm">{{ $note }}</div>
                         @empty
@@ -90,19 +94,15 @@
                         @endforelse
                     </td>
                     <td class="px-5 py-4" @if($canDecide) x-show="!rejecting" @endif>
-                        @if($status === 'approved')
-                            <span class="badge bg-emerald-100 text-emerald-700">{{ __('x8.status_approved') }}</span>
-                        @elseif($status === 'rejected')
-                            <span class="badge bg-rose-100 text-rose-700">{{ __('x8.status_rejected') }}</span>
-                        @else
-                            <span class="badge bg-amber-100 text-amber-700">{{ __('x8.status_pending') }}</span>
-                        @endif
+                        @include('x8._status', ['entry' => $x8Item])
                     </td>
                     <td class="px-5 py-4" @if($canDecide) x-show="!rejecting" @endif>
                         @if($canDecide)
                         <div class="flex items-center justify-end gap-2">
                             <form action="{{ route('x8.approve', $item) }}" method="POST">
                                 @csrf
+                                <input type="hidden" name="version" value="{{ $x8->version }}">
+                                <input type="hidden" name="x8_item_id" value="{{ $x8Item->id }}">
                                 <button type="submit" class="btn-primary btn-sm">
                                     <i class="fa-solid fa-check"></i> {{ __('x8.approve') }}
                                 </button>
@@ -118,10 +118,12 @@
                         <td colspan="4" class="px-5 py-4">
                             <form action="{{ route('x8.reject', $item) }}" method="POST" class="flex items-end gap-2 flex-wrap">
                                 @csrf
+                                <input type="hidden" name="version" value="{{ $x8->version }}">
+                                <input type="hidden" name="x8_item_id" value="{{ $x8Item->id }}">
                                 <div>
                                     <label class="form-label">{{ __('x8.reject_new_discount_label') }}</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="required_discount_percent"
-                                           value="{{ $x8Item?->required_discount_percent }}" class="form-input w-32" required>
+                                    <input type="number" step="0.01" min="0" max="100" name="granted_discount_percent"
+                                            class="form-input w-32" required>
                                 </div>
                                 <button type="submit" class="btn-danger btn-sm">{{ __('x8.reject_submit') }}</button>
                                 <button type="button" @click="rejecting = false" class="btn-secondary btn-sm">{{ __('app.cancel') }}</button>

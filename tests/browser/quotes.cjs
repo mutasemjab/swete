@@ -26,7 +26,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.screenshot({path:path.join(temp,'quote-selection.png'),fullPage:true});
   for(const lang of ['ar','en']){
    await page.goto('http://127.0.0.1:9087/price-quotes/'+fixture.archive+'/print?lang='+lang);
-   assert.equal(await page.locator('.items tbody tr').count(),24);
+   assert.equal(await page.locator('.items tbody tr.line').count(),24);
+   assert.equal(await page.locator('.items').count(),1);
+   assert.equal(await page.locator('.cover .logos img').count(),3);
+   assert.equal(await page.locator('.closing .phone').count(),0);
+   assert(await page.locator('.toolbar [role=status]').isVisible());
+   assert(await page.locator('.stamp').evaluate(img=>img.naturalWidth===343));
    assert((await page.locator('body').innerText()).includes('Original customer notes'));
    assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
    await page.screenshot({path:path.join(temp,'quote-'+lang+'.png'),fullPage:true});

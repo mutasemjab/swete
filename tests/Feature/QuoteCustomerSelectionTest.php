@@ -138,9 +138,9 @@ class QuoteCustomerSelectionTest extends TestCase
         Currency::whereKey(2)->update(['exchange_rate' => .9]);
         foreach (['ar', 'en'] as $lang) {
             $this->get(route('price-quotes.print', [$accepted, 'lang' => $lang]))->assertOk()
-                ->assertSee('71.000')->assertSee('142.000')->assertSee('127.800')
+                ->assertSee('>71.00</bdi>', false)->assertSee('>142.00</bdi>', false)->assertSee('>127.80</bdi>', false)
                 ->assertSee('USD')->assertSee('Technical specification')->assertSee('Customer visible notes')
-                ->assertSee('First custom term')->assertSee('38.340')->assertSee('89.460');
+                ->assertSee('First custom term')->assertSee('38.34 JOD')->assertSee('89.46 JOD');
         }
         InvoiceType::create(['code' => 'SALE', 'name' => 'Sale', 'party_type' => 'customer']);
         $quote->update(['assigned_to' => $this->user->id]);
@@ -204,5 +204,107 @@ class QuoteCustomerSelectionTest extends TestCase
         $this->assertSame(1, $second->tender_sequence);
         $this->post(route('price-quotes.add-option', $second))->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame(3, PriceQuote::where('is_current', true)->count());
+    }
+
+    public function test_bilingual_template_uses_the_original_author_and_tender_for_the_selected_revision(): void
+    {
+        $this->user->update(['name' => 'Author & Co', 'phone' => '+962 7 9900 1234']);
+        $status = DB::table('tender_statuses')->insertGetId(['name' => 'Open', 'code' => 'open']);
+        $tenderId = DB::table('tenders')->insertGetId([
+            'number' => 'T-FIX-17', 'entity_name' => 'Client', 'title' => 'مشروع الفندق', 'title_en' => 'Hotel project',
+            'party_id' => 1, 'submission_deadline' => '2027-01-01', 'status_id' => $status, 'created_by' => $this->user->id,
+        ]);
+        $items = $this->payload['items'];
+        $items[0]['unit_price'] = '101.123';
+        $quote = $this->quote(['tender_id' => $tenderId, 'items' => $items, 'logo_slots' => [1, 3]]);
+        $printer = User::factory()->create(['status' => true, 'name' => 'Different employee', 'phone' => '555777666']);
+        $printer->givePermissionTo('quotations.view');
+        $quote->update(['assigned_to' => $printer->id]);
+        $archive = DB::transaction(fn () => $quote->archiveCurrentVersion());
+        $this->actingAs($printer);
+        foreach (['ar' => 'مشروع الفندق', 'en' => 'Hotel project'] as $lang => $project) {
+            $params = ['priceQuote' => $archive, 'lang' => $lang];
+            $html = $this->get(route('price-quotes.print', $params))->assertOk()
+                ->assertSee($project)->assertSee('T-FIX-17')->assertSee('23/12/2026')->assertSee('101.123')
+                ->assertSee('Author & Co')->assertSee('+962 7 9900 1234')
+                ->assertDontSee('Different employee')->assertDontSee('555777666')
+                ->assertDontSee(__('quotations.phone_missing'))->getContent();
+            $this->assertSame(1, substr_count($html, '<table class="items">'));
+            $this->assertSame(2, count($archive->logoPaths()));
+            $response = $this->get(route('price-quotes.word', $params))->assertOk();
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+            $xml = new \DOMDocument;
+            $this->assertTrue($xml->loadXML($zip->getFromName('word/document.xml')));
+            foreach ([$project, 'T-FIX-17', '23/12/2026', 'Author & Co', '+962 7 9900 1234', '101.123'] as $text) {
+                $this->assertStringContainsString($text, $xml->textContent);
+            }
+            $this->assertStringNotContainsString('Different employee', $xml->textContent);
+            $this->assertSame(2, substr_count($zip->getFromName('word/header1.xml'), '<w:pict>'));
+            $zip->close();
+        }
+    }
+
+    public function test_standalone_template_uses_customer_quote_reference_and_screen_only_phone_warning(): void
+    {
+        $this->user->update(['phone' => null]);
+        $quote = $this->quote();
+        $this->assertCount(3, $quote->logoPaths());
+        $this->get(route('price-quotes.show', $quote))->assertOk()->assertSee(__('quotations.phone_missing'));
+        $response = $this->get(route('price-quotes.print', [$quote, 'lang' => 'en']))->assertOk();
+        [$toolbar, $document] = explode('<main>', $response->getContent());
+        $this->assertStringContainsString(__('quotations.phone_missing'), $toolbar);
+        $this->assertStringNotContainsString(__('quotations.phone_missing'), $document);
+        $this->assertStringContainsString($quote->number, $document);
+        $this->assertSame(2, substr_count($document, 'عميل العرض'));
+        $this->assertStringNotContainsString('class="phone"', $document);
+        $this->assertStringContainsString('class="stamp"', $document);
+    }
+
+    public function test_word_and_print_have_the_selected_logos_ciat_lines_and_editable_notes(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        config(['filesystems.default' => 'public', 'filesystems.disks.bunnycdn.pull_zone' => null]);
+        foreach ([1, 3] as $slot) {
+            $file = $slot === 3 ? 'logo3.webp' : 'logo1.png';
+            $image = \Illuminate\Http\UploadedFile::fake()->image($file, 40 * $slot, 30);
+            \Illuminate\Support\Facades\Storage::disk('public')->put("branch/$file", $image->get());
+        }
+        Branch::first()->update(['quote_header_image1_path' => 'branch/logo1.png', 'quote_header_image3_path' => 'branch/logo3.webp']);
+        Material::first()->update(['is_ciat' => true, 'name' => 'مكيف / موديل / توريد', 'name_en' => 'AC / Model / Supply']);
+        $items = $this->payload['items'];
+        $items[0]['ciat_model'] = 'XC-19';
+        $items[0]['notes'] = ['مواصفات & ضمان'];
+        $quote = $this->quote(['items' => $items, 'logo_slots' => [3]]);
+        $this->assertSame(['مكيف', 'موديل XC-19', 'توريد'], $quote->items->first()->descriptionLines());
+        $this->get(route('price-quotes.print', ['priceQuote' => $quote, 'lang' => 'ar']))
+            ->assertOk()->assertSee('logo3.webp')->assertDontSee('logo1.png')->assertSee('موديل XC-19')->assertSee('مواصفات & ضمان');
+        $this->get(route('price-quotes.edit', $quote))->assertOk()->assertSee('logo_slots[]');
+        foreach (['ar' => 'موديل XC-19', 'en' => 'Model XC-19'] as $lang => $description) {
+            $response = $this->get(route('price-quotes.word', ['priceQuote' => $quote, 'lang' => $lang]))->assertOk();
+            $path = $response->baseResponse->getFile()->getPathname();
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($path));
+            $doc = new \DOMDocument;
+            $this->assertTrue($doc->loadXML($zip->getFromName('word/document.xml')));
+            $this->assertStringContainsString($description, $doc->textContent);
+            $this->assertStringContainsString('مواصفات & ضمان', $doc->textContent);
+            $this->assertStringContainsString('180.00', $doc->textContent);
+            $this->assertSame(1, $doc->getElementsByTagNameNS('*', 'tbl')->length);
+            $this->assertSame(1, $doc->getElementsByTagNameNS('*', 'pgBorders')->length);
+            $header = new \DOMDocument;
+            $this->assertTrue($header->loadXML($zip->getFromName('word/header1.xml')));
+            $this->assertSame(1, $header->getElementsByTagNameNS('*', 'pict')->length);
+            // Only the company stamp belongs in the document body.
+            $this->assertSame(file_get_contents(resource_path('quotations/stamp.jpeg')), $zip->getFromName('word/media/section_image1.jpg'));
+            $this->assertSame(1, $doc->getElementsByTagNameNS('*', 'drawing')->length + $doc->getElementsByTagNameNS('*', 'pict')->length);
+            $zip->close();
+            unlink($path);
+        }
+        $this->post(route('price-quotes.store'), $this->payload + ['logo_slots' => [2]])->assertSessionHasErrors('logo_slots');
+        $this->post(route('price-quotes.add-option', $quote))->assertRedirect();
+        $copy = PriceQuote::latest('id')->first();
+        $this->assertSame([3], $copy->logo_slots);
+        $this->assertSame('XC-19', $copy->items->first()->ciat_model);
     }
 }

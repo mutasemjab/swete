@@ -11,17 +11,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-/**
- * A simple, company-wide "I need this material/item" ticket — see item 13 of the Dec 2026 batch.
- * Distinct from Warehouse\MaterialRequest (internal warehouse-to-warehouse transfer request) and
- * ExternalPurchases\PurchaseRequest (the full supplier-first procurement flow).
- */
+/** Common header for material requests, quoted items and project purchase requests. */
 class MaterialOrderTicket extends Model
 {
     use LogsActivity;
 
     protected $fillable = [
         'number',
+        'channel',
+        'reminder_id',
         'requested_by',
         'description',
         'project_id',
@@ -31,6 +29,26 @@ class MaterialOrderTicket extends Model
         'fulfillment_status',
         'purchase_order_id',
     ];
+
+    public function reminder(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseRequestReminder::class, 'reminder_id');
+    }
+
+    public function scopeForChannel(Builder $query, string $channel): Builder
+    {
+        return $query->where(fn ($q) => $q->whereHas('items', fn ($i) => $i->where('channel', $channel)
+            ->whereNull('purchase_order_id')->whereNull('purchase_request_id'))
+            ->orWhere(fn ($empty) => $empty->doesntHave('items')->where('channel', $channel)));
+    }
+
+    public function scopeAssignedTo(Builder $query, User $user): Builder
+    {
+        $channel = OrderResponsible::channelFor($user);
+
+        return $channel ? $query->where('status', 'open')->where(fn ($q) => $q->whereNull('fulfillment_status')
+            ->orWhere('fulfillment_status', '!=', 'done'))->forChannel($channel) : $query->whereRaw('1 = 0');
+    }
 
     public function requester(): BelongsTo
     {
@@ -89,14 +107,18 @@ class MaterialOrderTicket extends Model
             return $query;
         }
 
+        $channel = OrderResponsible::channelFor($user);
+
         return $query->where(fn ($q) => $q->where('requested_by', $user->id)
+            ->when($channel, fn ($q) => $q->orWhere(fn ($own) => $own->forChannel($channel)))
             ->orWhereHas('visibleUsers', fn ($v) => $v->whereKey($user->id)));
     }
 
     public static function nextNumber(): string
     {
         $year  = now()->format('Y');
-        $count = static::whereYear('created_at', $year)->count() + 1;
+        $last = static::where('number', 'like', "MOT-{$year}-%")->orderByDesc('number')->lockForUpdate()->value('number');
+        $count = $last ? (int) explode('-', $last)[2] + 1 : 1;
 
         return sprintf('MOT-%s-%05d', $year, $count);
     }

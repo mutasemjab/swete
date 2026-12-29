@@ -15,16 +15,19 @@
     $seedItems = collect(
         old('items') ?? (
             $analysis?->items->map(fn ($i) => [
+                'id' => $i->id, 'note_ids' => array_map('strval', array_column($i->analysis_notes ?? [], 'id')),
+                'shipping_currency_id' => (string) ($i->shipping_currency_id ?? ''),
+                'shipping_currency_rate' => $i->shipping_currency_rate,
                 'source_type' => $i->source_type, 'ciat_discount_id' => $i->ciat_discount_id, 'material_id' => $i->material_id, 'ciat_model' => $i->ciat_model, 'quantity' => (float) $i->quantity,
                 'list_price' => (float) $i->list_price, 'profit_percent' => (float) $i->profit_percent,
-                'shipping' => $i->amountsInCurrency((float) $analysis->jd_rate, $analysis->currency_id)['shipping'],
+                'shipping' => $i->shipping_currency_id && $i->shipping_amount !== null ? (float) $i->shipping_amount : $i->amountsInCurrency((float) $analysis->jd_rate, $analysis->currency_id)['shipping'],
                 'item_currency_id' => (string) ($i->item_currency_id ?? ''),
                 'item_currency_rate' => $i->item_currency_rate !== null ? (float) $i->item_currency_rate : null,
             ])->values()
             ?? collect([['source_type' => 'ciat', 'ciat_discount_id' => '', 'material_id' => '', 'ciat_model' => '', 'quantity' => 1, 'list_price' => '', 'profit_percent' => '', 'shipping' => 0,
                 'item_currency_id' => (string) ($defaultItemCurrency?->id ?? ''), 'item_currency_rate' => $defaultItemCurrency ? (float) $defaultItemCurrency->exchange_rate : null]])
         )
-    )->map(fn ($item, $i) => array_merge(['item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
+    )->map(fn ($item, $i) => array_merge(['note_ids' => [], 'shipping_currency_id' => '', 'shipping_currency_rate' => null, 'item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
 @endphp
 <div x-data="{
         branches: {{ $branches->map(fn ($b) => ['id' => $b->id, 'taxRate' => (float) $b->ciat_tax_rate, 'jdRate' => (float) $b->ciat_jd_rate])->values()->toJson() }},
@@ -46,7 +49,7 @@
                 const previousRate = Number(this.jdRate);
                 if (previousRate > 0 && c.rate > 0) {
                     this.items.forEach(item => {
-                        if (item.shipping !== '' && item.shipping !== null) {
+                        if (!item.shipping_currency_id && item.shipping !== '' && item.shipping !== null) {
                             item.shipping = Math.round(((parseFloat(item.shipping) || 0) * previousRate / c.rate + Number.EPSILON) * 1000) / 1000;
                         }
                     });
@@ -94,7 +97,7 @@
         // after a quick-add can still select it (the static materials option list below was baked
         // at page load and doesn't know about it).
         quickAddedMaterials: [],
-        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, shipping_currency_id: '', shipping_currency_rate: null, note_ids: [], item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         discountFor(item) {
             if (item.source_type === 'warehouse') return 0;
@@ -119,7 +122,10 @@
             const price = round(cost + profit);
             const sameCurrency = !item.item_currency_id || String(item.item_currency_id) === String(this.currencyId);
             const convertedPrice = sameCurrency ? price : (Number(this.jdRate) > 0 ? round(price * this.itemRate(item) / Number(this.jdRate)) : 0);
-            return { discount, minProfit, cost, profit, totalProfit: round(profit * qty), price, convertedPrice, subtotal: convertedPrice * qty + shipping };
+            const sameShipping = !item.shipping_currency_id || String(item.shipping_currency_id) === String(this.currencyId);
+            const rate = item.shipping_currency_rate ?? this.currencyFor(item.shipping_currency_id)?.rate;
+            const convertedShipping = sameShipping ? shipping : (this.jdRate > 0 ? round(shipping * rate / this.jdRate) : 0);
+            return { discount, minProfit, cost, profit, totalProfit: round(profit * qty), price, convertedPrice, convertedShipping, subtotal: convertedPrice * qty + convertedShipping };
         },
         get subtotal() { return this.items.reduce((sum, item) => sum + this.calc(item).subtotal, 0); },
         get totalWithTax() { return Math.round((this.subtotal * (1 + (this.taxRate / 100)) + Number.EPSILON) * 1000) / 1000; },
@@ -287,7 +293,8 @@
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_total_profit') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_price') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_to_jd') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
-                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_shipping') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-36">{{ __('tenders.analysis_item_shipping') }}</th>
+                        <th class="px-3 py-3 text-start text-xs font-black text-slate-500 w-48">{{ __('analyses.notes') }}</th>
                         <th class="px-3 py-3 text-start text-xs font-black text-slate-500 uppercase tracking-wider w-24">{{ __('tenders.analysis_item_subtotal') }} <span x-text="currencyCode ? '(' + currencyCode + ')' : ''"></span></th>
                         <th class="px-3 py-3 w-10"></th>
                     </tr>
@@ -296,6 +303,7 @@
                     <template x-for="(item, index) in items" :key="item._key">
                         <tr>
                             <td class="px-3 py-2.5">
+                                <input type="hidden" :name="`items[${index}][id]`" :value="item.id || ''">
                                 <select :name="`items[${index}][source_type]`" x-model="item.source_type" @change="onItemSourceChange($event.target)" class="form-select !text-xs">
                                     <option value="ciat">{{ __('tenders.analysis_source_ciat') }}</option>
                                     <option value="warehouse">{{ __('tenders.analysis_source_warehouse') }}</option>
@@ -372,6 +380,30 @@
                             <td class="px-3 py-2.5">
                                 <input type="number" :name="`items[${index}][shipping]`" x-model="item.shipping"
                                        step="0.001" min="0" dir="ltr" class="form-input">
+                                <input type="hidden" :name="`items[${index}][shipping_currency_rate]`" :value="item.shipping_currency_rate">
+                                <select :name="`items[${index}][shipping_currency_id]`" x-model="item.shipping_currency_id"
+                                        @change="item.shipping_currency_rate = currencyFor(item.shipping_currency_id)?.rate ?? null"
+                                        aria-label="{{ __('analyses.shipping_currency') }}" class="form-select !text-xs mt-1">
+                                    <option value="" x-text="'{{ __('tenders.analysis_same_currency') }} (' + currencyCode + ')'"></option>
+                                    @foreach($currencies as $currency)
+                                        <option value="{{ $currency->id }}">{{ $currency->code }} — {{ $currency->localized_name }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-xs text-slate-500 mt-1" dir="ltr" x-show="item.shipping_currency_id && String(item.shipping_currency_id) !== String(currencyId)"
+                                   x-text="'≈ ' + fmt(calc(item).convertedShipping) + ' ' + currencyCode"></p>
+                            </td>
+                            <td class="px-3 py-2.5">
+                                <div class="space-y-2 max-h-36 overflow-y-auto" style="min-width: 11rem">
+                                    @foreach($analysisNotes ?? [] as $note)
+                                        <label class="flex items-start gap-2 text-xs">
+                                            <input type="checkbox" x-model="item.note_ids" :name="`items[${index}][note_ids][]`" value="{{ $note->id }}">
+                                            <span><b dir="ltr">{{ $note->number }}</b> · {{ $note->title }}</span>
+                                        </label>
+                                    @endforeach
+                                    @if(empty($analysisNotes) || $analysisNotes->isEmpty())
+                                        <a href="{{ route('analysis-notes.index') }}" target="_blank" class="text-xs text-orange-700">{{ __('analyses.add_note') }}</a>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-3 py-2.5 text-xs font-bold text-orange-700" dir="ltr" x-text="fmt(calc(item).subtotal)"></td>
                             <td class="px-3 py-2.5 text-center">
@@ -386,10 +418,7 @@
             </table>
         </div>
         @error('items')<p class="form-error px-5 py-3"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
-        @foreach($errors->get('items.*.item_currency_id') as $messages)
-            @foreach($messages as $message)<p class="form-error px-5 py-1">{{ $message }}</p>@endforeach
-        @endforeach
-        @foreach($errors->get('items.*.item_currency_rate') as $messages)
+        @foreach($errors->get('items.*') as $messages)
             @foreach($messages as $message)<p class="form-error px-5 py-1">{{ $message }}</p>@endforeach
         @endforeach
     </div>

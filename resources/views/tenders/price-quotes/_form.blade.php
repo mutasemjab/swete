@@ -3,10 +3,16 @@
     $report          = $report ?? null;
     $defaultCurrency = $currencies->firstWhere('is_default', true);
     $defaultCurrId   = (string) ($defaultCurrency?->id ?? '');
+    $selectedBranch = old('branch_id', $priceQuote?->branch_id ?? $branches->first()?->id);
+    $logoOptions = $branches->mapWithKeys(fn ($branch) => [
+        $branch->id => array_map(fn ($path) => \App\Support\QuoteDocument::imageUrl($path), $branch->quoteLogoPaths()),
+    ]);
+    $selectedLogos = old('logo_slots', $priceQuote?->logo_slots ?? array_keys($logoOptions->get($selectedBranch, [])));
     $seedItems = collect(
         old('items') ?? (
             $priceQuote?->items->map(fn ($i) => [
                 'material_id'        => $i->material_id,
+                'ciat_model'         => $i->ciat_model,
                 'unit_id'            => $i->unit_id,
                 'item_currency_id'   => $i->item_currency_id ? (string) $i->item_currency_id : '',
                 'item_currency_rate' => $i->item_currency_rate !== null ? (float) $i->item_currency_rate : null,
@@ -43,7 +49,10 @@
      without encoding any JavaScript inside HTML attributes. --}}
 <script>
 window.__pqData = {
-    items:            {!! $seedItems->toJson() !!},
+    items:            {{ Js::from($seedItems) }},
+    logoOptions:      {{ Js::from($logoOptions) }},
+    branchId:         {{ Js::from((string) $selectedBranch) }},
+    logoSlots:        {{ Js::from(array_map('strval', (array) $selectedLogos)) }},
     keySeq:           {{ $seedItems->count() }},
     materialUnitIds:  {!! $materials->mapWithKeys(fn ($m) => [$m->id => $m->unit_id])->toJson() !!},
     currencies:       {!! $currencies->mapWithKeys(fn ($c) => [(string) $c->id => ['rate' => (float) $c->exchange_rate, 'code' => $c->code, 'is_default' => (bool) $c->is_default]])->toJson() !!},
@@ -56,7 +65,7 @@ window.__pqData = {
     customerHistory:  {!! $customerQuoteHistory->toJson() !!},
     materialHistory:  {!! $materialPriceHistory->toJson() !!},
     materialStock:    {!! $materialStock->toJson() !!},
-    priceAnalyses:    {!! $priceAnalyses->toJson() !!},
+    priceAnalyses:    {{ Js::from($priceAnalyses) }},
 };
 </script>
 
@@ -141,12 +150,29 @@ window.__pqData = {
 
         <div>
             <label class="form-label">{{ __('external_purchases.request_branch') }} <span class="text-rose-500">*</span></label>
-            <select name="branch_id" class="js-select2 form-select @error('branch_id') is-invalid @enderror">
+            <select name="branch_id" @change="changeBranch($event.target.value)" class="js-select2 form-select @error('branch_id') is-invalid @enderror">
                 <option value="">{{ __('app.select') }}</option>
                 @foreach($branches as $branch)
                     <option value="{{ $branch->id }}" @selected(old('branch_id', $priceQuote?->branch_id ?? $branches->first()?->id) == $branch->id)>{{ $branch->localized_name }}</option>
                 @endforeach
             </select>
+            <input type="hidden" name="choose_logos" value="1">
+            <div x-show="Object.keys(logoOptions[branchId] || {}).length" class="mt-3 rounded-xl border border-slate-200 p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold">{{ __('quotations.logos') }}</span>
+                    <button type="button" @click="selectAllLogos()" class="text-xs font-bold text-indigo-600">{{ __('quotations.all_logos') }}</button>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <template x-for="(src, slot) in (logoOptions[branchId] || {})" :key="branchId + '-' + slot">
+                        <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer" :class="logoSlots.includes(String(slot)) ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'">
+                            <input type="checkbox" name="logo_slots[]" :value="String(slot)" x-model="logoSlots" :aria-label="'{{ __('settings.branch_quote_header_image') }} ' + slot">
+                            <img :src="src" alt="" style="width:80px;height:40px;object-fit:contain">
+                        </label>
+                    </template>
+                </div>
+                <p class="text-xs text-slate-500 mt-2">{{ __('quotations.logos_hint') }}</p>
+            </div>
+            @error('logo_slots')<p class="form-error">{{ $message }}</p>@enderror
             @error('branch_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
         </div>
 
@@ -301,6 +327,8 @@ window.__pqData = {
                                     <option :value="String(m.id)" x-text="m.label"></option>
                                 </template>
                             </select>
+                            <input type="hidden" :name="`items[${index}][ciat_model]`" :value="item.ciat_model || ''">
+                            <p x-show="item.ciat_model" class="mt-1 text-sm font-bold" dir="ltr" x-text="item.ciat_model"></p>
                             <template x-if="item.material_id">
                                 <div class="mt-1.5 text-[11px] text-slate-500 space-y-1">
                                     <p>
@@ -546,7 +574,7 @@ window.__pqData = {
                     <div class="flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-2.5">
                         <div>
                             <p class="font-bold text-slate-800 text-sm" x-text="analysisItem.material_name"></p>
-                            <p class="text-xs text-slate-400" dir="ltr" x-text="analysisItem.ciat_model + ' — Qty: ' + analysisItem.quantity + ' — ' + fmt(analysisItem.unit_price)"></p>
+                            <p class="text-xs text-slate-400" dir="ltr" x-text="(analysisItem.ciat_model || '') + ' — Qty: ' + analysisItem.quantity + ' — ' + fmt(analysisItem.unit_price)"></p>
                         </div>
                         <button type="button" @click="addFromAnalysis(analysisItem)" class="btn-secondary btn-sm flex-shrink-0">
                             <i class="fa-solid fa-plus"></i>
@@ -577,6 +605,16 @@ window.__pqData = {
                 _keySeq: d.keySeq,
                 nextKey() { return ++this._keySeq; },
                 items: d.items,
+                logoOptions: d.logoOptions,
+                logoSlots: d.logoSlots,
+                branchId: d.branchId,
+                selectAllLogos() { this.logoSlots = Object.keys(this.logoOptions[this.branchId] || {}); },
+                changeBranch(id) {
+                    if (String(id) !== String(this.branchId)) {
+                        this.branchId = id;
+                        this.selectAllLogos();
+                    }
+                },
                 quickAddedMaterials: [],
                 materialUnitIds: d.materialUnitIds,
                 currencies: d.currencies,
@@ -616,6 +654,7 @@ window.__pqData = {
 
                 // Default a row's unit to the material's own unit — still editable afterward.
                 onMaterialChange(item) {
+                    item.ciat_model = '';
                     item.unit_id = this.materialUnitIds[item.material_id] || '';
                 },
 
@@ -702,7 +741,9 @@ window.__pqData = {
                         material_id: analysisItem.material_id,
                         quantity: analysisItem.quantity,
                         unit_price: analysisItem.unit_price,
-                        notes: analysisItem.ciat_model ? [analysisItem.ciat_model] : [''],
+                        unit_id: this.materialUnitIds[analysisItem.material_id] || '',
+                        ciat_model: analysisItem.ciat_model,
+                        notes: analysisItem.notes?.length ? [...analysisItem.notes] : [''],
                         item_currency_id: this.defaultCurrencyId,
                         item_currency_rate: this.currencies[this.defaultCurrencyId]?.rate ?? null,
                         _key: this.nextKey(),

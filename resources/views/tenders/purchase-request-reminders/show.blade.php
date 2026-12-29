@@ -17,11 +17,10 @@
         <p class="page-subtitle">{{ $reminder->project?->number }} — {{ $reminder->project?->localized_title }}</p>
     </div>
     <div class="flex items-center gap-2">
-        @if($reminder->status === 'pending')
-            <a href="{{ route('purchase-requests.create', ['reminder_id' => $reminder->id]) }}" class="btn-primary">
-                <i class="fa-solid fa-plus"></i>
-                {{ __('tenders.reminder_create_pr') }}
-            </a>
+        @if($reminder->ticket)
+            <a href="{{ route('material-order-tickets.show', $reminder->ticket) }}" class="btn-primary">{{ $reminder->ticket->number }}</a>
+        @endif
+        @if($reminder->isEditable())
             <a href="{{ route('purchase-request-reminders.edit', $reminder) }}" class="btn-secondary">
                 <i class="fa-solid fa-pen"></i>
                 {{ __('app.edit') }}
@@ -32,7 +31,7 @@
                 <i class="fa-solid fa-trash"></i>
                 {{ __('app.delete') }}
             </button>
-        @else
+        @elseif($reminder->purchase_request_id)
             <a href="{{ route('purchase-requests.show', $reminder->purchase_request_id) }}" class="btn-primary">
                 <i class="fa-solid fa-eye"></i>
                 {{ __('tenders.reminder_view_pr') }}

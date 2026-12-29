@@ -11,6 +11,8 @@ use App\Models\Currency;
 use App\Models\Customer;
 use App\Models\Governorate;
 use App\Models\Material;
+use App\Services\MaterialOrderRouting;
+use Illuminate\Support\Facades\DB;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestReminder;
@@ -70,11 +72,10 @@ class PurchaseRequestController extends ModuleController
 
     public function create(Request $request)
     {
-        $reminder = $request->filled('reminder_id')
-            ? PurchaseRequestReminder::with('items.features')->find($request->input('reminder_id'))
-            : null;
-
-        $project     = $reminder?->project
+        $ticketId = $this->ticketId($request);
+        $ticket = $ticketId ? MaterialOrderRouting::forDocument($ticketId, 'external', $request->user()) : null;
+        $reminder = $ticket?->reminder;
+        $project = $ticket?->project
             ?? ($request->filled('project_id') ? Project::find($request->input('project_id')) : null);
         $serviceCall = $request->filled('service_call_id') ? ServiceCall::find($request->input('service_call_id')) : null;
 
@@ -84,6 +85,7 @@ class PurchaseRequestController extends ModuleController
             'project'         => $project,
             'serviceCall'     => $serviceCall,
             'reminder'        => $reminder,
+            'ticket'          => $ticket,
         ]);
     }
 
@@ -91,23 +93,42 @@ class PurchaseRequestController extends ModuleController
     {
         $validated = $this->validated($request);
 
-        $purchaseRequest = PurchaseRequest::create([
-            ...$validated,
-            'number'     => PurchaseRequest::nextNumber(),
-            'created_by' => $request->user()->id,
-        ]);
+        $ticketId = $this->ticketId($request);
+        $purchaseRequest = DB::transaction(function () use ($request, $validated, $ticketId) {
+            $ticket = $ticketId ? MaterialOrderRouting::forDocument($ticketId, 'external', $request->user(), $validated['items']) : null;
+            $purchaseRequest = PurchaseRequest::create([
+                ...$validated,
+                'number'     => PurchaseRequest::nextNumber(),
+                'created_by' => $request->user()->id,
+            ]);
 
-        $this->syncItems($purchaseRequest, $validated['items']);
-        $this->syncAdditionalNotes($purchaseRequest, $validated['additional_notes'] ?? []);
-        $purchaseRequest->seedApprovals();
+            $this->syncItems($purchaseRequest, $validated['items']);
+            $this->syncAdditionalNotes($purchaseRequest, $validated['additional_notes'] ?? []);
+            $purchaseRequest->seedApprovals();
 
-        if ($request->filled('reminder_id')) {
-            $reminder = PurchaseRequestReminder::where('status', 'pending')->find($request->input('reminder_id'));
-            $reminder?->markFulfilled($purchaseRequest, $request->user());
-        }
+            if ($ticket) {
+                MaterialOrderRouting::complete($ticket, 'purchase_request_id', $purchaseRequest->id);
+                $ticket->reminder?->markFulfilled($purchaseRequest, $request->user());
+            }
+
+            return $purchaseRequest;
+        });
 
         return redirect()->route('purchase-requests.show', [$purchaseRequest, 'back' => $request->input('back')])
             ->with('success', __('external_purchases.request_added'));
+    }
+
+    private function ticketId(Request $request): ?int
+    {
+        $request->validate([
+            'ticket_id' => ['nullable', 'integer', 'exists:material_order_tickets,id'],
+            'reminder_id' => ['nullable', 'integer', 'prohibits:ticket_id', 'exists:purchase_request_reminders,id'],
+        ]);
+        if ($request->filled('reminder_id')) {
+            return PurchaseRequestReminder::findOrFail($request->input('reminder_id'))->ticket()->firstOrFail()->id;
+        }
+
+        return $request->filled('ticket_id') ? (int) $request->input('ticket_id') : null;
     }
 
     public function show(Request $request, PurchaseRequest $purchaseRequest)

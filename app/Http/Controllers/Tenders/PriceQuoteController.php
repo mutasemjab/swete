@@ -23,6 +23,8 @@ use App\Models\Tender;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\BackNavigation;
+use App\Support\QuoteDocument;
+use App\Support\QuoteWordDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -245,16 +247,31 @@ class PriceQuoteController extends ModuleController
      */
     public function printDocument(Request $request, PriceQuote $priceQuote)
     {
+        $this->prepareDocument($request, $priceQuote);
+
+        return view('tenders.price-quotes.print', ['priceQuote' => $priceQuote, 'doc' => new QuoteDocument($priceQuote)]);
+    }
+
+    public function wordDocument(Request $request, PriceQuote $priceQuote, QuoteWordDocument $word)
+    {
+        $this->prepareDocument($request, $priceQuote);
+        $file = $word->create(new QuoteDocument($priceQuote));
+
+        return response()->download($file, $priceQuote->number.'-'.app()->getLocale().'.docx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function prepareDocument(Request $request, PriceQuote $priceQuote): void
+    {
         if (in_array($request->query('lang'), ['ar', 'en'], true)) {
             app()->setLocale($request->query('lang'));
         }
 
         $priceQuote->load([
-            'branch', 'currency', 'customer', 'tender', 'supplyScope', 'deliveryTerm',
+            'branch', 'currency', 'customer', 'tender', 'creator', 'supplyScope', 'deliveryTerm',
             'items.material', 'items.unit', 'items.itemCurrency', 'installments', 'root',
         ]);
-
-        return view('tenders.price-quotes.print', compact('priceQuote'));
     }
 
     /** Bulk-hand a batch of quotes to one employee, who will see them as pending conversion. */
@@ -312,7 +329,7 @@ class PriceQuoteController extends ModuleController
             ]);
 
             foreach ($source->items as $item) {
-                $description = $item->material?->localized_name ?? '';
+                $description = implode(' ', $item->descriptionLines());
 
                 if ($item->notes) {
                     $description .= ' (' . implode(', ', $item->notes) . ')';
@@ -376,7 +393,7 @@ class PriceQuoteController extends ModuleController
                     'tender_id', 'type', 'option_group', 'customer_id', 'date', 'branch_id', 'currency_id',
                     'validity_weeks', 'supply_scope_id', 'delivery_term_id', 'winching_included',
                     'sales_tax_included', 'customs_fees_included', 'include_boiler_note',
-                    'additional_terms', 'notes', 'discount_type', 'discount_value', 'discount_amount', 'currency_rate',
+                    'additional_terms', 'notes', 'logo_slots', 'discount_type', 'discount_value', 'discount_amount', 'currency_rate',
                 ]),
                 'number'          => PriceQuote::nextNumber($priceQuote->tender, $tenderSequence ?? 1),
                 'status'          => 'draft',
@@ -386,7 +403,7 @@ class PriceQuoteController extends ModuleController
 
             foreach ($priceQuote->items as $item) {
                 $option->items()->create($item->only([
-                    'material_id', 'unit_id', 'item_currency_id', 'item_currency_rate', 'quantity', 'unit_price', 'total', 'notes',
+                    'material_id', 'ciat_model', 'unit_id', 'item_currency_id', 'item_currency_rate', 'quantity', 'unit_price', 'total', 'notes',
                 ]));
             }
 
@@ -474,7 +491,7 @@ class PriceQuoteController extends ModuleController
         // this just doesn't narrow it down to one specific tender.
         $tenderId = $tender?->id ?? $current?->tender_id;
 
-        $priceAnalysesQuery = PriceAnalysis::where('linked_type', 'tender')->with('items.material')->latest();
+        $priceAnalysesQuery = PriceAnalysis::where('linked_type', 'tender')->where('is_current', true)->with('items.material')->latest();
         if ($tenderId) {
             $priceAnalysesQuery->where('linked_id', $tenderId);
         }
@@ -488,6 +505,7 @@ class PriceQuoteController extends ModuleController
                     'material_id'   => $item->material_id,
                     'material_name' => $item->material?->localized_name,
                     'ciat_model'    => $item->ciat_model,
+                    'notes'         => array_column($item->analysis_notes ?? [], 'title'),
                     'quantity'      => (float) $item->quantity,
                     'unit_price'    => (float) $item->quantity > 0
                         ? round((float) $item->subtotal / (float) $item->quantity, 3)
@@ -529,6 +547,9 @@ class PriceQuoteController extends ModuleController
             'notes'                     => ['nullable', 'string'],
             'items'                          => ['required', 'array', 'min:1'],
             'items.*.material_id'            => ['required', 'exists:materials,id'],
+            'logo_slots' => ['sometimes', 'array', 'min:1', 'max:3'],
+            'logo_slots.*' => ['integer', 'distinct', 'between:1,3'],
+            'items.*.ciat_model' => ['nullable', 'string', 'max:100'],
             'items.*.unit_id'                => ['required', 'exists:units,id'],
             'items.*.item_currency_id'       => ['nullable', 'exists:currencies,id'],
             'items.*.item_currency_rate'     => ['nullable', 'numeric', 'gt:0'],
@@ -542,6 +563,15 @@ class PriceQuoteController extends ModuleController
             'discount_type'             => ['required', 'in:amount,percent'],
             'discount_value'            => ['nullable', 'numeric', 'min:0', $request->input('discount_type') === 'percent' ? 'max:100' : 'max:999999999'],
         ]);
+
+        if ($request->has('choose_logos') || isset($validated['logo_slots'])) {
+            $paths = Branch::findOrFail($validated['branch_id'])->quoteLogoPaths();
+            $slots = array_map('intval', $validated['logo_slots'] ?? []);
+            if (($paths && ! $slots) || array_diff($slots, array_keys($paths))) {
+                throw ValidationException::withMessages(['logo_slots' => __('quotations.logos_hint')]);
+            }
+            $validated['logo_slots'] = $slots ?: null;
+        }
 
         $validated['discount_value'] = (float) ($validated['discount_value'] ?? 0);
 

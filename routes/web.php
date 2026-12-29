@@ -18,7 +18,6 @@ use App\Http\Controllers\Warehouse\MaterialCategoryController;
 use App\Http\Controllers\Warehouse\UnitController;
 use App\Http\Controllers\Warehouse\MaterialController;
 use App\Http\Controllers\Warehouse\StockVoucherController;
-use App\Http\Controllers\Warehouse\MaterialRequestController;
 use App\Http\Controllers\Warehouse\PurchaseOrderController;
 use App\Http\Controllers\Warehouse\PurchaseInvoiceController;
 use App\Http\Controllers\Warehouse\WarehouseReportController;
@@ -34,6 +33,7 @@ use App\Http\Controllers\Tenders\TenderStatusController;
 use App\Http\Controllers\Tenders\PriceQuoteController;
 use App\Http\Controllers\Tenders\QuoteSupplyScopeController;
 use App\Http\Controllers\Tenders\QuoteDeliveryTermController;
+use App\Http\Controllers\Tenders\AnalysisNoteController;
 use App\Http\Controllers\Tenders\CiatDiscountController;
 use App\Http\Controllers\Tenders\PriceAnalysisController;
 use App\Http\Controllers\Tenders\ProjectController;
@@ -251,7 +251,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
         // Gated by whichever screen embeds the quick-add modal — Price Quote / CIAT Discount /
         // Split Unit, and now Purchase Order / Material Request — already behind their own
         // create permissions, so this just needs to match that same list.
-        Route::post('materials/quick-store', [MaterialController::class, 'quickStore'])->name('materials.quick-store')->middleware('permission:tenders.view|quotations.view|split_units.view|warehouse.purchase_orders.create|warehouse.material_requests.create');
+        Route::post('materials/quick-store', [MaterialController::class, 'quickStore'])->name('materials.quick-store')->middleware('permission:tenders.view|quotations.view|split_units.view|warehouse.purchase_orders.create');
         Route::get('materials/export', [MaterialController::class, 'export'])->name('materials.export')->middleware('permission:warehouse.view');
         Route::middleware('permission:warehouse.materials.create')->group(function () {
             Route::get('materials/import-template', [MaterialController::class, 'importTemplate'])->name('materials.import-template');
@@ -262,12 +262,6 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
         Route::resource('materials', MaterialController::class)->only(['edit', 'update'])->middleware('permission:warehouse.materials.edit');
         Route::resource('materials', MaterialController::class)->only(['destroy'])->middleware('permission:warehouse.materials.delete');
 
-        Route::resource('material-requests', MaterialRequestController::class)->only(['create', 'store'])->middleware('permission:warehouse.material_requests.create');
-        Route::resource('material-requests', MaterialRequestController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
-        Route::post('material-requests/{materialRequest}/request-approval', [MaterialRequestController::class, 'requestApproval'])
-            ->name('material-requests.request-approval')->middleware('permission:warehouse.material_requests.create');
-        Route::post('material-requests/{materialRequest}/fulfill', [MaterialRequestController::class, 'fulfill'])
-            ->name('material-requests.fulfill')->middleware('permission:warehouse.material_requests.fulfill');
 
         Route::prefix('vouchers/{type}')->where(['type' => 'receipt|issue|transfer|stocktake'])->name('vouchers.')->group(function () {
             Route::get('/',        [StockVoucherController::class, 'index'])->name('index')->middleware('permission:warehouse.view');
@@ -294,8 +288,8 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
 
     // ── Material Order Tickets (item 13: simple company-wide "I need this material" ticket —
-    //    distinct from Warehouse\MaterialRequest and ExternalPurchases\PurchaseRequest) ───────
     Route::resource('material-order-tickets', MaterialOrderTicketController::class)->only(['index', 'create', 'store', 'show'])->middleware('permission:material_orders.view');
+    Route::post('material-order-tickets/{materialOrderTicket}/transfer', [MaterialOrderTicketController::class, 'transfer'])->name('material-order-tickets.transfer')->middleware('permission:material_orders.view');
     Route::patch('material-order-tickets/{materialOrderTicket}/visibility', [MaterialOrderTicketController::class, 'updateVisibility'])->name('material-order-tickets.visibility.update')->middleware('permission:material_orders.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes', [MaterialOrderTicketController::class, 'storeQuote'])->name('material-order-tickets.quotes.store')->middleware('permission:warehouse.view');
     Route::post('material-order-tickets/{materialOrderTicket}/quotes/{quote}/convert', [MaterialOrderTicketController::class, 'convertQuoteToPurchaseOrder'])->name('material-order-tickets.quotes.convert')->middleware('permission:warehouse.purchase_orders.create');
@@ -402,6 +396,10 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('ciat-discounts', CiatDiscountController::class)->only(['edit', 'update'])->middleware('permission:analyses.ciat_discounts.edit|tenders.ciat_discounts.edit');
     Route::resource('ciat-discounts', CiatDiscountController::class)->only(['destroy'])->middleware('permission:analyses.ciat_discounts.delete|tenders.ciat_discounts.delete');
 
+    Route::resource('analysis-notes', AnalysisNoteController::class)->only('index')->middleware('permission:analyses.view');
+    Route::resource('analysis-notes', AnalysisNoteController::class)->only('store')->middleware('permission:analyses.price_analyses.create|tenders.price_analyses.create');
+    Route::resource('analysis-notes', AnalysisNoteController::class)->only('update')->middleware('permission:analyses.price_analyses.edit|tenders.price_analyses.edit');
+
     Route::resource('price-analyses', PriceAnalysisController::class)->only(['create', 'store'])->middleware('permission:analyses.price_analyses.create|tenders.price_analyses.create');
     Route::resource('price-analyses', PriceAnalysisController::class)->only(['index', 'show'])->middleware('permission:analyses.view');
     Route::resource('price-analyses', PriceAnalysisController::class)->only(['edit', 'update'])->middleware('permission:analyses.price_analyses.edit|tenders.price_analyses.edit');
@@ -412,6 +410,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
 
     // ── Price Quotes (now standalone quotations module — still accessible from tenders/maintenance flows) ──
     Route::get('price-quotes/{priceQuote}/print', [PriceQuoteController::class, 'printDocument'])->name('price-quotes.print')->middleware('permission:quotations.view|tenders.view|maintenance.view');
+    Route::get('price-quotes/{priceQuote}/word', [PriceQuoteController::class, 'wordDocument'])->name('price-quotes.word')->middleware('permission:quotations.view|tenders.view|maintenance.view');
     Route::post('price-quotes/assign', [PriceQuoteController::class, 'assign'])->name('price-quotes.assign')->middleware('permission:quotations.price_quotes.assign|tenders.price_quotes.assign');
     Route::post('price-quotes/{priceQuote}/convert-to-invoice', [PriceQuoteController::class, 'convertToInvoice'])->name('price-quotes.convert-to-invoice')->middleware('permission:quotations.price_quotes.convert_to_invoice|tenders.price_quotes.convert_to_invoice|accounting.invoices.create');
     Route::post('price-quotes/{priceQuote}/add-option', [PriceQuoteController::class, 'addOption'])->name('price-quotes.add-option')->middleware('permission:quotations.price_quotes.create|tenders.price_quotes.create');
@@ -448,14 +447,15 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::post('project-reviews/variation-orders/{variationOrder}/approve', [ProjectReviewController::class, 'approveVariationOrder'])->name('project-reviews.variation-orders.approve')->middleware('permission:projects_under_review.approve');
     Route::post('project-reviews/variation-orders/{variationOrder}/reject', [ProjectReviewController::class, 'rejectVariationOrder'])->name('project-reviews.variation-orders.reject')->middleware('permission:projects_under_review.reject');
     // Same approve/reject actions as the X8 module below — reachable from this page's own pending-X8 section too.
-    Route::post('project-reviews/x8/{item}/approve', [X8Controller::class, 'approve'])->name('project-reviews.x8.approve')->middleware('permission:x8.approve|projects_under_review.approve');
-    Route::post('project-reviews/x8/{item}/reject', [X8Controller::class, 'reject'])->name('project-reviews.x8.reject')->middleware('permission:x8.approve|projects_under_review.reject');
+    Route::post('project-reviews/x8/{item}/approve', [X8Controller::class, 'approve'])->name('project-reviews.x8.approve')->middleware('permission:x8.view|projects_under_review.view');
+    Route::post('project-reviews/x8/{item}/reject', [X8Controller::class, 'reject'])->name('project-reviews.x8.reject')->middleware('permission:x8.view|projects_under_review.view');
 
     // ── X8 (new standalone module — global approval queue for tender-linked analysis items) ────
     Route::get('x8', [X8Controller::class, 'index'])->name('x8.index')->middleware('permission:x8.view');
+    Route::get('x8/create', [X8Controller::class, 'create'])->name('x8.create')->middleware('permission:analyses.price_analyses.edit|tenders.price_analyses.edit');
     Route::get('x8/{x8}', [X8Controller::class, 'show'])->name('x8.show')->middleware('permission:x8.view');
-    Route::post('x8/{item}/approve', [X8Controller::class, 'approve'])->name('x8.approve')->middleware('permission:x8.approve');
-    Route::post('x8/{item}/reject', [X8Controller::class, 'reject'])->name('x8.reject')->middleware('permission:x8.approve');
+    Route::post('x8/{item}/approve', [X8Controller::class, 'approve'])->name('x8.approve')->middleware('permission:x8.view|projects_under_review.view');
+    Route::post('x8/{item}/reject', [X8Controller::class, 'reject'])->name('x8.reject')->middleware('permission:x8.view|projects_under_review.view');
 
     // ── Tender "X8" section attachments (general, not per-item) ────────────────────────────────
     Route::post('tenders/{tender}/analysis-attachments', [TenderAnalysisAttachmentController::class, 'store'])->name('tenders.analysis-attachments.store')->middleware('permission:analyses.price_analyses.edit|tenders.price_analyses.edit');

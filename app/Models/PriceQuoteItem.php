@@ -12,6 +12,7 @@ class PriceQuoteItem extends Model
     protected $fillable = [
         'price_quote_id',
         'material_id',
+        'ciat_model',
         'unit_id',
         'item_currency_id',
         'item_currency_rate',
@@ -28,6 +29,21 @@ class PriceQuoteItem extends Model
         'item_currency_rate' => 'decimal:4',
         'notes'              => 'array',
     ];
+
+    public function descriptionLines(): array
+    {
+        $name = (string) $this->material?->localized_name;
+        if (! $this->material?->is_ciat && ! filled($this->ciat_model)) {
+            return [$name];
+        }
+
+        $lines = preg_split('~\s*(?:/|\R)\s*~u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+        if (filled($this->ciat_model)) {
+            $lines[1] = trim(($lines[1] ?? '').' '.$this->ciat_model);
+        }
+
+        return $lines;
+    }
 
     public function priceQuote(): BelongsTo
     {

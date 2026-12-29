@@ -27,6 +27,9 @@
     </div>
     <div class="flex items-center gap-2">
         @if($analysis->is_current)
+            @if($analysis->linked_type === 'tender')
+                <a href="{{ route('price-analyses.x8.show', $analysis) }}" class="btn-secondary">X8</a>
+            @endif
             <a href="{{ route('price-analyses.edit', $analysis) }}" class="btn-secondary">
                 <i class="fa-solid fa-pen"></i>
                 {{ __('app.edit') }}
@@ -131,7 +134,15 @@
                             {{ $item->source_type === 'ciat' ? __('tenders.analysis_source_ciat') : __('tenders.analysis_source_warehouse') }}
                         </span>
                     </td>
-                    <td class="px-3 py-3 font-bold text-slate-800">{{ $item->material?->localized_name }}</td>
+                    <td class="px-3 py-3 font-bold text-slate-800">{{ $item->material?->localized_name }}
+                        @include('tenders.price-analyses._notes', ['line' => $item])
+                        @if($analysis->linked_type === 'tender' && $analysis->is_current)
+                            <div class="mt-1 text-xs">X8
+                                @if($item->x8)<bdi>{{ $item->x8->required_discount_percent }}%</bdi>@endif
+                                @include('x8._status', ['entry' => $item->x8])
+                            </div>
+                        @endif
+                    </td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ $item->ciat_model }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->quantity, 3) }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">
@@ -144,7 +155,12 @@
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($item->total_profit, 3) }}</td>
                     <td class="px-3 py-3 font-bold text-slate-800" dir="ltr">{{ number_format($item->price, 3) }}</td>
                     <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($amounts['price'], 3) }}</td>
-                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($amounts['shipping'], 3) }}</td>
+                    <td class="px-3 py-3 text-slate-600" dir="ltr">{{ number_format($amounts['shipping'], 3) }}
+                        @if($item->shipping_currency_id)
+                            <div class="text-xs text-slate-500">{{ number_format($item->shipping_amount, 3) }} {{ $item->shippingCurrency?->code }}</div>
+                            <div class="text-xs text-slate-400">{{ __('tenders.analysis_jd_rate') }}: {{ number_format($item->shipping_currency_id == $analysis->currency_id ? $analysis->jd_rate : $item->shipping_currency_rate, 4) }}</div>
+                        @endif
+                    </td>
                     <td class="px-3 py-3 font-bold text-orange-700" dir="ltr">{{ number_format($amounts['subtotal'], 3) }}</td>
                 </tr>
                 @endforeach

@@ -17,8 +17,9 @@
 <form action="{{ route('purchase-requests.store') }}" method="POST">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
-    @if($reminder)
-        <input type="hidden" name="reminder_id" value="{{ $reminder->id }}">
+    @if($ticket ?? null)
+        <input type="hidden" name="ticket_id" value="{{ $ticket->id }}">
+        <p class="card p-4 mb-4 text-sm">{{ __('material_orders.external') }} · {{ $ticket->number }}</p>
     @endif
     @include('external-purchases.purchase-requests._form', [
         'projects' => $projects, 'serviceCalls' => $serviceCalls, 'suppliers' => $suppliers,

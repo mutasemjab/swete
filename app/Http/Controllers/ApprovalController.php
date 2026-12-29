@@ -8,8 +8,7 @@ use App\Models\MaintenanceReportRequestedMaterialApproval;
 use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceVisit;
 use App\Models\PurchaseRequestApproval;
-use App\Models\PurchaseRequestReminder;
-use App\Models\PurchaseRequestReminderRecipient;
+use App\Models\MaterialOrderTicket;
 use App\Services\ApprovalService;
 use Illuminate\Http\Request;
 
@@ -34,12 +33,7 @@ class ApprovalController extends Controller
             ->latest()
             ->get();
 
-        // Purchase-request reminders notify a shared Settings-managed pool, not a per-user
-        // decision row — any one recipient can pick it up (fulfilling it for everyone).
-        $isReminderRecipient = PurchaseRequestReminderRecipient::where('user_id', auth()->id())->exists();
-        $pendingReminders    = $isReminderRecipient
-            ? PurchaseRequestReminder::with(['project', 'requester'])->where('status', 'pending')->latest()->get()
-            : collect();
+        $pendingReminders = MaterialOrderTicket::assignedTo(auth()->user())->with(['project', 'requester'])->latest()->get();
 
         // Maintenance reports' materials-used lines use the same unanimous-approval
         // mechanism as purchase requests (see MaintenanceReport::seedMaterialApprovals()).

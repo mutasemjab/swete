@@ -34,7 +34,7 @@ return [
     'nav_purchase_request_approvers' => 'معتمدو طلبات الشراء',
     'nav_maintenance_report_material_approvers' => 'معتمدو مواد تقارير الصيانة',
     'nav_maintenance_report_requested_material_approvers' => 'معتمدو صرف المواد المطلوبة',
-    'nav_purchase_request_reminder_recipients' => 'المسؤولون عن طلبات الشراء المطلوبة',
+    'nav_purchase_request_reminder_recipients' => 'مسؤولو طلبات المواد والشراء',
 
     // ── Users ─────────────────────────────────────────────────────────────────
     'users'                 => 'المستخدمون',
@@ -245,7 +245,7 @@ return [
     'purchase_request_approvers_hint'    => 'يجب أن يوافق كل من تحدده هنا على طلب الشراء قبل أن تتحول حالته إلى "تمت الموافقة". إذا رفض أحدهم يتحول الطلب إلى "مرفوض" بعد رد الجميع.',
     'purchase_request_approvers_saved'   => 'تم حفظ قائمة المعتمدين بنجاح.',
 
-    'purchase_request_reminder_recipients'          => 'المسؤولون عن طلبات الشراء المطلوبة',
+    'purchase_request_reminder_recipients' => 'مسؤولو طلبات المواد والشراء',
     'purchase_request_reminder_recipients_subtitle' => 'من يستلم إشعارًا عند إرسال موظف لطلب إنشاء طلب شراء',
     'purchase_request_reminder_recipients_hint'     => 'أي مستخدم تحدده هنا بيوصله إشعار بأي طلب جديد، ويقدر أي واحد منهم ينشئ طلب الشراء الفعلي.',
     'purchase_request_reminder_recipients_saved'    => 'تم حفظ القائمة بنجاح.',

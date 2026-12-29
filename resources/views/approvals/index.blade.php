@@ -85,7 +85,7 @@
         @if($pendingReminders->isNotEmpty())
         <div class="card overflow-hidden mb-5">
             <div class="card-header">
-                <h3 class="font-bold text-slate-700">{{ __('approvals.pending_purchase_request_reminders') }}</h3>
+                <h3 class="font-bold text-slate-700">{{ __('material_orders.pending') }}</h3>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full">
@@ -101,18 +101,16 @@
                         @foreach($pendingReminders as $reminder)
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <td class="px-5 py-4 font-bold text-slate-800">
-                                <a href="{{ route('purchase-request-reminders.show', $reminder) }}" class="hover:text-indigo-600 hover:underline">{{ $reminder->project?->number }} — {{ $reminder->project?->localized_title }}</a>
+                                <a href="{{ route('material-order-tickets.show', $reminder) }}" class="hover:text-indigo-600 hover:underline">{{ $reminder->number }} · {{ $reminder->project?->number }} — {{ $reminder->project?->localized_title }}</a>
                             </td>
                             <td class="px-5 py-4 text-sm text-slate-600">{{ $reminder->requester?->name }}</td>
                             <td class="px-5 py-4 text-sm text-slate-500">{{ $reminder->created_at->diffForHumans() }}</td>
                             <td class="px-5 py-4">
                                 <div class="flex items-center justify-end gap-2">
-                                    <a href="{{ route('purchase-request-reminders.show', $reminder) }}" class="btn-secondary btn-sm">
+                                    <a href="{{ route('material-order-tickets.show', $reminder) }}" class="btn-secondary btn-sm">
                                         <i class="fa-solid fa-eye"></i> {{ __('app.view') }}
                                     </a>
-                                    <a href="{{ route('purchase-requests.create', ['reminder_id' => $reminder->id]) }}" class="btn-primary btn-sm">
-                                        <i class="fa-solid fa-plus"></i> {{ __('tenders.reminder_create_pr') }}
-                                    </a>
+
                                 </div>
                             </td>
                         </tr>

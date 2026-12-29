@@ -289,7 +289,7 @@ class MaintenanceReport extends Model
 
     /**
      * Turn this report's unanimously-approved materials-used lines into a real, posted stock-issue
-     * voucher — mirrors MaterialRequest::fulfill() almost verbatim. Left in 'approved' status with no
+     * voucher. Left in 'approved' status with no
      * voucher if the warehouse doesn't actually have enough stock; nothing here is silently lost.
      */
     public function createIssueVoucher(User $user): ?StockVoucher

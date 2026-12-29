@@ -9,6 +9,9 @@
         <h1 class="page-title">{{ __('x8.index_title') }}</h1>
         <p class="page-subtitle">{{ __('x8.index_subtitle') }}</p>
     </div>
+    @canany(['analyses.price_analyses.edit','tenders.price_analyses.edit'])
+        <a href="{{ route('x8.create') }}" class="btn-primary"><i class="fa-solid fa-plus"></i> {{ __('x8.create') }}</a>
+    @endcanany
 </div>
 
 <form method="GET" action="{{ route('x8.index') }}" class="card px-5 py-4 mb-4 flex flex-wrap gap-3">

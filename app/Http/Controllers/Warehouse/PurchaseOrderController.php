@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Warehouse;
 use App\Http\Controllers\ModuleController;
 use App\Models\Material;
 use App\Models\MaterialCategory;
-use App\Models\MaterialOrderTicket;
+use App\Services\MaterialOrderRouting;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -33,7 +33,7 @@ class PurchaseOrderController extends ModuleController
         // Reached from a Material Order Ticket's "Convert quote to Purchase Order" button
         // (?ticket_id=X&quote_id=Y) — see MaterialOrderTicketController::convertQuoteToPurchaseOrder().
         $ticket = $request->filled('ticket_id')
-            ? MaterialOrderTicket::with('items.material')->find($request->input('ticket_id'))
+            ? MaterialOrderRouting::forDocument((int) $request->input('ticket_id'), 'internal', $request->user())
             : null;
         $ticketQuote = $ticket && $request->filled('quote_id')
             ? $ticket->quotes()->find($request->input('quote_id'))
@@ -54,6 +54,9 @@ class PurchaseOrderController extends ModuleController
         $validated = $this->validated($request);
 
         $order = DB::transaction(function () use ($request, $validated) {
+            $ticket = $request->filled('ticket_id')
+                ? MaterialOrderRouting::forDocument((int) $request->input('ticket_id'), 'internal', $request->user(), $validated['items'])
+                : null;
             $order = PurchaseOrder::create([
                 'number'       => PurchaseOrder::nextNumber(),
                 'supplier_id'  => $validated['supplier_id'],
@@ -66,9 +69,8 @@ class PurchaseOrderController extends ModuleController
 
             $this->syncItems($order, $validated['items']);
 
-            if ($request->filled('ticket_id')) {
-                MaterialOrderTicket::where('id', $request->input('ticket_id'))->where('status', 'open')
-                    ->update(['status' => 'converted', 'purchase_order_id' => $order->id]);
+            if ($ticket) {
+                MaterialOrderRouting::complete($ticket, 'purchase_order_id', $order->id);
             }
 
             return $order;

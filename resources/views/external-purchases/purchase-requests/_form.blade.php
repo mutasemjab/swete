@@ -63,6 +63,13 @@
                 'unit_price'  => (float) $i->unit_price,
                 'features'    => $i->features->pluck('value')->values()->isNotEmpty() ? $i->features->pluck('value')->values() : [''],
             ])->values()
+            ?? ($ticket ?? null)?->items->map(fn ($i) => [
+                'material_id' => $i->material_id,
+                'quantity' => (float) $i->quantity,
+                'ercd' => $i->reminderItem?->ercd ?? '',
+                'unit_price' => (float) ($i->price ?? 0),
+                'features' => $i->reminderItem?->features->pluck('value')->all() ?: [$i->note ?? ''],
+            ])->values()
             ?? $reminder?->items->map(fn ($i) => [
                 'material_id' => $i->material_id,
                 'quantity'    => (float) $i->quantity,

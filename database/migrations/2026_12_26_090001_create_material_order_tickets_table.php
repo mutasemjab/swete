@@ -8,9 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Item 13 (Dec 2026 batch): a simple, company-wide "I need this material/item" ticket —
-        // distinct from Warehouse\MaterialRequest (internal warehouse-to-warehouse stock transfer
-        // request) and ExternalPurchases\PurchaseRequest (the full supplier-first procurement flow).
         // A ticket may be photo-only (description/items both empty) — see MaterialOrderTicketItem.
         Schema::create('material_order_tickets', function (Blueprint $table) {
             $table->id();

@@ -477,4 +477,6 @@ return [
     'visit_due_email_subject'     => 'زيارة صيانة مستحقة — عقد :number',
     'visit_due_email_intro'       => 'يوجد زيارة صيانة مجدولة مستحقة أو متأخرة تحتاج للمتابعة:',
 
+    'notification_material_routed' => 'طلب المواد والشراء :number بانتظارك لدى :channel.',
+    'notification_x8_requested' => 'طلب X8 رقم :number بانتظار قرارك.',
 ];

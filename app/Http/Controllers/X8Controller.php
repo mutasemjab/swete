@@ -2,24 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OrderResponsible;
+use App\Models\PriceAnalysis;
 use App\Models\PriceAnalysisItem;
 use App\Models\X8;
-use App\Models\X8Item;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
-/**
- * "X8" — standalone module, same shape as every other module in this app (Price Quotes, Price
- * Analyses, ...): index() lists X8 HEADERS (one per tender-linked analysis, each with its own
- * `number`), show() opens one header's own page listing every item under it. Approve/reject acts
- * on a specific item (PriceAnalysisItem) within whatever header page it's reached from — this
- * module's own show() page, or the "Pending X8 Items" section on Projects Under Review. Rejecting
- * requires a new proposed required_discount_percent (a counter-offer — see
- * PriceAnalysisController::saveX8()'s sibling flow). Every decision archives the X8 HEADER itself
- * (X8::archiveCurrentVersion()) — X8 has its own independent revision chain, completely decoupled
- * from the underlying PriceAnalysis's own versioning; approving/rejecting/saving X8 never touches
- * or archives the analysis or its priced items.
- */
 class X8Controller extends ModuleController
 {
     protected string $module = 'x8';
@@ -28,6 +19,7 @@ class X8Controller extends ModuleController
     {
         $query = X8::query()
             ->where('is_current', true)
+            ->has('items')
             ->whereHas('priceAnalysis', fn ($q) => $q->where('is_current', true)->where('linked_type', 'tender'))
             ->with(['priceAnalysis', 'items']);
 
@@ -42,58 +34,66 @@ class X8Controller extends ModuleController
         return $this->moduleView('x8.index', compact('headers'));
     }
 
-    /**
-     * One header's own page — every item under its analysis, each paired with THIS header's own
-     * X8Item row (not the item's always-current `x8` relation — viewing an archived/historical
-     * header must show what the decision was back then, not whatever it is now).
-     */
+    public function create()
+    {
+        $analyses = PriceAnalysis::where('linked_type', 'tender')->where('is_current', true)
+            ->has('items')->whereDoesntHave('x8.items')->latest('id')->get();
+
+        return $this->moduleView('x8.create', compact('analyses'));
+    }
+
     public function show(X8 $x8)
     {
-        $x8->load(['priceAnalysis.items.material', 'items', 'versions']);
+        $x8->load(['priceAnalysis', 'items.item.material', 'versions']);
+        abort_if($x8->is_current && $x8->items->isEmpty(), 404);
         $this->resolveLinkedTenders(collect([$x8]));
 
         $backUrl = BackNavigation::url();
+        $canApprove = OrderResponsible::userId('external') === (int) auth()->id();
 
-        return $this->moduleView('x8.show', ['x8' => $x8, 'backUrl' => $backUrl]);
+        return $this->moduleView('x8.show', compact('x8', 'backUrl', 'canApprove'));
     }
 
     public function approve(Request $request, PriceAnalysisItem $item)
     {
-        // Still a plain guard (not tied to archiving the analysis — X8 no longer does that): a
-        // frozen/archived analysis's items are read-only history, never decidable.
-        abort_unless($item->priceAnalysis->is_current, 404);
-
-        $header = X8::getOrCreateFor($item->priceAnalysis, $request->user()->id);
-        $header->archiveCurrentVersion();
-
-        $this->itemRow($header, $item)->update(['approval_status' => 'approved']);
-
-        return back()->with('success', __('x8.item_approved'));
+        return $this->decide($request, $item, 'approved');
     }
 
     public function reject(Request $request, PriceAnalysisItem $item)
     {
-        abort_unless($item->priceAnalysis->is_current, 404);
-
-        $validated = $request->validate([
-            'required_discount_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-        ]);
-
-        $header = X8::getOrCreateFor($item->priceAnalysis, $request->user()->id);
-        $header->archiveCurrentVersion();
-
-        $this->itemRow($header, $item)->update([
-            'approval_status'           => 'pending',
-            'required_discount_percent' => $validated['required_discount_percent'],
-        ]);
-
-        return back()->with('success', __('x8.item_rejected'));
+        return $this->decide($request, $item, 'rejected');
     }
 
-    /** This item's own row under the given (already current) X8 header. */
-    private function itemRow(X8 $header, PriceAnalysisItem $item): X8Item
+    private function decide(Request $request, PriceAnalysisItem $item, string $status)
     {
-        return X8Item::firstOrCreate(['x8_id' => $header->id, 'price_analysis_item_id' => $item->id]);
+        abort_unless(OrderResponsible::userId('external') === (int) $request->user()->id, 403);
+        $values = $request->validate([
+            'x8_item_id' => ['required', 'integer'],
+            'version' => ['required', 'integer'],
+            'granted_discount_percent' => [$status === 'rejected' ? 'required' : 'nullable', 'numeric', 'between:0,100', 'regex:/^\d+(\.\d{1,2})?$/'],
+        ]);
+
+        DB::transaction(function () use ($request, $item, $status, $values) {
+            $analysis = PriceAnalysis::whereKey($item->price_analysis_id)->where('is_current', true)
+                ->where('linked_type', 'tender')->lockForUpdate()->firstOrFail();
+            $header = $analysis->x8()->lockForUpdate()->firstOrFail();
+            $entry = $header->items()->whereKey($values['x8_item_id'])->where('price_analysis_item_id', $item->id)
+                ->where('approval_status', 'pending')->lockForUpdate()->firstOrFail();
+            if ($header->version != $values['version'] || $entry->required_discount_percent === null) {
+                throw ValidationException::withMessages(['x8' => __('x8.stale')]);
+            }
+
+            $header->archiveCurrentVersion();
+            $percent = $status === 'approved' ? $entry->required_discount_percent : $values['granted_discount_percent'];
+            $entry->update([
+                'approval_status' => $status,
+                'granted_discount_percent' => $percent,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', __('x8.item_'.$status));
     }
 
     /**

@@ -478,4 +478,6 @@ return [
     'visit_due_email_subject'     => 'Maintenance Visit Due — Contract :number',
     'visit_due_email_intro'       => 'A scheduled maintenance visit is due or overdue and needs follow-up:',
 
+    'notification_material_routed' => 'Material request :number is waiting for you under :channel.',
+    'notification_x8_requested' => 'X8 request :number needs your decision.',
 ];
