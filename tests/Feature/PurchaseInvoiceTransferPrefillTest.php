@@ -57,6 +57,10 @@ class PurchaseInvoiceTransferPrefillTest extends TestCase
         $response->assertOk();
         $response->assertSee('PI-1');
         $response->assertSee((string) $material->id);
-        $response->assertSee('"quantity":"10.000"', false);
+        // The prefilled JSON sits inside a double-quoted x-data="..." attribute — it must be
+        // HTML-escaped (&quot;) or its own quotes would prematurely close the attribute and leak
+        // the rest of the Alpine object onto the page as visible text.
+        $response->assertSee('&quot;quantity&quot;:&quot;10.000&quot;', false);
+        $response->assertSee('&quot;material_id&quot;', false);
     }
 }

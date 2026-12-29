@@ -18,7 +18,7 @@
 <form action="{{ route('warehouse.vouchers.store', ['type' => $type]) }}" method="POST"
       x-data="{
         warehouseId: '{{ old('warehouse_id', $prefill['warehouse_id'] ?? '') }}',
-        items: {!! $prefill ? $prefill['items']->map(fn ($i) => array_merge($i, ['unit_cost' => '', 'notes' => '']))->toJson() : "[{ material_id: '', quantity: '', unit_cost: '', notes: '' }]" !!},
+        items: {{ $prefill ? $prefill['items']->map(fn ($i) => array_merge($i, ['unit_cost' => '', 'notes' => '']))->toJson() : "[{ material_id: '', quantity: '', unit_cost: '', notes: '' }]" }},
         addItem() { this.items.push({ material_id: '', quantity: '', unit_cost: '', notes: '' }); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         materialStocks: {{ $materialStocks->toJson() }},
