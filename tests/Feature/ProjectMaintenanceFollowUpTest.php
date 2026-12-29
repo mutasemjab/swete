@@ -61,21 +61,31 @@ class ProjectMaintenanceFollowUpTest extends TestCase
         ]);
     }
 
-    public function test_all_authenticated_users_can_read_approved_projects_and_attachments_without_editing(): void
+    public function test_viewing_projects_requires_projects_view_even_for_approved_ones(): void
     {
         $project = $this->project();
         Storage::disk('public')->put('projects/photo.png', 'image-bytes');
         $attachment = $project->attachments()->create(['name' => 'Project photo', 'path' => 'projects/photo.png', 'created_by' => $project->created_by]);
+
+        // No projects.view permission at all — blocked from both the list and the show page.
         foreach (['labban@gmail.com', 'khalil@gmail.com', 'thaer@gmail.com'] as $email) {
             $this->actingAs($this->user($email));
-            $this->get(route('projects.index'))->assertOk()->assertSee($project->number)->assertDontSee(route('projects.edit', $project), false);
-            $this->get(route('projects.show', $project))->assertOk()->assertSee('Project photo');
-            $this->get($attachment->url)->assertOk();
-            $this->get(route('projects.edit', $project))->assertForbidden();
-            $this->put(route('projects.update', $project), ['title' => 'Changed'])->assertForbidden();
-            $this->post(route('projects.attachments.store', $project))->assertForbidden();
-            $this->delete(route('projects.attachments.destroy', [$project, $attachment]))->assertForbidden();
+            $this->get(route('projects.index'))->assertForbidden();
+            $this->get(route('projects.show', $project))->assertForbidden();
         }
+
+        // Holding projects.view (without projects.edit) can read, but not edit.
+        $viewer = $this->user('khalil@gmail.com');
+        $viewer->givePermissionTo('projects.view');
+        $this->actingAs($viewer);
+        $this->get(route('projects.index'))->assertOk()->assertSee($project->number)->assertDontSee(route('projects.edit', $project), false);
+        $this->get(route('projects.show', $project))->assertOk()->assertSee('Project photo');
+        $this->get($attachment->url)->assertOk();
+        $this->get(route('projects.edit', $project))->assertForbidden();
+        $this->put(route('projects.update', $project), ['title' => 'Changed'])->assertForbidden();
+        $this->post(route('projects.attachments.store', $project))->assertForbidden();
+        $this->delete(route('projects.attachments.destroy', [$project, $attachment]))->assertForbidden();
+
         $review = $this->project(['status' => 'under_review']);
         $this->get(route('projects.show', $review))->assertForbidden();
         $this->get(route('projects.index'))->assertDontSee($review->number);

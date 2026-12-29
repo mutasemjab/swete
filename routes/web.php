@@ -422,7 +422,7 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('price-quotes', PriceQuoteController::class)->only(['edit', 'update'])->middleware('permission:quotations.price_quotes.edit|tenders.price_quotes.edit');
 
     // ── Projects (now standalone module — still created via tenders convert-to-project) ──
-    Route::resource('projects', ProjectController::class)->only(['index', 'show']);
+    Route::resource('projects', ProjectController::class)->only(['index', 'show'])->middleware('permission:projects.view|tenders.projects.view|projects_under_review.view');
     Route::resource('projects', ProjectController::class)->only(['edit', 'update'])->middleware('permission:projects.edit|tenders.projects.edit');
     Route::resource('projects', ProjectController::class)->only(['destroy'])->middleware('permission:projects.delete|tenders.projects.delete');
     Route::post('projects/{project}/attachments', [ProjectAttachmentController::class, 'store'])->name('projects.attachments.store')->middleware('permission:projects.edit|tenders.projects.edit');

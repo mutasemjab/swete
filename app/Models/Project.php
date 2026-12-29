@@ -48,9 +48,11 @@ class Project extends Model
 
     public function canBeViewedBy(User $user): bool
     {
-        return in_array($this->status, ['active', 'completed', 'cancelled'], true)
-            || $user->can('projects_under_review.view')
-            || $user->can('projects.view') || $user->can('tenders.projects.view');
+        if (! ($user->can('projects.view') || $user->can('tenders.projects.view'))) {
+            return false;
+        }
+
+        return $this->status !== 'under_review' || $user->can('projects_under_review.view');
     }
 
     /** The specific quote this project was converted from — see Tenders\TenderController@convertToProject. */
