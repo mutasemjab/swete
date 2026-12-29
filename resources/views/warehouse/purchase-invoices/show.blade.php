@@ -16,6 +16,12 @@
                 {{ __('warehouse.purchase_invoice_transfer_to_warehouse') }}
             </a>
         @endcan
+        @can('warehouse.purchase_return_invoices.create')
+            <a href="{{ route('purchase-return-invoices.create', ['purchase_invoice_id' => $invoice->id]) }}" class="btn-secondary">
+                <i class="fa-solid fa-rotate-left"></i>
+                {{ __('warehouse.purchase_invoice_create_return') }}
+            </a>
+        @endcan
         @include('components.back-link', ['url' => $backUrl])
     </div>
 </div>

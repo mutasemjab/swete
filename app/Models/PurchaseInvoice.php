@@ -62,6 +62,11 @@ class PurchaseInvoice extends Model
         return $this->hasMany(PurchaseInvoiceItem::class);
     }
 
+    public function returnInvoices(): HasMany
+    {
+        return $this->hasMany(PurchaseReturnInvoice::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

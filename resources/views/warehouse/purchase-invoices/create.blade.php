@@ -78,18 +78,13 @@
 
             <div>
                 <label class="form-label">{{ __('warehouse.purchase_invoice_warehouse') }} <span class="text-rose-500">*</span></label>
-                @if($purchaseOrder)
-                    <input type="hidden" name="warehouse_id" value="{{ $purchaseOrder->warehouse_id }}">
-                    <p class="form-input bg-slate-50 text-slate-600">{{ $purchaseOrder->warehouse?->localized_name }}</p>
-                @else
-                    <select name="warehouse_id" class="form-select @error('warehouse_id') is-invalid @enderror">
-                        <option value="">{{ __('app.select') }}</option>
-                        @foreach($warehouses as $warehouse)
-                            <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->localized_name }}</option>
-                        @endforeach
-                    </select>
-                    @error('warehouse_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
-                @endif
+                <select name="warehouse_id" class="form-select @error('warehouse_id') is-invalid @enderror">
+                    <option value="">{{ __('app.select') }}</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected(old('warehouse_id', $purchaseOrder?->warehouse_id) == $warehouse->id)>{{ $warehouse->localized_name }}</option>
+                    @endforeach
+                </select>
+                @error('warehouse_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
             <div>

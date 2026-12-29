@@ -64,6 +64,7 @@ class PermissionSeeder extends Seeder
             'warehouse.vouchers.create', 'warehouse.vouchers.post',
             'warehouse.purchase_orders.create', 'warehouse.purchase_orders.edit',
             'warehouse.purchase_invoices.create',
+            'warehouse.purchase_return_invoices.create',
             'warehouse.reports.view',
 
             // Tenders
@@ -175,6 +176,7 @@ class PermissionSeeder extends Seeder
             'warehouse.vouchers.create', 'warehouse.vouchers.post',
             'warehouse.purchase_orders.create', 'warehouse.purchase_orders.edit',
             'warehouse.purchase_invoices.create',
+            'warehouse.purchase_return_invoices.create',
             'warehouse.reports.view',
             'material_orders.view',
         ]);

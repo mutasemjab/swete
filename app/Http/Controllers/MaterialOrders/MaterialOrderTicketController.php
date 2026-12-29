@@ -264,6 +264,8 @@ class MaterialOrderTicketController extends ModuleController
             'created_by'  => $request->user()->id,
         ]);
 
+        $this->notifyRequesterOfQuote($materialOrderTicket, $request->user());
+
         return back()->with('success', __('material_orders.quote_added'));
     }
 
@@ -328,6 +330,24 @@ class MaterialOrderTicketController extends ModuleController
                 'ticket_id' => $ticket->id, 'number' => $ticket->number,
                 'responder' => $responder->name,
                 'status'    => __('material_orders.ticket_fulfillment_status_'.$status),
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** Lets the requester know a supplier quote landed on their ticket. */
+    private function notifyRequesterOfQuote(MaterialOrderTicket $ticket, User $responder): void
+    {
+        if ((int) $ticket->requested_by === (int) $responder->id) {
+            return;
+        }
+
+        DB::table('maintenance_notifications')->insertOrIgnore([
+            'user_id' => $ticket->requested_by,
+            'dedupe_key' => 'ticket_quote_added:'.$ticket->id.':'.Str::random(12),
+            'kind' => 'ticket_quote_added',
+            'data' => json_encode([
+                'ticket_id' => $ticket->id, 'number' => $ticket->number,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'created_at' => now(), 'updated_at' => now(),
         ]);

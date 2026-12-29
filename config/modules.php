@@ -138,6 +138,7 @@ return [
                 'items' => [
                     ['label' => 'warehouse.nav_purchase_orders',   'route' => 'purchase-orders.index',   'icon' => 'file-signature', 'permission' => 'warehouse.view'],
                     ['label' => 'warehouse.nav_purchase_invoices', 'route' => 'purchase-invoices.index', 'icon' => 'file-invoice-dollar', 'permission' => 'warehouse.view'],
+                    ['label' => 'warehouse.nav_purchase_return_invoices', 'route' => 'purchase-return-invoices.index', 'icon' => 'rotate-left', 'permission' => 'warehouse.view'],
                 ],
             ],
             [

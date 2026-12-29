@@ -62,6 +62,7 @@ return [
     'notification_material_order_ticket_created' => 'Material Order Ticket :number (:requester) needs a supplier quote.',
     'notification_external_purchase_ticket' => 'New external material order ticket from ticket :number.',
     'notification_ticket_fulfillment_reply' => ':responder replied on ticket :number: :status.',
+    'notification_ticket_quote_added' => 'A supplier quote was attached to ticket :number.',
     'emergency_visit_limit' => 'Included emergency visits',
     'emergency_visit_limit_hint' => 'Blank: no limit specified. Zero: no visits included. Each recorded emergency visit counts once, regardless of its number of equipment reports.',
     'emergency_used' => 'Used',

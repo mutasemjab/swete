@@ -54,10 +54,10 @@ return [
     'check_stock_result'     => 'Currently available',
 
     'ticket_fulfillment_status'         => 'Fulfillment status',
-    'ticket_fulfillment_status_available'     => 'Available',
-    'ticket_fulfillment_status_not_available' => 'Not available',
+    'ticket_fulfillment_status_available'     => 'Available in the warehouse',
+    'ticket_fulfillment_status_not_available' => 'Not available — I will send supplier quotes',
     'ticket_fulfillment_status_done'          => 'Done',
-    'ticket_fulfillment_status_external_purchase' => 'Transfer to external purchases',
+    'ticket_fulfillment_status_external_purchase' => 'Not available — transfer to Um Rasmi (external purchases)',
     'ticket_fulfillment_status_updated' => 'Fulfillment status updated.',
     'ticket_external_order_created'     => 'Created as external material order ticket #:id.',
 

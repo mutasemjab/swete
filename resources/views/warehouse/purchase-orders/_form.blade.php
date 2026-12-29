@@ -61,7 +61,7 @@
             </div>
 
             <div>
-                <label class="form-label">{{ __('warehouse.purchase_order_warehouse') }} <span class="text-rose-500">*</span></label>
+                <label class="form-label">{{ __('warehouse.purchase_order_warehouse') }}</label>
                 <select name="warehouse_id" class="form-select @error('warehouse_id') is-invalid @enderror">
                     <option value="">{{ __('app.select') }}</option>
                     @foreach($warehouses as $warehouse)

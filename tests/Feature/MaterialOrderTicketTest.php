@@ -257,6 +257,22 @@ class MaterialOrderTicketTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_adding_a_quote_notifies_the_requester(): void
+    {
+        $this->actingAs($this->requester)->post(route('material-order-tickets.store'), ['description' => 'طلب'])
+            ->assertSessionHasNoErrors();
+        $ticket = MaterialOrderTicket::sole();
+        $supplier = Supplier::create(['code' => 'S1', 'name' => 'Supplier', 'status' => true]);
+
+        $this->actingAs($this->warehouseViewer)->post(route('material-order-tickets.quotes.store', $ticket), [
+            'supplier_id' => $supplier->id, 'amount' => 50,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $this->requester->id, 'kind' => 'ticket_quote_added',
+        ]);
+    }
+
     public function test_converting_a_quote_creates_a_purchase_order_prefilled_from_the_ticket_and_marks_it_converted(): void
     {
         $branch = Branch::create(['name' => 'فرع']);

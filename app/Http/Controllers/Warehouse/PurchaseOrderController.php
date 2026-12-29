@@ -60,7 +60,7 @@ class PurchaseOrderController extends ModuleController
             $order = PurchaseOrder::create([
                 'number'       => PurchaseOrder::nextNumber(),
                 'supplier_id'  => $validated['supplier_id'],
-                'warehouse_id' => $validated['warehouse_id'],
+                'warehouse_id' => $validated['warehouse_id'] ?? null,
                 'date'         => $validated['date'],
                 'notes'        => $validated['notes'] ?? null,
                 'status'       => 'draft',
@@ -111,7 +111,7 @@ class PurchaseOrderController extends ModuleController
 
         $purchaseOrder->update([
             'supplier_id'  => $validated['supplier_id'],
-            'warehouse_id' => $validated['warehouse_id'],
+            'warehouse_id' => $validated['warehouse_id'] ?? null,
             'date'         => $validated['date'],
             'notes'        => $validated['notes'] ?? null,
         ]);
@@ -137,7 +137,7 @@ class PurchaseOrderController extends ModuleController
     {
         return $request->validate([
             'supplier_id'          => ['required', 'exists:suppliers,id'],
-            'warehouse_id'         => ['required', 'exists:warehouses,id'],
+            'warehouse_id'         => ['nullable', 'exists:warehouses,id'],
             'date'                 => ['required', 'date'],
             'notes'                => ['nullable', 'string'],
             'items'                => ['required', 'array', 'min:1'],

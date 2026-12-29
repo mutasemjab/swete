@@ -22,6 +22,7 @@ return [
     'nav_transfer'           => 'Transfer Vouchers',
     'nav_purchase_orders'    => 'Purchase Orders',
     'nav_purchase_invoices'  => 'Purchase Invoices',
+    'nav_purchase_return_invoices' => 'Purchase Return Invoices',
     'nav_material_report'    => 'Materials Report',
     'nav_stocktake_report'   => 'Stocktake Report',
 
@@ -226,6 +227,20 @@ return [
     'purchase_invoice_voucher_notes' => 'Auto-generated from Purchase Invoice :number',
     'purchase_invoice_delete_hint'  => "If a line wasn't received, remove it from the list before saving — it won't be part of this invoice.",
     'no_purchase_invoices'          => 'No purchase invoices yet.',
+    'purchase_invoice_create_return' => 'Create return',
+
+    'purchase_return_invoices_list'    => 'Purchase Return Invoices',
+    'add_purchase_return_invoice'      => 'New Purchase Return Invoice',
+    'purchase_return_invoice_added'    => 'Purchase return invoice added successfully, and an issue voucher was auto-generated.',
+    'purchase_return_invoice_number'   => 'Return Invoice No.',
+    'purchase_return_invoice_supplier' => 'Supplier',
+    'purchase_return_invoice_warehouse' => 'Warehouse',
+    'purchase_return_invoice_date'     => 'Date',
+    'purchase_return_invoice_notes'    => 'Notes',
+    'purchase_return_invoice_from_invoice' => 'Return against Purchase Invoice',
+    'purchase_return_invoice_voucher_link' => 'Auto-generated Issue Voucher',
+    'purchase_return_invoice_voucher_notes' => 'Auto-generated from Purchase Return Invoice :number',
+    'no_purchase_return_invoices'      => 'No purchase return invoices yet.',
 
     // ── Shared purchase item columns (orders + invoices) ─────────────────────
     'purchase_item_material'    => 'Material',

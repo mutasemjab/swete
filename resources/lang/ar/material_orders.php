@@ -54,10 +54,10 @@ return [
     'check_stock_result'     => 'المتوفر حالياً',
 
     'ticket_fulfillment_status'         => 'حالة التوفير',
-    'ticket_fulfillment_status_available'     => 'موجود',
-    'ticket_fulfillment_status_not_available' => 'غير موجود',
+    'ticket_fulfillment_status_available'     => 'موجود بالمستودع',
+    'ticket_fulfillment_status_not_available' => 'غير موجود — سأرسل عروض أسعار الموردين',
     'ticket_fulfillment_status_done'          => 'تم',
-    'ticket_fulfillment_status_external_purchase' => 'حوله لطلبات خارجية',
+    'ticket_fulfillment_status_external_purchase' => 'غير موجود — تحويل لأم رسمي (طلبات خارجية)',
     'ticket_fulfillment_status_updated' => 'تم تحديث حالة التوفير.',
     'ticket_external_order_created'     => 'تم إنشاؤها كتذكرة طلب مواد خارجية رقم :id.',
 

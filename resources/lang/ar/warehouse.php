@@ -22,6 +22,7 @@ return [
     'nav_transfer'           => 'سندات التحويل',
     'nav_purchase_orders'    => 'أوامر الشراء',
     'nav_purchase_invoices'  => 'فواتير المشتريات',
+    'nav_purchase_return_invoices' => 'فواتير مردود المشتريات',
     'nav_material_report'    => 'تقرير المواد',
     'nav_stocktake_report'   => 'تقرير الجرد',
 
@@ -226,6 +227,20 @@ return [
     'purchase_invoice_voucher_notes' => 'تم إنشاؤه تلقائياً من فاتورة المشتريات :number',
     'purchase_invoice_delete_hint'  => 'إذا كان أي بند لم يتم استلامه، احذفه من القائمة قبل الحفظ — لن يظل جزءاً من هذه الفاتورة.',
     'no_purchase_invoices'          => 'لا توجد فواتير مشتريات بعد.',
+    'purchase_invoice_create_return' => 'فاتورة مردود',
+
+    'purchase_return_invoices_list'    => 'فواتير مردود المشتريات',
+    'add_purchase_return_invoice'      => 'فاتورة مردود مشتريات جديدة',
+    'purchase_return_invoice_added'    => 'تم إضافة فاتورة مردود المشتريات بنجاح، وتم إنشاء سند إخراج تلقائياً.',
+    'purchase_return_invoice_number'   => 'رقم فاتورة المردود',
+    'purchase_return_invoice_supplier' => 'المورد',
+    'purchase_return_invoice_warehouse' => 'المستودع',
+    'purchase_return_invoice_date'     => 'التاريخ',
+    'purchase_return_invoice_notes'    => 'ملاحظات',
+    'purchase_return_invoice_from_invoice' => 'مردود على فاتورة المشتريات',
+    'purchase_return_invoice_voucher_link' => 'سند الإخراج التلقائي',
+    'purchase_return_invoice_voucher_notes' => 'تم إنشاؤه تلقائياً من فاتورة مردود المشتريات :number',
+    'no_purchase_return_invoices'      => 'لا توجد فواتير مردود مشتريات بعد.',
 
     // ── Shared purchase item columns (orders + invoices) ─────────────────────
     'purchase_item_material'    => 'المادة',

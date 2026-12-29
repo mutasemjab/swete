@@ -20,6 +20,7 @@ use App\Http\Controllers\Warehouse\MaterialController;
 use App\Http\Controllers\Warehouse\StockVoucherController;
 use App\Http\Controllers\Warehouse\PurchaseOrderController;
 use App\Http\Controllers\Warehouse\PurchaseInvoiceController;
+use App\Http\Controllers\Warehouse\PurchaseReturnInvoiceController;
 use App\Http\Controllers\Warehouse\WarehouseReportController;
 use App\Http\Controllers\Accounting\CustomerController;
 use App\Http\Controllers\Accounting\CustomerGroupController;
@@ -286,6 +287,8 @@ Route::middleware(['auth', 'approval.gate', \App\Http\Middleware\LockMaintenance
     Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_invoices.create');
     Route::resource('purchase-invoices', PurchaseInvoiceController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
+    Route::resource('purchase-return-invoices', PurchaseReturnInvoiceController::class)->only(['create', 'store'])->middleware('permission:warehouse.purchase_return_invoices.create');
+    Route::resource('purchase-return-invoices', PurchaseReturnInvoiceController::class)->only(['index', 'show'])->middleware('permission:warehouse.view');
 
     // ── Material Order Tickets (item 13: simple company-wide "I need this material" ticket —
     Route::resource('material-order-tickets', MaterialOrderTicketController::class)->only(['index', 'create', 'store', 'show'])->middleware('permission:material_orders.view');

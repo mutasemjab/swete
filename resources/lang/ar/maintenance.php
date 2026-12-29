@@ -61,6 +61,7 @@ return [
     'notification_material_order_ticket_created' => 'تذكرة طلب المواد :number (:requester) بحاجة لعرض سعر من مورّد.',
     'notification_external_purchase_ticket' => 'تذكرة طلب مواد خارجية جديدة من التذكرة :number.',
     'notification_ticket_fulfillment_reply' => ':responder رد عليك على تذكرة :number: :status.',
+    'notification_ticket_quote_added' => 'تم إرفاق عرض سعر مورّد على تذكرة :number.',
     'emergency_visit_limit' => 'عدد زيارات الطوارئ المشمولة',
     'emergency_visit_limit_hint' => 'فارغ: لم يحدد حد. صفر: لا توجد زيارات مشمولة. تُحسب كل زيارة طوارئ مسجلة مرة واحدة، وليس كل تقرير جهاز.',
     'emergency_used' => 'المستخدم',
