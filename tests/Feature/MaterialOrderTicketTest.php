@@ -310,6 +310,38 @@ class MaterialOrderTicketTest extends TestCase
         $this->assertSame('available', $ticket->fresh()->fulfillment_status);
     }
 
+    public function test_setting_available_not_available_or_done_notifies_the_requester(): void
+    {
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0005', 'requested_by' => $this->requester->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+
+        $this->actingAs($this->warehouseViewer)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'not_available'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('maintenance_notifications', [
+            'user_id' => $this->requester->id, 'kind' => 'ticket_fulfillment_reply',
+        ]);
+    }
+
+    public function test_the_responder_does_not_notify_themselves_when_they_are_also_the_requester(): void
+    {
+        $ticket = MaterialOrderTicket::create([
+            'number' => 'MOT-TEST-0006', 'requested_by' => $this->warehouseViewer->id,
+            'description' => 'desc', 'status' => 'open',
+        ]);
+
+        $this->actingAs($this->warehouseViewer)
+            ->patch(route('material-order-tickets.fulfillment-status.update', $ticket), ['fulfillment_status' => 'done'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('maintenance_notifications', [
+            'user_id' => $this->warehouseViewer->id, 'kind' => 'ticket_fulfillment_reply',
+        ]);
+    }
+
     public function test_marking_a_ticket_as_external_purchase_creates_a_blank_entry_and_notifies_purchases_officers(): void
     {
         \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'external_purchases_officer', 'guard_name' => 'web']);

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Support\FileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class MaterialOrderTicketController extends ModuleController
 {
@@ -40,7 +41,7 @@ class MaterialOrderTicketController extends ModuleController
     public function create()
     {
         return $this->moduleView('material-orders.tickets.create', [
-            'materials' => Material::confirmed()->where('status', true)->withSum('stocks', 'quantity')->orderBy('name')->get(),
+            'materials' => Material::confirmed()->where('status', true)->orderBy('name')->get(),
             'users'     => User::where('status', true)->orderBy('name')->get(),
             'projects'  => Project::where('status', 'active')->orderByDesc('created_at')->get(),
             'priceQuotes' => PriceQuote::with('customer')->latest()->get(),
@@ -235,6 +236,8 @@ class MaterialOrderTicketController extends ModuleController
                     ]);
                     $this->notifyExternalPurchasesOfficers($externalOrder);
                 }
+            } elseif (in_array($status, ['available', 'not_available', 'done'], true)) {
+                $this->notifyRequesterOfReply($ticket, $request->user(), $status);
             }
         });
 
@@ -308,6 +311,26 @@ class MaterialOrderTicketController extends ModuleController
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+    }
+
+    /** Lets the requester know someone actually looked at their ticket and what they said. */
+    private function notifyRequesterOfReply(MaterialOrderTicket $ticket, User $responder, string $status): void
+    {
+        if ((int) $ticket->requested_by === (int) $responder->id) {
+            return;
+        }
+
+        DB::table('maintenance_notifications')->insertOrIgnore([
+            'user_id' => $ticket->requested_by,
+            'dedupe_key' => 'ticket_fulfillment_reply:'.$ticket->id.':'.Str::random(12),
+            'kind' => 'ticket_fulfillment_reply',
+            'data' => json_encode([
+                'ticket_id' => $ticket->id, 'number' => $ticket->number,
+                'responder' => $responder->name,
+                'status'    => __('material_orders.ticket_fulfillment_status_'.$status),
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     /** Only external_purchases_officer holders — this is the one thing they need to know about. */

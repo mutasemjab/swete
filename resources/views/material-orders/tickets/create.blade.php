@@ -107,7 +107,7 @@
                             <select :name="`items[${index}][material_id]`" x-model="row.material_id" class="js-select2 form-select" required>
                                 <option value="">{{ __('material_orders.ticket_item_material') }}</option>
                                 @foreach($materials as $material)
-                                    <option value="{{ $material->id }}">{{ $material->localized_name }} ({{ $material->code }}) — {{ __('material_orders.ticket_item_stock') }}: {{ number_format($material->stocks_sum_quantity ?? 0, 2) }}</option>
+                                    <option value="{{ $material->id }}">{{ $material->localized_name }} ({{ $material->code }})</option>
                                 @endforeach
                             </select>
                         </div>
