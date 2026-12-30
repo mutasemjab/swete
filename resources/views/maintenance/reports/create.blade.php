@@ -69,17 +69,6 @@
         <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
             @include('maintenance.reports._coverage', ['coverageValue' => null, 'inheritCoverage' => true])
             <div>
-                <label class="form-label">{{ __('maintenance.report_template') }} <span class="text-rose-500">*</span></label>
-                <select name="template_id" x-model="templateId" class="js-select2 form-select @error('template_id') is-invalid @enderror">
-                    <option value="">{{ __('maintenance.report_select_template') }}</option>
-                    @foreach($templates as $template)
-                        <option value="{{ $template->id }}" @selected(old('template_id', request('template_id')) == $template->id)>{{ $template->localized_name }} — {{ $template->subject_label }}</option>
-                    @endforeach
-                </select>
-                @error('template_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
-            </div>
-
-            <div>
                 <label class="form-label">{{ __('maintenance.report_customer') }} <span class="text-rose-500">*</span></label>
                 <select name="customer_id" x-model="customerId" class="js-select2 form-select @error('customer_id') is-invalid @enderror">
                     <option value="">{{ __('app.select') }}</option>
@@ -100,6 +89,18 @@
                 </select>
                 <p class="text-xs text-slate-400 mt-1" x-show="!customerId">{{ __('maintenance.report_select_customer_first') }}</p>
                 @error('equipment_unit_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="form-label">{{ __('maintenance.report_template') }} <span class="text-rose-500">*</span></label>
+                <select name="template_id" x-model="templateId" class="js-select2 form-select @error('template_id') is-invalid @enderror">
+                    <option value="">{{ __('maintenance.report_select_template') }}</option>
+                    @foreach($templates as $template)
+                        <option value="{{ $template->id }}" @selected(old('template_id', request('template_id')) == $template->id)>{{ $template->localized_name }} — {{ $template->subject_label }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-slate-400 mt-1" x-show="!customerId">{{ __('maintenance.report_select_customer_first') }}</p>
+                @error('template_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
             <div>
