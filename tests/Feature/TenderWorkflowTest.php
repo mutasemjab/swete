@@ -117,7 +117,7 @@ class TenderWorkflowTest extends TestCase
             'list_price' => 100, 'profit_percent' => 10, 'shipping' => 4];
         $payload = ['branch_id' => $this->branch->id, 'currency_id' => Currency::create(['name' => 'JOD', 'code' => 'JOD', 'exchange_rate' => 1])->id,
             'jd_rate' => 1, 'with_tax' => 1, 'linked_type' => 'tender', 'linked_id' => $tender,
-            'items' => [$line + ['note_ids' => [AnalysisNote::sole()->id]], $line]];
+            'items' => [$line + ['note_number' => AnalysisNote::sole()->number], $line]];
         $this->post(route('price-analyses.store'), $payload)->assertSessionHasNoErrors();
         $analysis = PriceAnalysis::sole();
         [$first, $second] = $analysis->items;

@@ -15,6 +15,7 @@ class QuoteDocument
     public string $reference;
     public string $author;
     public string $phone;
+    public ?string $signature;
     public string $company;
     public string $currency;
     public array $contacts;
@@ -27,8 +28,9 @@ class QuoteDocument
     {
         $this->project = $quote->tender?->localized_title ?: $quote->customer?->localized_name ?: $quote->number;
         $this->reference = $quote->tender?->number ?: $quote->number;
-        $this->author = trim((string) $quote->creator?->name);
+        $this->author = trim((string) $quote->creator?->localized_name);
         $this->phone = trim((string) $quote->creator?->phone);
+        $this->signature = $quote->creator?->signature_path;
         $this->company = __('quotations.supplier_name');
         $this->currency = (string) $quote->currency?->code;
         $this->contacts = $this->contactLines();

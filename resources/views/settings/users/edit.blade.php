@@ -18,7 +18,7 @@
     </div>
 </div>
 
-<form action="{{ route('settings.users.update', $user) }}" method="POST">
+<form action="{{ route('settings.users.update', $user) }}" method="POST" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -31,11 +31,30 @@
         </div>
         <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-            <div class="sm:col-span-2">
+            <div>
                 <label class="form-label">{{ __('app.name') }} <span class="text-rose-500">*</span></label>
                 <input type="text" name="name" value="{{ old('name', $user->name) }}"
                        class="form-input @error('name') is-invalid @enderror">
                 @error('name')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="form-label">{{ __('settings.name_en') }}</label>
+                <input type="text" name="name_en" value="{{ old('name_en', $user->name_en) }}" dir="ltr"
+                       class="form-input @error('name_en') is-invalid @enderror">
+                <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.name_en_hint') }}</p>
+                @error('name_en')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div class="sm:col-span-2">
+                <label class="form-label">{{ __('settings.signature') }}</label>
+                @if($user->signature_path)
+                    <img src="{{ $user->signature_url }}" alt="" class="h-12 mb-2 border border-slate-200 rounded-lg bg-white px-2">
+                @endif
+                <input type="file" name="signature" accept="image/*"
+                       class="form-input @error('signature') is-invalid @enderror">
+                <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.signature_hint') }}</p>
+                @error('signature')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
             <div>

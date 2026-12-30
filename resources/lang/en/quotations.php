@@ -57,6 +57,7 @@ return [
     'quantity' => 'Qty.',
     'total_price' => 'Total Price',
     'important_notes' => 'Very important notes',
+    'with_following_options' => 'With following options',
     'payment_terms' => 'Payment',
     'regards' => 'Yours sincerely',
     'phone_missing' => 'The creator has no phone number on file. Their phone number will be omitted from the document.',

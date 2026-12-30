@@ -14,7 +14,7 @@
     @include('components.back-link', ['url' => $backUrl])
 </div>
 
-<form action="{{ route('settings.users.store') }}" method="POST">
+<form action="{{ route('settings.users.store') }}" method="POST" enctype="multipart/form-data">
     @csrf
 
     <div class="card mb-5">
@@ -26,12 +26,29 @@
         </div>
         <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-            <div class="sm:col-span-2">
+            <div>
                 <label class="form-label">{{ __('app.name') }} <span class="text-rose-500">*</span></label>
                 <input type="text" name="name" value="{{ old('name') }}"
                        class="form-input @error('name') is-invalid @enderror"
                        placeholder="{{ __('app.name') }}">
                 @error('name')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="form-label">{{ __('settings.name_en') }}</label>
+                <input type="text" name="name_en" value="{{ old('name_en') }}" dir="ltr"
+                       class="form-input @error('name_en') is-invalid @enderror"
+                       placeholder="{{ __('settings.name_en') }}">
+                <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.name_en_hint') }}</p>
+                @error('name_en')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
+            </div>
+
+            <div class="sm:col-span-2">
+                <label class="form-label">{{ __('settings.signature') }}</label>
+                <input type="file" name="signature" accept="image/*"
+                       class="form-input @error('signature') is-invalid @enderror">
+                <p class="text-xs text-slate-400 mt-1.5">{{ __('settings.signature_hint') }}</p>
+                @error('signature')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 
             <div>

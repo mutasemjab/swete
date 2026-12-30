@@ -10,6 +10,8 @@ return [
 
     'notes' => 'Analysis notes',
     'add_note' => 'Add note',
+    'note_number' => 'Note number',
+    'note_number_not_found' => 'No note with that number, or it is inactive.',
     'number' => 'Note number',
     'title' => 'Title',
     'saved' => 'Note saved.',

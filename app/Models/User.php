@@ -17,10 +17,12 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'name_en',
         'email',
         'password',
         'phone',
         'avatar',
+        'signature_path',
         'status',
         'is_maintenance_manager',
         'last_login_at',
@@ -67,6 +69,17 @@ class User extends Authenticatable
         ];
 
         return $gradients[abs(crc32($this->email)) % count($gradients)];
+    }
+
+    /** English name if set, falling back to the regular name — used wherever a document is printed in English. */
+    public function getLocalizedNameAttribute(): string
+    {
+        return app()->isLocale('en') && $this->name_en ? $this->name_en : $this->name;
+    }
+
+    public function getSignatureUrlAttribute(): ?string
+    {
+        return \App\Support\FileStorage::url($this->signature_path);
     }
 
     /** Up to two initials from the user's name. */

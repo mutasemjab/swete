@@ -15,7 +15,7 @@
     $seedItems = collect(
         old('items') ?? (
             $analysis?->items->map(fn ($i) => [
-                'id' => $i->id, 'note_ids' => array_map('strval', array_column($i->analysis_notes ?? [], 'id')),
+                'id' => $i->id, 'note_number' => $i->analysis_notes[0]['number'] ?? '',
                 'shipping_currency_id' => (string) ($i->shipping_currency_id ?? ''),
                 'shipping_currency_rate' => $i->shipping_currency_rate,
                 'source_type' => $i->source_type, 'ciat_discount_id' => $i->ciat_discount_id, 'material_id' => $i->material_id, 'ciat_model' => $i->ciat_model, 'quantity' => (float) $i->quantity,
@@ -27,7 +27,7 @@
             ?? collect([['source_type' => 'ciat', 'ciat_discount_id' => '', 'material_id' => '', 'ciat_model' => '', 'quantity' => 1, 'list_price' => '', 'profit_percent' => '', 'shipping' => 0,
                 'item_currency_id' => (string) ($defaultItemCurrency?->id ?? ''), 'item_currency_rate' => $defaultItemCurrency ? (float) $defaultItemCurrency->exchange_rate : null]])
         )
-    )->map(fn ($item, $i) => array_merge(['note_ids' => [], 'shipping_currency_id' => '', 'shipping_currency_rate' => null, 'item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
+    )->map(fn ($item, $i) => array_merge(['note_number' => '', 'shipping_currency_id' => '', 'shipping_currency_rate' => null, 'item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
 @endphp
 <div x-data="{
         branches: {{ $branches->map(fn ($b) => ['id' => $b->id, 'taxRate' => (float) $b->ciat_tax_rate, 'jdRate' => (float) $b->ciat_jd_rate])->values()->toJson() }},
@@ -97,7 +97,7 @@
         // after a quick-add can still select it (the static materials option list below was baked
         // at page load and doesn't know about it).
         quickAddedMaterials: [],
-        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, shipping_currency_id: '', shipping_currency_rate: null, note_ids: [], item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, shipping_currency_id: '', shipping_currency_rate: null, note_number: '', item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
         discountFor(item) {
             if (item.source_type === 'warehouse') return 0;
@@ -392,18 +392,10 @@
                                 <p class="text-xs text-slate-500 mt-1" dir="ltr" x-show="item.shipping_currency_id && String(item.shipping_currency_id) !== String(currencyId)"
                                    x-text="'≈ ' + fmt(calc(item).convertedShipping) + ' ' + currencyCode"></p>
                             </td>
-                            <td class="px-3 py-2.5">
-                                <div class="space-y-2 max-h-36 overflow-y-auto" style="min-width: 11rem">
-                                    @foreach($analysisNotes ?? [] as $note)
-                                        <label class="flex items-start gap-2 text-xs">
-                                            <input type="checkbox" x-model="item.note_ids" :name="`items[${index}][note_ids][]`" value="{{ $note->id }}">
-                                            <span><b dir="ltr">{{ $note->number }}</b> · {{ $note->title }}</span>
-                                        </label>
-                                    @endforeach
-                                    @if(empty($analysisNotes) || $analysisNotes->isEmpty())
-                                        <a href="{{ route('analysis-notes.index') }}" target="_blank" class="text-xs text-orange-700">{{ __('analyses.add_note') }}</a>
-                                    @endif
-                                </div>
+                            <td class="px-3 py-2.5" style="min-width: 9rem">
+                                <input type="text" :name="`items[${index}][note_number]`" x-model="item.note_number"
+                                       dir="ltr" class="form-input !text-xs" placeholder="{{ __('analyses.note_number') }}">
+                                <a href="{{ route('analysis-notes.index') }}" target="_blank" class="text-xs text-orange-700 block mt-1">{{ __('analyses.add_note') }}</a>
                             </td>
                             <td class="px-3 py-2.5 text-xs font-bold text-orange-700" dir="ltr" x-text="fmt(calc(item).subtotal)"></td>
                             <td class="px-3 py-2.5 text-center">

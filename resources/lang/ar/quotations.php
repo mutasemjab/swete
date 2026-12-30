@@ -57,6 +57,7 @@ return [
     'quantity' => 'الكمية',
     'total_price' => 'السعر الإجمالي',
     'important_notes' => 'ملاحظات هامة جداً',
+    'with_following_options' => 'With following options',
     'payment_terms' => 'الدفع',
     'regards' => 'وتفضلوا بقبول فائق الاحترام',
     'phone_missing' => 'رقم هاتف منشئ العرض غير مسجّل في حسابه. لن يظهر رقم هاتفه في الطباعة.',

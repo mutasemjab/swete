@@ -289,9 +289,6 @@ class PriceAnalysisController extends ModuleController
             : [];
 
         return [
-            'analysisNotes' => AnalysisNote::where('active', true)
-                ->orWhereIn('id', $analysis?->items->flatMap(fn ($line) => array_column($line->analysis_notes ?? [], 'id')) ?? [])
-                ->orderBy('number')->get(),
             'branches'      => Branch::where('status', true)->orderBy('name')->get(),
             'currencies'    => Currency::where('status', true)->orWhereIn('id', $savedCurrencyIds)->orderBy('code')->get(),
             'ciatDiscounts' => CiatDiscount::where('status', true)->with('material')->get()
@@ -320,8 +317,7 @@ class PriceAnalysisController extends ModuleController
             'linked_id'                  => ['required', 'integer'],
             'items'                      => ['required', 'array', 'min:1'],
             'items.*.id'                 => ['nullable', 'integer', 'distinct'],
-            'items.*.note_ids'           => ['nullable', 'array'],
-            'items.*.note_ids.*'         => ['integer', 'exists:analysis_notes,id'],
+            'items.*.note_number'        => ['nullable', 'string', 'max:40'],
             'items.*.shipping_currency_id' => ['nullable', 'exists:currencies,id'],
             'items.*.shipping_currency_rate' => ['nullable', 'numeric', 'min:0.0001', 'max:9999999999.9999', 'regex:/^\d+(\.\d{1,4})?$/'],
             'items.*.source_type'        => ['required', 'in:ciat,warehouse'],
@@ -388,25 +384,23 @@ class PriceAnalysisController extends ModuleController
         if ($analysis->linked_type === 'tender') {
             $existing->load('x8');
         }
-        $noteIds = collect($items)->flatMap(fn ($line) => $line['note_ids'] ?? [])->unique();
-        $notes = AnalysisNote::whereIn('id', $noteIds)->get()->keyBy('id');
+        $noteNumbers = collect($items)->map(fn ($line) => trim($line['note_number'] ?? ''))->filter()->unique();
+        $notes = AnalysisNote::whereIn('number', $noteNumbers)->get()->keyBy('number');
 
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             $line = empty($item['id']) ? $analysis->items()->make() : $existing->pull($item['id']);
             if (! $line) {
                 throw ValidationException::withMessages(['items' => __('analyses.stale_item')]);
             }
-            $savedNotes = collect($line->analysis_notes)->keyBy('id');
-            $selection = collect($item['note_ids'] ?? [])->unique()->map(function ($id) use ($notes, $savedNotes) {
-                if ($savedNotes->has($id)) {
-                    return $savedNotes->get($id);
-                }
-                $note = $notes->get($id);
+            $noteNumber = trim($item['note_number'] ?? '');
+            $selection = [];
+            if ($noteNumber !== '') {
+                $note = $notes->get($noteNumber);
                 if (! $note?->active) {
-                    throw ValidationException::withMessages(['items' => __('analyses.stale_item')]);
+                    throw ValidationException::withMessages(["items.{$index}.note_number" => __('analyses.note_number_not_found')]);
                 }
-                return $note->only('id', 'number', 'title');
-            })->values()->all();
+                $selection = [$note->only('id', 'number', 'title')];
+            }
 
             if ($item['source_type'] === 'warehouse') {
                 $materialId       = $item['material_id'];

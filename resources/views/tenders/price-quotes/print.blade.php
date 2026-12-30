@@ -49,6 +49,7 @@
     .items tr, .totals, .closing, .terms li { break-inside: avoid; }
     .items .line td { min-height: 37pt; height: 37pt; }
     .item-name { display: block; font: bold 10pt/12pt Calibri, Arial, sans-serif; }
+    .item-notes-label { font: bold 9pt/11pt Calibri, Arial, sans-serif; margin-top: 2pt; }
     .item-notes { font: bold 9pt/11pt Calibri, Arial, sans-serif; white-space: pre-line; }
     .original-price { font-size: 9pt; }
     .totals td { height: 22pt; font-weight: bold; }
@@ -62,6 +63,7 @@
     .closing p:first-child { font-size: 10pt; line-height: 12pt; }
     .phone { padding-inline-start: 37pt; }
     .stamp { display: block; width: 130pt; height: auto; margin: 21pt 0 12pt; margin-inline-start: 102pt; transform: rotate(-9deg); }
+    .signature { display: block; height: 34pt; width: auto; margin: 4pt 0; }
     [dir=rtl] .items { font-family: Arial, sans-serif; }
     [dir=rtl] .proposal { line-height: 14pt; }
     @media print {
@@ -125,7 +127,10 @@
                             <tr class="line">
                                 <td>
                                     <span class="item-name">@foreach($row['lines'] as $line)@unless($loop->first)<br>@endunless<bdi>{{ $line }}</bdi>@endforeach</span>
-                                    @if($row['notes'])<div class="item-notes">@foreach($row['notes'] as $note)<p><bdi>{{ $note }}</bdi></p>@endforeach</div>@endif
+                                    @if($row['notes'])
+                                        <p class="item-notes-label">{{ __('quotations.with_following_options') }}:</p>
+                                        <div class="item-notes">@foreach($row['notes'] as $note)<p><bdi>{{ $note }}</bdi></p>@endforeach</div>
+                                    @endif
                                     @if($row['original'])<p class="original-price">{{ $row['original'] }}</p>@endif
                                 </td>
                                 <td><bdi dir="ltr">{{ $row['price'] }}</bdi></td>
@@ -146,6 +151,7 @@
                 </section>
                 <div class="closing">
                     <p>{{ __('quotations.regards') }}</p>
+                    @if($doc->signature)<img class="signature" src="{{ \App\Support\QuoteDocument::imageUrl($doc->signature) }}" alt="">@endif
                     @if($doc->author !== '')<p><bdi>{{ $doc->author }}</bdi></p>@endif
                     <p>{{ mb_strtoupper($doc->company) }}</p>
                     @if($doc->phone !== '')<p class="phone"><bdi dir="ltr">{{ $doc->phone }}</bdi></p>@endif

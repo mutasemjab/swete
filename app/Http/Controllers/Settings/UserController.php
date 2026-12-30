@@ -6,6 +6,7 @@ use App\Http\Controllers\ModuleController;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\BackNavigation;
+use App\Support\FileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -56,6 +57,7 @@ class UserController extends ModuleController
     {
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:100'],
+            'name_en'  => ['nullable', 'string', 'max:100'],
             'email'    => ['required', 'email', 'unique:users,email'],
             'phone'    => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -63,16 +65,19 @@ class UserController extends ModuleController
             'is_maintenance_manager' => ['boolean'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'role'     => ['nullable', 'exists:roles,name'],
+            'signature' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $user = User::create([
             'name'     => $validated['name'],
+            'name_en'  => $validated['name_en'] ?? null,
             'email'    => $validated['email'],
             'phone'    => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
             'status'   => $request->boolean('status', true),
             'is_maintenance_manager' => $request->boolean('is_maintenance_manager'),
             'warehouse_id' => $validated['warehouse_id'] ?? null,
+            'signature_path' => $request->hasFile('signature') ? FileStorage::store($request->file('signature'), 'user-signatures') : null,
         ]);
 
         if (! empty($validated['role'])) {
@@ -102,6 +107,7 @@ class UserController extends ModuleController
     {
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:100'],
+            'name_en'  => ['nullable', 'string', 'max:100'],
             'email'    => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone'    => ['nullable', 'string', 'max:30'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
@@ -109,15 +115,18 @@ class UserController extends ModuleController
             'is_maintenance_manager' => ['boolean'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'role'     => ['nullable', 'exists:roles,name'],
+            'signature' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $user->update([
             'name'   => $validated['name'],
+            'name_en' => $validated['name_en'] ?? null,
             'email'  => $validated['email'],
             'phone'  => $validated['phone'] ?? null,
             'status' => $request->boolean('status'),
             'is_maintenance_manager' => $request->boolean('is_maintenance_manager'),
             'warehouse_id' => $validated['warehouse_id'] ?? null,
+            'signature_path' => $request->hasFile('signature') ? FileStorage::store($request->file('signature'), 'user-signatures') : $user->signature_path,
         ]);
 
         if ($request->filled('password')) {

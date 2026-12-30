@@ -161,8 +161,11 @@ class QuoteWordDocument
             foreach ($row['lines'] as $line) {
                 $cell->addText($line, ['size' => 10, 'bold' => true] + $font, $center);
             }
-            foreach ($row['notes'] as $note) {
-                $cell->addText($note, ['size' => 9, 'bold' => true] + $font, $center);
+            if ($row['notes']) {
+                $cell->addText(__('quotations.with_following_options').':', ['size' => 9, 'bold' => true] + $font, $center);
+                foreach ($row['notes'] as $note) {
+                    $cell->addText($note, ['size' => 9, 'bold' => true] + $font, $center);
+                }
             }
             if ($row['original']) {
                 $cell->addText($row['original'], ['size' => 9] + $font, $center);
@@ -195,6 +198,10 @@ class QuoteWordDocument
 
         $closing = ['keepNext' => true, 'spaceAfter' => 160];
         $section->addText(__('quotations.regards'), ['size' => 10], $this->paragraph() + $closing + ['spaceBefore' => 400]);
+        if ($doc->signature) {
+            $section->addTextRun($this->paragraph() + ['spaceAfter' => 80])
+                ->addImage(QuoteDocument::imageContents($doc->signature), ['height' => 34, 'unit' => 'pt']);
+        }
         if ($doc->author !== '') {
             $section->addText($doc->author, ['size' => 12], $this->paragraph() + $closing);
         }
