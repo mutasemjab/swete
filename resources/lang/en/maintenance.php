@@ -139,6 +139,7 @@ return [
     'report_product'             => 'Product',
     'report_customer'            => 'Customer',
     'report_date'                => 'Report Date',
+    'report_technician'          => 'Technician',
     'report_notes'               => 'Notes',
     'report_select_template'     => 'Choose a template first',
     'no_templates_available'     => 'No active report templates yet — create one first.',

@@ -138,6 +138,7 @@ return [
     'report_product'             => 'المنتج',
     'report_customer'            => 'العميل',
     'report_date'                => 'تاريخ التقرير',
+    'report_technician'          => 'الفني',
     'report_notes'               => 'ملاحظات',
     'report_select_template'     => 'اختر قالباً أولاً',
     'no_templates_available'     => 'لا توجد قوالب تقارير مفعّلة بعد — أنشئ قالباً أولاً.',

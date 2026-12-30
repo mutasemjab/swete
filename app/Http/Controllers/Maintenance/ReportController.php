@@ -26,7 +26,7 @@ class ReportController extends ModuleController
 
     public function index(Request $request)
     {
-        $query = MaintenanceReport::with(['customer', 'material']);
+        $query = MaintenanceReport::with(['customer', 'material', 'creator']);
 
         if ($request->filled('customer_id')) {
             $query->where('customer_id', $request->input('customer_id'));
@@ -34,6 +34,22 @@ class ReportController extends ModuleController
 
         if ($request->filled('template_id')) {
             $query->where('template_id', $request->input('template_id'));
+        }
+
+        if ($request->filled('number')) {
+            $query->where('number', 'like', '%'.$request->input('number').'%');
+        }
+
+        if ($request->filled('technician')) {
+            $query->whereHas('creator', fn ($q) => $q->where('name', 'like', '%'.$request->input('technician').'%'));
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('date', '>=', $request->input('date_from'));
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('date', '<=', $request->input('date_to'));
         }
 
         $reports   = $query->latest()->paginate(20)->withQueryString();

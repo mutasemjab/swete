@@ -4,7 +4,7 @@
 @section('breadcrumb', __('maintenance.reports_list'))
 
 @section('content')
-@php $filterKeys = ['customer_id', 'template_id']; @endphp
+@php $filterKeys = ['customer_id', 'template_id', 'number', 'technician', 'date_from', 'date_to']; @endphp
 
 <div class="page-header">
     <div>
@@ -30,6 +30,8 @@
 </div>
 
 <form method="GET" action="{{ route('maintenance-reports.index') }}" class="card px-5 py-4 mb-4 flex flex-wrap gap-3">
+    <input type="text" name="number" value="{{ request('number') }}" placeholder="{{ __('maintenance.report_number') }}" class="form-input w-44">
+    <input type="text" name="technician" value="{{ request('technician') }}" placeholder="{{ __('maintenance.report_technician') }}" class="form-input w-48">
     <select name="customer_id" class="js-select2 form-select w-56">
         <option value="">{{ __('maintenance.all_customers') }}</option>
         @foreach($customers as $customer)
@@ -42,6 +44,11 @@
             <option value="{{ $template->id }}" @selected(request('template_id') == $template->id)>{{ $template->localized_name }}</option>
         @endforeach
     </select>
+    <div class="flex items-center gap-2">
+        <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-input w-40" title="{{ __('app.from') }}">
+        <span class="text-slate-400 text-sm">{{ __('app.to') }}</span>
+        <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-input w-40" title="{{ __('app.to') }}">
+    </div>
     <button type="submit" class="btn-primary">
         <i class="fa-solid fa-filter"></i>
         {{ __('app.search') }}
@@ -78,6 +85,7 @@
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.report_number') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.report_customer') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden md:table-cell">{{ __('maintenance.report_product') }}</th>
+                        <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider hidden md:table-cell">{{ __('maintenance.report_technician') }}</th>
                         <th class="px-5 py-3.5 text-start text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('maintenance.report_date') }}</th>
                         <th class="px-5 py-3.5 text-end text-xs font-black text-slate-500 uppercase tracking-wider">{{ __('app.actions') }}</th>
                     </tr>
@@ -91,6 +99,7 @@
                         </td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $report->customer?->localized_name }}</td>
                         <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">{{ $report->material?->localized_name }}</td>
+                        <td class="px-5 py-4 hidden md:table-cell text-sm text-slate-600">{{ $report->creator?->name }}</td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $report->date->format('Y-m-d') }}</td>
                         <td class="px-5 py-4">
                             <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
