@@ -342,7 +342,7 @@ class ReportController extends ModuleController
             'customers' => Customer::where('status', true)->orderBy('name')->get(),
             'materials' => Material::confirmed()->where('status', true)->orderBy('name')->get(),
             'materialStock' => $this->materialStock(),
-            'equipmentUnits' => EquipmentUnit::where('is_active', true)->orderBy('name')->get(['id', 'name', 'name_en']),
+            'equipmentUnits' => EquipmentUnit::where('is_active', true)->orderBy('name')->get(['id', 'name', 'name_en', 'customer_id']),
         ];
     }
 

@@ -36,6 +36,10 @@
         ])->values()->toJson() }},
         templateId: '{{ old('template_id', request('template_id')) }}',
         get selectedTemplate() { return this.templates.find(t => String(t.id) === String(this.templateId)) || null; },
+        units: {{ $equipmentUnits->map(fn ($u) => ['id' => $u->id, 'name' => $u->localized_name, 'customer_id' => $u->customer_id])->values()->toJson() }},
+        customerId: '{{ old('customer_id') }}',
+        equipmentUnitId: '{{ old('equipment_unit_id', request('equipment_unit_id')) }}',
+        get availableUnits() { return this.units.filter(u => String(u.customer_id) === String(this.customerId)); },
         formAnswers: {{ Illuminate\Support\Js::from((object) old('form_answers', [])) }}, formBuilder: null, materialBuilder: null,
         get visibleFields() {
             const selected=this.selectedTemplate;
@@ -51,7 +55,7 @@
         addRequestedMaterial() { this.requestedMaterials.push({ material_id: '', quantity: '' }); this.$nextTick(() => window.initSelect2()); },
         removeRequestedMaterial(i) { this.requestedMaterials.splice(i, 1); },
       }"
-      x-init="$nextTick(() => window.initSelect2()); import('{{ asset('assets/maintenance/report-forms.js') }}').then(module => { formBuilder=module.buildReportFields; materialBuilder=module.startingMaterialFields; }); $watch('templateId', () => formAnswers={});">
+      x-init="$nextTick(() => window.initSelect2()); import('{{ asset('assets/maintenance/report-forms.js') }}').then(module => { formBuilder=module.buildReportFields; materialBuilder=module.startingMaterialFields; }); $watch('templateId', () => formAnswers={}); $watch('customerId', () => $nextTick(() => window.initSelect2()));">
     @csrf
     <input type="hidden" name="back" value="{{ $backUrl }}">
 
@@ -77,7 +81,7 @@
 
             <div>
                 <label class="form-label">{{ __('maintenance.report_customer') }} <span class="text-rose-500">*</span></label>
-                <select name="customer_id" class="js-select2 form-select @error('customer_id') is-invalid @enderror">
+                <select name="customer_id" x-model="customerId" class="js-select2 form-select @error('customer_id') is-invalid @enderror">
                     <option value="">{{ __('app.select') }}</option>
                     @foreach($customers as $customer)
                         <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->localized_name }} ({{ $customer->code }})</option>
@@ -88,12 +92,13 @@
 
             <div>
                 <label class="form-label">{{ __('equipment.unit') }}</label>
-                <select name="equipment_unit_id" class="js-select2 form-select @error('equipment_unit_id') is-invalid @enderror">
+                <select name="equipment_unit_id" x-model="equipmentUnitId" class="js-select2 form-select @error('equipment_unit_id') is-invalid @enderror">
                     <option value="">{{ __('app.none') }}</option>
-                    @foreach($equipmentUnits as $unit)
-                        <option value="{{ $unit->id }}" @selected(old('equipment_unit_id', request('equipment_unit_id')) == $unit->id)>{{ $unit->localized_name }}</option>
-                    @endforeach
+                    <template x-for="unit in availableUnits" :key="unit.id">
+                        <option :value="unit.id" x-text="unit.name"></option>
+                    </template>
                 </select>
+                <p class="text-xs text-slate-400 mt-1" x-show="!customerId">{{ __('maintenance.report_select_customer_first') }}</p>
                 @error('equipment_unit_id')<p class="form-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $message }}</p>@enderror
             </div>
 

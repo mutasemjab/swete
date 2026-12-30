@@ -141,6 +141,7 @@ return [
     'report_technician'          => 'الفني',
     'report_notes'               => 'ملاحظات',
     'report_select_template'     => 'اختر قالباً أولاً',
+    'report_select_customer_first' => 'اختر العميل أولاً لعرض أجهزته.',
     'no_templates_available'     => 'لا توجد قوالب تقارير مفعّلة بعد — أنشئ قالباً أولاً.',
     'no_reports'                  => 'لا توجد تقارير بعد',
     'no_reports_search'          => 'لا توجد تقارير تطابق الفلاتر.',

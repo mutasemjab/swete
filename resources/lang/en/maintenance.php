@@ -142,6 +142,7 @@ return [
     'report_technician'          => 'Technician',
     'report_notes'               => 'Notes',
     'report_select_template'     => 'Choose a template first',
+    'report_select_customer_first' => 'Select a customer first to see its equipment.',
     'no_templates_available'     => 'No active report templates yet — create one first.',
     'no_reports'                  => 'No reports yet',
     'no_reports_search'          => 'No reports match your filters.',
