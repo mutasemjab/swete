@@ -45,6 +45,7 @@ return [
     'password_min'       => 'At least 8 characters',
     'status'             => 'Status',
     'actions'            => 'Actions',
+    'signatures'         => 'Signatures',
     'created_at'         => 'Created At',
     'updated_at'         => 'Updated At',
     'address'            => 'Address',

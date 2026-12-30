@@ -326,5 +326,28 @@
         @endif
     </div>
 </div>
+
+@if($report->creator_signature_path || $report->customer_signature_path)
+<div class="card px-6 py-5 mt-5">
+    <h3 class="font-bold text-slate-700 flex items-center gap-2 mb-4">
+        <i class="fa-solid fa-signature text-teal-500 text-sm"></i>
+        {{ __('app.signatures') }}
+    </h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @if($report->creator_signature_path)
+            <div>
+                <p class="form-label">{{ __('maintenance.signature_creator') }}</p>
+                <img src="{{ $report->creator_signature_url }}" class="h-28 border border-slate-200 rounded-xl bg-white">
+            </div>
+        @endif
+        @if($report->customer_signature_path)
+            <div>
+                <p class="form-label">{{ __('maintenance.signature_customer') }}</p>
+                <img src="{{ $report->customer_signature_url }}" class="h-28 border border-slate-200 rounded-xl bg-white">
+            </div>
+        @endif
+    </div>
+</div>
+@endif
 @include('maintenance.reports._comments')
 @endsection

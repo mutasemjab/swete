@@ -33,6 +33,8 @@ class MaintenanceReport extends Model
         'requested_materials_transfer_voucher_id',
         'price_quote_id',
         'created_by',
+        'creator_signature_path',
+        'customer_signature_path',
         'visit_id',
         'content_status',
         'foreman_note',
@@ -71,6 +73,16 @@ class MaintenanceReport extends Model
     public function getCoverageLabelAttribute(): string
     {
         return __('maintenance.coverage_'.($this->coverage_type ?: 'unknown'));
+    }
+
+    public function getCreatorSignatureUrlAttribute(): ?string
+    {
+        return \App\Support\FileStorage::url($this->creator_signature_path);
+    }
+
+    public function getCustomerSignatureUrlAttribute(): ?string
+    {
+        return \App\Support\FileStorage::url($this->customer_signature_path);
     }
 
     public function comments(): HasMany

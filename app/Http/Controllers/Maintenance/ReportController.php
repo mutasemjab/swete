@@ -12,6 +12,7 @@ use App\Models\MaintenanceReportTemplate;
 use App\Models\MaterialStock;
 use App\Models\User;
 use App\Support\BackNavigation;
+use App\Support\FileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -85,6 +86,8 @@ class ReportController extends ModuleController
             'requested_materials'               => ['nullable', 'array'],
             'requested_materials.*.material_id' => ['required', 'exists:materials,id'],
             'requested_materials.*.quantity'    => ['required', 'numeric', 'min:0.001'],
+            'creator_signature'  => ['required', 'image', 'max:2048'],
+            'customer_signature' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $template = MaintenanceReportTemplate::with('fields')->findOrFail($validated['template_id']);
@@ -108,6 +111,8 @@ class ReportController extends ModuleController
                 'materials_approval_status' => 'none',
                 'requested_materials_approval_status' => 'none',
                 'created_by'    => $request->user()->id,
+                'creator_signature_path'  => FileStorage::store($request->file('creator_signature'), 'maintenance-report-signatures'),
+                'customer_signature_path' => $request->hasFile('customer_signature') ? FileStorage::store($request->file('customer_signature'), 'maintenance-report-signatures') : null,
             ]);
 
             if ($definition) $this->snapshotEquipmentForm($request, $report, $definition);
@@ -115,6 +120,13 @@ class ReportController extends ModuleController
             $this->snapshotReadingUnits($request, $report);
             $this->syncMaterials($report, $validated['materials'] ?? []);
             $this->syncRequestedMaterials($report, $validated['requested_materials'] ?? []);
+
+            // The maintenance manager filling a report directly from the system is already the
+            // final reviewer — skip the foreman/engineer content review queue entirely.
+            if ($request->user()->is_maintenance_manager) {
+                $report->approveContent($request->user());
+            }
+
             return $report;
         });
 

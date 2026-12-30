@@ -10,6 +10,7 @@ use App\Models\MaintenanceReportTemplate;
 use App\Models\User;
 use App\Support\MaintenanceFormCatalog;
 use App\Support\ReportTemplateResolver;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
@@ -52,6 +53,7 @@ class MaintenanceEquipmentFormsTest extends TestCase
             'template_id' => MaintenanceReportTemplate::first()->id, 'customer_id' => $this->customer->id, 'date' => '2026-12-23',
             'form_answers' => ['refrigerant' => 'R134a', 'low_pressure' => '2.92803', 'suction_temp' => '50'],
             'reading_units' => ['temp_unit' => 'F', 'pressure_unit' => 'bar', 'pressure_reference' => 'absolute', 'atmosphere_bar' => '1.01325'],
+            'creator_signature' => UploadedFile::fake()->image('signature.png'),
         ])->assertSessionHasNoErrors();
         $report = MaintenanceReport::firstOrFail();
         $this->assertSame('F', $report->fields()->where('field_key', 'temp_unit')->value('answer'));
@@ -63,7 +65,8 @@ class MaintenanceEquipmentFormsTest extends TestCase
         $this->post(route('report-templates.store'), $this->payload('vrf'));
         $this->post(route('maintenance-reports.store'), ['template_id' => MaintenanceReportTemplate::first()->id,
             'customer_id' => $this->customer->id, 'date' => '2026-12-23', 'solution' => 'Original',
-            'form_answers' => ['low_pressure' => '4', 'suction_temp' => '12']])->assertSessionHasNoErrors();
+            'form_answers' => ['low_pressure' => '4', 'suction_temp' => '12'],
+            'creator_signature' => UploadedFile::fake()->image('signature.png')])->assertSessionHasNoErrors();
         $report = MaintenanceReport::firstOrFail();
         $before = $report->fields->pluck('answer', 'id')->all();
         $answers = $before;
@@ -82,7 +85,8 @@ class MaintenanceEquipmentFormsTest extends TestCase
         $model = \App\Models\EquipmentModel::create(['equipment_manufacturer_id' => $maker->id, 'equipment_category_id' => $this->category->id, 'model_number' => 'TEST']);
         $unit = EquipmentUnit::create(['customer_id' => $other->id, 'equipment_category_id' => $this->category->id, 'equipment_model_id' => $model->id, 'name' => 'Other unit', 'status' => 'operational']);
         $this->post(route('maintenance-reports.store'), ['template_id' => MaintenanceReportTemplate::first()->id,
-            'customer_id' => $this->customer->id, 'equipment_unit_id' => $unit->id, 'date' => '2026-12-23'])->assertSessionHasErrors('customer_id');
+            'customer_id' => $this->customer->id, 'equipment_unit_id' => $unit->id, 'date' => '2026-12-23',
+            'creator_signature' => UploadedFile::fake()->image('signature.png')])->assertSessionHasErrors('customer_id');
         $this->assertSame(0, MaintenanceReport::count());
     }
 
@@ -149,7 +153,8 @@ class MaintenanceEquipmentFormsTest extends TestCase
         $template=MaintenanceReportTemplate::firstOrFail();
         $this->post(route('maintenance-reports.store'),['template_id'=>$template->id,'customer_id'=>$this->customer->id,
             'date'=>'2026-12-02','form_answers'=>['unit_phase'=>'Three Phase (3Ph)','compressor_count'=>'5','circuit_count'=>'3',
-                'supply_fan_count'=>'2','extract_fan_count'=>'3','return_fan_count'=>'0','compressor_5_amps_l3'=>'9.3']])->assertRedirect();
+                'supply_fan_count'=>'2','extract_fan_count'=>'3','return_fan_count'=>'0','compressor_5_amps_l3'=>'9.3'],
+            'creator_signature'=>UploadedFile::fake()->image('signature.png')])->assertRedirect();
         $report=MaintenanceReport::firstOrFail();
         $this->assertSame('9.3',$report->fields()->where('field_key','compressor_5_amps_l3')->value('answer'));
         $this->assertTrue($report->fields()->where('field_key','extract_fan_3_amps_l3')->exists());
@@ -169,5 +174,32 @@ class MaintenanceEquipmentFormsTest extends TestCase
         $this->postJson(route('maintenance-reports.store'),['template_id'=>MaintenanceReportTemplate::first()->id,
             'customer_id'=>$this->customer->id,'date'=>'2026-12-02','form_answers'=>['unit_phase'=>'']])->assertUnprocessable();
         $this->assertSame(0,MaintenanceReport::count());
+    }
+
+    public function test_report_created_by_a_regular_user_awaits_review_but_a_maintenance_manager_is_approved_directly(): void
+    {
+        $this->post(route('report-templates.store'), $this->payload('ahu'))->assertRedirect();
+        $template = MaintenanceReportTemplate::firstOrFail();
+
+        $this->post(route('maintenance-reports.store'), [
+            'template_id' => $template->id, 'customer_id' => $this->customer->id, 'date' => '2026-12-30',
+            'creator_signature' => UploadedFile::fake()->image('signature.png'),
+        ])->assertSessionHasNoErrors();
+        $report = MaintenanceReport::sole();
+        $this->assertSame('received', $report->content_status);
+
+        $manager = User::factory()->create(['status' => true, 'is_maintenance_manager' => true]);
+        $manager->givePermissionTo(Permission::firstOrCreate(['name' => 'maintenance.reports.create', 'guard_name' => 'web']));
+        $manager->givePermissionTo(Permission::firstOrCreate(['name' => 'maintenance.view', 'guard_name' => 'web']));
+        $this->actingAs($manager);
+
+        $this->post(route('maintenance-reports.store'), [
+            'template_id' => $template->id, 'customer_id' => $this->customer->id, 'date' => '2026-12-30',
+            'creator_signature' => UploadedFile::fake()->image('signature.png'),
+        ])->assertSessionHasNoErrors();
+        $managerReport = MaintenanceReport::where('created_by', $manager->id)->sole();
+        $this->assertSame('approved', $managerReport->content_status);
+        $this->assertSame($manager->id, $managerReport->approved_by);
+        $this->assertNotNull($managerReport->approved_at);
     }
 }

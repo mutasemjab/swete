@@ -45,6 +45,7 @@ return [
     'password_min'       => '8 أحرف على الأقل',
     'status'             => 'الحالة',
     'actions'            => 'الإجراءات',
+    'signatures'         => 'التواقيع',
     'created_at'         => 'تاريخ الإنشاء',
     'updated_at'         => 'آخر تحديث',
     'address'            => 'العنوان',

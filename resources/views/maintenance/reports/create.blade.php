@@ -271,6 +271,19 @@
         </div>
     </div>
 
+    <div class="card mb-5">
+        <div class="card-header">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">
+                <i class="fa-solid fa-signature text-teal-500 text-sm"></i>
+                {{ __('app.signatures') }}
+            </h3>
+        </div>
+        <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @include('maintenance.reports._signature-pad', ['field' => 'creator_signature', 'label' => __('maintenance.signature_creator'), 'required' => true])
+            @include('maintenance.reports._signature-pad', ['field' => 'customer_signature', 'label' => __('maintenance.signature_customer'), 'required' => false])
+        </div>
+    </div>
+
     <div class="flex items-center gap-3">
         <button type="submit" class="btn-primary">
             <i class="fa-solid fa-floppy-disk"></i>
