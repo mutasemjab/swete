@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceReportTemplate;
 use App\Models\MaterialStock;
+use App\Models\User;
 use App\Support\BackNavigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,8 +41,8 @@ class ReportController extends ModuleController
             $query->where('number', 'like', '%'.$request->input('number').'%');
         }
 
-        if ($request->filled('technician')) {
-            $query->whereHas('creator', fn ($q) => $q->where('name', 'like', '%'.$request->input('technician').'%'));
+        if ($request->filled('technician_id')) {
+            $query->where('created_by', $request->input('technician_id'));
         }
 
         if ($request->filled('date_from')) {
@@ -53,10 +54,11 @@ class ReportController extends ModuleController
         }
 
         $reports   = $query->latest()->paginate(20)->withQueryString();
-        $customers = Customer::where('status', true)->orderBy('name')->get();
-        $templates = MaintenanceReportTemplate::orderBy('name')->get();
+        $customers    = Customer::where('status', true)->orderBy('name')->get();
+        $templates    = MaintenanceReportTemplate::orderBy('name')->get();
+        $technicians  = User::role('maintenance_technician')->orderBy('name')->get();
 
-        return $this->moduleView('maintenance.reports.index', compact('reports', 'customers', 'templates'));
+        return $this->moduleView('maintenance.reports.index', compact('reports', 'customers', 'templates', 'technicians'));
     }
 
     public function create()

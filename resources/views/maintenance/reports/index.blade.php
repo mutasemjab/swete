@@ -4,7 +4,7 @@
 @section('breadcrumb', __('maintenance.reports_list'))
 
 @section('content')
-@php $filterKeys = ['customer_id', 'template_id', 'number', 'technician', 'date_from', 'date_to']; @endphp
+@php $filterKeys = ['customer_id', 'template_id', 'number', 'technician_id', 'date_from', 'date_to']; @endphp
 
 <div class="page-header">
     <div>
@@ -31,7 +31,12 @@
 
 <form method="GET" action="{{ route('maintenance-reports.index') }}" class="card px-5 py-4 mb-4 flex flex-wrap gap-3">
     <input type="text" name="number" value="{{ request('number') }}" placeholder="{{ __('maintenance.report_number') }}" class="form-input w-44">
-    <input type="text" name="technician" value="{{ request('technician') }}" placeholder="{{ __('maintenance.report_technician') }}" class="form-input w-48">
+    <select name="technician_id" class="js-select2 form-select w-56">
+        <option value="">{{ __('maintenance.report_technician') }}</option>
+        @foreach($technicians as $technician)
+            <option value="{{ $technician->id }}" @selected(request('technician_id') == $technician->id)>{{ $technician->name }}</option>
+        @endforeach
+    </select>
     <select name="customer_id" class="js-select2 form-select w-56">
         <option value="">{{ __('maintenance.all_customers') }}</option>
         @foreach($customers as $customer)
