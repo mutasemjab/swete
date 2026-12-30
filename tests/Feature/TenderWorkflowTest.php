@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AnalysisNote;
 use App\Models\Branch;
 use App\Models\Currency;
 use App\Models\Material;
@@ -110,6 +109,7 @@ class TenderWorkflowTest extends TestCase
     {
         $this->get(route('analysis-notes.index'))->assertOk();
         $this->post(route('analysis-notes.store'), ['number' => 'N-07', 'title' => 'Long warranty'])->assertSessionHasNoErrors();
+        $this->post(route('analysis-notes.store'), ['number' => 'N-08', 'title' => 'Free installation'])->assertSessionHasNoErrors();
         $status = DB::table('tender_statuses')->insertGetId(['name' => 'Open', 'code' => 'open']);
         $tender = DB::table('tenders')->insertGetId(['number' => 'T-19', 'entity_name' => 'Test', 'title' => 'Project',
             'submission_deadline' => '2027-01-01', 'status_id' => $status, 'created_by' => $this->author->id]);
@@ -117,16 +117,17 @@ class TenderWorkflowTest extends TestCase
             'list_price' => 100, 'profit_percent' => 10, 'shipping' => 4];
         $payload = ['branch_id' => $this->branch->id, 'currency_id' => Currency::create(['name' => 'JOD', 'code' => 'JOD', 'exchange_rate' => 1])->id,
             'jd_rate' => 1, 'with_tax' => 1, 'linked_type' => 'tender', 'linked_id' => $tender,
-            'items' => [$line + ['note_number' => AnalysisNote::sole()->number], $line]];
+            'items' => [$line + ['note_numbers' => ['N-07', 'N-08']], $line]];
         $this->post(route('price-analyses.store'), $payload)->assertSessionHasNoErrors();
         $analysis = PriceAnalysis::sole();
         [$first, $second] = $analysis->items;
         $total = $analysis->total_with_tax;
+        $this->assertCount(2, $first->analysis_notes);
         $this->assertDatabaseCount('x8', 0);
         $this->get(route('project-reviews.index'))->assertOk()->assertDontSee(__('x8.pending_section'));
         $this->get(route('x8.create'))->assertOk()->assertSee($analysis->number);
-        $this->get(route('price-analyses.x8.edit', $analysis))->assertOk()->assertSee('Long warranty');
-        $this->get(route('price-quotes.create', ['tender_id' => $tender]))->assertOk()->assertSee('Long warranty')->assertDontSee('N-07');
+        $this->get(route('price-analyses.x8.edit', $analysis))->assertOk()->assertSee('Long warranty')->assertSee('Free installation');
+        $this->get(route('price-quotes.create', ['tender_id' => $tender]))->assertOk()->assertSee('Long warranty')->assertSee('Free installation')->assertDontSee('N-07');
         $save = route('price-analyses.x8.save', $analysis);
         $row = ['price_analysis_item_id' => $first->id, 'required_discount_percent' => 30, 'notes' => ['One', 'Two']];
         $data = ['version' => 0, 'analysis_version' => 1, 'x8' => [$row]];

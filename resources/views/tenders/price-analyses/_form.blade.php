@@ -15,7 +15,7 @@
     $seedItems = collect(
         old('items') ?? (
             $analysis?->items->map(fn ($i) => [
-                'id' => $i->id, 'note_number' => $i->analysis_notes[0]['number'] ?? '',
+                'id' => $i->id, 'note_numbers' => array_column($i->analysis_notes ?? [], 'number') ?: [''],
                 'shipping_currency_id' => (string) ($i->shipping_currency_id ?? ''),
                 'shipping_currency_rate' => $i->shipping_currency_rate,
                 'source_type' => $i->source_type, 'ciat_discount_id' => $i->ciat_discount_id, 'material_id' => $i->material_id, 'ciat_model' => $i->ciat_model, 'quantity' => (float) $i->quantity,
@@ -27,7 +27,7 @@
             ?? collect([['source_type' => 'ciat', 'ciat_discount_id' => '', 'material_id' => '', 'ciat_model' => '', 'quantity' => 1, 'list_price' => '', 'profit_percent' => '', 'shipping' => 0,
                 'item_currency_id' => (string) ($defaultItemCurrency?->id ?? ''), 'item_currency_rate' => $defaultItemCurrency ? (float) $defaultItemCurrency->exchange_rate : null]])
         )
-    )->map(fn ($item, $i) => array_merge(['note_number' => '', 'shipping_currency_id' => '', 'shipping_currency_rate' => null, 'item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
+    )->map(fn ($item, $i) => array_merge(['note_numbers' => [''], 'shipping_currency_id' => '', 'shipping_currency_rate' => null, 'item_currency_id' => '', 'item_currency_rate' => null], $item, ['_key' => $i + 1]))->values();
 @endphp
 <div x-data="{
         branches: {{ $branches->map(fn ($b) => ['id' => $b->id, 'taxRate' => (float) $b->ciat_tax_rate, 'jdRate' => (float) $b->ciat_jd_rate])->values()->toJson() }},
@@ -97,8 +97,10 @@
         // after a quick-add can still select it (the static materials option list below was baked
         // at page load and doesn't know about it).
         quickAddedMaterials: [],
-        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, shipping_currency_id: '', shipping_currency_rate: null, note_number: '', item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
+        addItem() { this.items.push({ source_type: 'ciat', ciat_discount_id: '', material_id: '', ciat_model: '', quantity: 1, list_price: '', profit_percent: '', shipping: 0, shipping_currency_id: '', shipping_currency_rate: null, note_numbers: [''], item_currency_id: this.defaultItemCurrencyId, item_currency_rate: this.currencyFor(this.defaultItemCurrencyId)?.rate ?? null, _key: this.nextKey() }); this.$nextTick(() => window.initSelect2()); },
         removeItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
+        addNote(item) { item.note_numbers.push(''); },
+        removeNote(item, i) { if (item.note_numbers.length > 1) item.note_numbers.splice(i, 1); },
         discountFor(item) {
             if (item.source_type === 'warehouse') return 0;
             const d = this.ciatDiscounts.find(x => String(x.id) === String(item.ciat_discount_id));
@@ -269,6 +271,10 @@
                 <i class="fa-solid fa-plus"></i>
                 {{ __('accounting.invoice_add_item') }}
             </button>
+            <a href="{{ route('analysis-notes.index') }}" target="_blank" class="btn-secondary btn-sm">
+                <i class="fa-solid fa-note-sticky"></i>
+                {{ __('analyses.manage_notes') }}
+            </a>
         </div>
         {{--
             min-w on the table is load-bearing, not cosmetic: a `w-full` table in table-auto layout
@@ -393,9 +399,21 @@
                                    x-text="'≈ ' + fmt(calc(item).convertedShipping) + ' ' + currencyCode"></p>
                             </td>
                             <td class="px-3 py-2.5" style="min-width: 9rem">
-                                <input type="text" :name="`items[${index}][note_number]`" x-model="item.note_number"
-                                       dir="ltr" class="form-input !text-xs" placeholder="{{ __('analyses.note_number') }}">
-                                <a href="{{ route('analysis-notes.index') }}" target="_blank" class="text-xs text-orange-700 block mt-1">{{ __('analyses.add_note') }}</a>
+                                <div class="space-y-1.5">
+                                    <template x-for="(noteNumber, noteIndex) in item.note_numbers" :key="noteIndex">
+                                        <div class="flex items-center gap-1">
+                                            <input type="text" :name="`items[${index}][note_numbers][]`" x-model="item.note_numbers[noteIndex]"
+                                                   dir="ltr" class="form-input !text-xs" placeholder="{{ __('analyses.note_number') }}">
+                                            <button type="button" x-show="item.note_numbers.length > 1" @click="removeNote(item, noteIndex)"
+                                                    class="p-1 text-slate-400 hover:text-rose-600 flex-shrink-0">
+                                                <i class="fa-solid fa-xmark text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+                                <button type="button" @click="addNote(item)" class="text-xs text-teal-700 font-semibold mt-1.5">
+                                    <i class="fa-solid fa-plus"></i> {{ __('analyses.add_note') }}
+                                </button>
                             </td>
                             <td class="px-3 py-2.5 text-xs font-bold text-orange-700" dir="ltr" x-text="fmt(calc(item).subtotal)"></td>
                             <td class="px-3 py-2.5 text-center">

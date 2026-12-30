@@ -317,7 +317,8 @@ class PriceAnalysisController extends ModuleController
             'linked_id'                  => ['required', 'integer'],
             'items'                      => ['required', 'array', 'min:1'],
             'items.*.id'                 => ['nullable', 'integer', 'distinct'],
-            'items.*.note_number'        => ['nullable', 'string', 'max:40'],
+            'items.*.note_numbers'       => ['nullable', 'array'],
+            'items.*.note_numbers.*'     => ['nullable', 'string', 'max:40'],
             'items.*.shipping_currency_id' => ['nullable', 'exists:currencies,id'],
             'items.*.shipping_currency_rate' => ['nullable', 'numeric', 'min:0.0001', 'max:9999999999.9999', 'regex:/^\d+(\.\d{1,4})?$/'],
             'items.*.source_type'        => ['required', 'in:ciat,warehouse'],
@@ -384,7 +385,7 @@ class PriceAnalysisController extends ModuleController
         if ($analysis->linked_type === 'tender') {
             $existing->load('x8');
         }
-        $noteNumbers = collect($items)->map(fn ($line) => trim($line['note_number'] ?? ''))->filter()->unique();
+        $noteNumbers = collect($items)->flatMap(fn ($line) => $line['note_numbers'] ?? [])->map(fn ($number) => trim($number ?? ''))->filter()->unique();
         $notes = AnalysisNote::whereIn('number', $noteNumbers)->get()->keyBy('number');
 
         foreach ($items as $index => $item) {
@@ -392,15 +393,14 @@ class PriceAnalysisController extends ModuleController
             if (! $line) {
                 throw ValidationException::withMessages(['items' => __('analyses.stale_item')]);
             }
-            $noteNumber = trim($item['note_number'] ?? '');
-            $selection = [];
-            if ($noteNumber !== '') {
-                $note = $notes->get($noteNumber);
-                if (! $note?->active) {
-                    throw ValidationException::withMessages(["items.{$index}.note_number" => __('analyses.note_number_not_found')]);
-                }
-                $selection = [$note->only('id', 'number', 'title')];
-            }
+            $selection = collect($item['note_numbers'] ?? [])->map(fn ($number) => trim($number ?? ''))->filter()->unique()
+                ->map(function ($number) use ($notes, $index) {
+                    $note = $notes->get($number);
+                    if (! $note?->active) {
+                        throw ValidationException::withMessages(["items.{$index}.note_numbers" => __('analyses.note_number_not_found')]);
+                    }
+                    return $note->only('id', 'number', 'title');
+                })->values()->all();
 
             if ($item['source_type'] === 'warehouse') {
                 $materialId       = $item['material_id'];
